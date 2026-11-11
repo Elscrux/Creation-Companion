@@ -9,5 +9,6 @@
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <!-- Disable to ensure Mod Organizer 2 compatibility -->
         <CETCompat>false</CETCompat>
+        <Features>runtime-async=on</Features>
     </PropertyGroup>
 </Project>
