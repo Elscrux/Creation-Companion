@@ -138,22 +138,21 @@ public sealed partial class AssetCleaner(
                 return;
             }
 
+            switch (fileLink.Name) {
+                // Temporarily retain these scripts until we have a system to track any reference of script types
+                case "BSKBossFightFrameworkMinionRefScript.psc":
+                case "BSKSleepEventListenerScript.psc":
+                case "BSKDefaultUpdateObjectiveSync.psc":
+                    RetainScript();
+                    break;
+            }
+
             using var stream = fileLink.ReadFileStream();
             if (stream is not null) {
                 using var streamReader = new StreamReader(stream);
                 var scriptSource = streamReader.ReadToEnd();
                 if (GlobalFunctionRegex.IsMatch(scriptSource)) {
-                    retainedGraph.IncludeVertex(assetLinkIdentifier, assetLinkIdentifier);
-
-                    // Also retain the compiled script
-                    var compiledPath = selectedDataSource.FileSystem.Path.Combine(
-                        "Scripts",
-                        selectedDataSource.FileSystem.Path.GetFileNameWithoutExtension(assetLinkIdentifier.AssetLink.DataRelativePath.Path) + ".pex");
-                    var compiledAssetLink = assetTypeService.GetAssetLink(compiledPath);
-                    if (compiledAssetLink is not null) {
-                        var compiledScriptLink = new AssetLinkIdentifier(compiledAssetLink);
-                        retainedGraph.IncludeVertex(compiledScriptLink, compiledScriptLink);
-                    }
+                    RetainScript();
                 }
             }
         }
@@ -171,6 +170,19 @@ public sealed partial class AssetCleaner(
                 if (modKey is not null && !modKey.Equals(mod.ModKey)) {
                     retainedGraph.IncludeVertex(assetLinkIdentifier, assetLinkIdentifier);
                 }
+            }
+        }
+        void RetainScript() {
+            retainedGraph.IncludeVertex(assetLinkIdentifier, assetLinkIdentifier);
+
+            // Also retain the compiled script
+            var compiledPath = selectedDataSource.FileSystem.Path.Combine(
+                "Scripts",
+                selectedDataSource.FileSystem.Path.GetFileNameWithoutExtension(assetLinkIdentifier.AssetLink.DataRelativePath.Path) + ".pex");
+            var compiledAssetLink = assetTypeService.GetAssetLink(compiledPath);
+            if (compiledAssetLink is not null) {
+                var compiledScriptLink = new AssetLinkIdentifier(compiledAssetLink);
+                retainedGraph.IncludeVertex(compiledScriptLink, compiledScriptLink);
             }
         }
     }
