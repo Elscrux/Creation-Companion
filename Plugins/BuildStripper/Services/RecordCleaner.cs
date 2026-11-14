@@ -10,6 +10,7 @@ using CreationEditor.Services.Mutagen.References;
 using CreationEditor.Skyrim;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins;
+using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
@@ -264,10 +265,10 @@ public sealed class RecordCleaner(
         IReadOnlyList<ModKey> dependencies,
         FormLinkIdentifier formLinkIdentifier) {
         var formLink = formLinkIdentifier.FormLink;
-        if (formLink.FormKey.ModKey != mod.ModKey
+        if ((formLink.FormKey.ModKey != mod.ModKey && !editorEnvironment.LinkCache.TryResolveFromMod(formLink, mod.ModKey, out _))
          || essentialRecordProvider.IsEssentialRecord(mod.ModKey, formLink)
          || (dependencies.Count > 0 && editorEnvironment.LinkCache.ResolveAllSimpleContexts(formLink).Any(c => dependencies.Contains(c.ModKey)))) {
-            // Retain overrides of records from other mods
+            // Retain overrides of records from other mods (extra check if the record is actually overridden, as some records are in the graph but not part of the mod)
             // Retain records that are essential and all their transitive dependencies
             // Retain things that are overridden by dependencies
             if (retainedGraph.ExcludedVertices.Contains(formLinkIdentifier)) return;

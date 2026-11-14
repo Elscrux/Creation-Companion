@@ -133,10 +133,7 @@ public sealed partial class AssetCleaner(
         // TODO: replace with system to track global script calls so we don't need to keep scripts with global functions that are never called
         if (selectedDataSource is not null && assetLinkIdentifier.AssetLink.Type == SkyrimScriptSourceAssetType.Instance) {
             var fileLink = dataSourceService.GetFileLink(assetLinkIdentifier.AssetLink.DataRelativePath);
-            if (fileLink is null) {
-                logger.Here().Error("Could not find file link for {Asset}", assetLinkIdentifier.AssetLink.DataRelativePath);
-                return;
-            }
+            if (fileLink is null) return;
 
             switch (fileLink.Name) {
                 // Temporarily retain these scripts until we have a system to track any reference of script types
