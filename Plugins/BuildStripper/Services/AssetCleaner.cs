@@ -124,7 +124,7 @@ public sealed partial class AssetCleaner(
         }
 
         if (assetLinkIdentifier.AssetLink.Type == SkyrimBehaviorAssetType.Instance
-         && assetLinkIdentifier.AssetLink.DataRelativePath.Path.StartsWith(fileSystem.Path.Combine("Meshes", "Actors"))) {
+         && assetLinkIdentifier.AssetLink.DataRelativePath.Path.StartsWith(fileSystem.Path.Combine("Meshes", "Actors"), StringComparison.OrdinalIgnoreCase)) {
             // Always retain actor behaviors
             retainedGraph.IncludeVertex(assetLinkIdentifier, assetLinkIdentifier);
         }
