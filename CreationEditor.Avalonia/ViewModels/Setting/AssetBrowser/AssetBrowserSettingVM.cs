@@ -1,4 +1,5 @@
 ﻿using CreationEditor.Avalonia.Models.Settings.AssetBrowser;
+using CreationEditor.Avalonia.Services.Integrations;
 using CreationEditor.Services.Integrations;
 using CreationEditor.Services.Integrations.Textures;
 using CreationEditor.Services.Lifecycle;
@@ -22,11 +23,14 @@ public sealed partial class AssetBrowserSettingVM : ViewModel, ISettingNode, ILi
     [Reactive] public partial IIntegration? SelectedTextureInfoIntegration { get; set; }
 
     private readonly IIntegrationRegistry _integrationRegistry;
+    private readonly IIntegrationsWindowService _integrationsWindowService;
 
     public AssetBrowserSettingVM(
         ISettingImporter<AssetBrowserSetting> settingsImporter,
-        IIntegrationRegistry integrationRegistry) {
+        IIntegrationRegistry integrationRegistry,
+        IIntegrationsWindowService integrationsWindowService) {
         _integrationRegistry = integrationRegistry;
+        _integrationsWindowService = integrationsWindowService;
         Setting = settingsImporter.Import(this) ?? new AssetBrowserSetting();
 
         RefreshIntegrations();
@@ -62,4 +66,7 @@ public sealed partial class AssetBrowserSettingVM : ViewModel, ISettingNode, ILi
     public void OnExit() {}
 
     public void Apply() {}
+
+    [ReactiveCommand]
+    private void OpenIntegrations() => _integrationsWindowService.Open(typeof(ITextureInfoProvider));
 }

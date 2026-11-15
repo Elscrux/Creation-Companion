@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using Autofac;
+using CreationEditor.Avalonia.Services.Integrations;
 using CreationEditor.Avalonia.ViewModels.Integrations;
 using CreationEditor.Services.Integrations;
 using CreationEditor.Services.Integrations.Sources;
@@ -21,6 +22,10 @@ public sealed class IntegrationsModule : Module {
 
         builder.RegisterType<IntegrationsVM>()
             .AsSelf();
+
+        builder.RegisterType<IntegrationsWindowService>()
+            .As<IIntegrationsWindowService>()
+            .SingleInstance();
 
         var assemblies = AppDomain.CurrentDomain.GetAssemblies();
         var integrationTypes = assemblies

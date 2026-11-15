@@ -26,9 +26,14 @@
                                   DisplayMemberBinding="{Binding Descriptor.DisplayName}"
                                   MinWidth="220"/>
 
-                        <TextBlock IsVisible="{Binding !TextureInfoIntegrations.Count}"
-                                   Text="No texture info provider integrations are registered. Add one via File → Integrations."
-                                   Opacity="0.7"/>
+                        <Button IsVisible="{Binding !TextureInfoIntegrations.Count}"
+                                Content="No texture info provider integrations are registered. Add one via File → Integrations."
+                                Command="{Binding OpenIntegrationsCommand}"
+                                HorizontalAlignment="Left"
+                                Opacity="0.7"
+                                Padding="0"
+                                Background="Transparent"
+                                BorderBrush="Transparent"/>
                     </StackPanel>
                 </controls:FASettingsExpanderItem.Footer>
             </controls:FASettingsExpanderItem>

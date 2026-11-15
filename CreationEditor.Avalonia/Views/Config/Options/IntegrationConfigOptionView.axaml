@@ -40,9 +40,14 @@
                         Spacing="8">
                 <TextBlock Text="No integrations are registered for this capability."
                            Opacity="0.7"/>
-                <TextBlock Text="Add one via File → Integrations."
-                           Opacity="0.5"
-                           FontSize="12"/>
+                <Button Content="Add one via File → Integrations."
+                        Command="{Binding OpenIntegrationsCommand}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Padding="0"
+                        FontSize="12"
+                        Background="Transparent"
+                        BorderBrush="Transparent"/>
             </StackPanel>
         </StackPanel>
     </Border>

@@ -1,4 +1,5 @@
 ﻿using System.Reactive.Linq;
+using CreationEditor.Avalonia.Services.Integrations;
 using CreationEditor.Avalonia.ViewModels.Integrations;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
@@ -12,6 +13,7 @@ namespace CreationEditor.Avalonia.ViewModels.Config.Options;
 public sealed partial class IntegrationConfigOptionVM : ViewModel, IConfigOptionVM {
     private readonly IIntegrationRegistry _registry;
     private readonly IConfigVMFactory _configVMFactory;
+    private readonly IIntegrationsWindowService _integrationsWindowService;
 
     public IConfigOption Option => IntegrationOption;
     public IntegrationConfigOption IntegrationOption { get; }
@@ -48,9 +50,11 @@ public sealed partial class IntegrationConfigOptionVM : ViewModel, IConfigOption
         IntegrationConfigOption option,
         IIntegrationRegistry registry,
         IConfigVMFactory configVMFactory,
+        IIntegrationsWindowService integrationsWindowService,
         ConfigValues? configValues = null) {
         _registry = registry;
         _configVMFactory = configVMFactory;
+        _integrationsWindowService = integrationsWindowService;
         IntegrationOption = option;
         IsActive = !option.IsOptional;
 
@@ -99,4 +103,7 @@ public sealed partial class IntegrationConfigOptionVM : ViewModel, IConfigOption
             })
             .DisposeWith(IntegrationConfigVM);
     }
+
+    [ReactiveCommand]
+    private void OpenIntegrations() => _integrationsWindowService.Open(IntegrationOption.IntegrationCapabilityType);
 }

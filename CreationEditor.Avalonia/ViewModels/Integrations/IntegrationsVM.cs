@@ -59,6 +59,13 @@ public sealed partial class IntegrationsVM : ViewModel {
         Refresh();
     }
 
+    public void SelectCategory(Type? capabilityType) {
+        SelectedIntegrationCategory = capabilityType is null
+            ? IntegrationCategories.FirstOrDefault()
+            : IntegrationCategories.FirstOrDefault(category => category.CapabilityType == capabilityType)
+         ?? IntegrationCategories.FirstOrDefault();
+    }
+
     private void Refresh() {
         foreach (var subscription in _itemSubscriptions) {
             subscription.Dispose();

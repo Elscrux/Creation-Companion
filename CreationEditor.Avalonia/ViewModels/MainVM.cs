@@ -8,14 +8,13 @@ using CreationEditor.Avalonia.Services;
 using CreationEditor.Avalonia.Services.Avalonia;
 using CreationEditor.Avalonia.Services.Busy;
 using CreationEditor.Avalonia.Services.Docking;
+using CreationEditor.Avalonia.Services.Integrations;
 using CreationEditor.Avalonia.ViewModels.DataSource;
-using CreationEditor.Avalonia.ViewModels.Integrations;
 using CreationEditor.Avalonia.ViewModels.Mod;
 using CreationEditor.Avalonia.ViewModels.Notification;
 using CreationEditor.Avalonia.ViewModels.Search;
 using CreationEditor.Avalonia.ViewModels.Setting;
 using CreationEditor.Avalonia.Views;
-using CreationEditor.Avalonia.Views.Integrations;
 using CreationEditor.Avalonia.Views.Setting;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.Mod.Save;
@@ -28,7 +27,7 @@ namespace CreationEditor.Avalonia.ViewModels;
 
 public sealed partial class MainVM : ViewModel {
     private readonly Func<ISettingsVM> _settingsVMFactory;
-    private readonly Func<IntegrationsVM> _integrationsVMFactory;
+    private readonly IIntegrationsWindowService _integrationsWindowService;
     private readonly IEditorEnvironment _editorEnvironment;
     private readonly IDockFactory _dockFactory;
     private readonly IDockableRegistry _dockableRegistry;
@@ -52,7 +51,7 @@ public sealed partial class MainVM : ViewModel {
 
     public MainVM(
         Func<ISettingsVM> settingsVMFactory,
-        Func<IntegrationsVM> integrationsVMFactory,
+        IIntegrationsWindowService integrationsWindowService,
         INotificationVM notificationVM,
         IBusyService busyService,
         IEditorEnvironment editorEnvironment,
@@ -68,7 +67,7 @@ public sealed partial class MainVM : ViewModel {
         IFileSystem fileSystem,
         SearchVM searchVM) {
         _settingsVMFactory = settingsVMFactory;
-        _integrationsVMFactory = integrationsVMFactory;
+        _integrationsWindowService = integrationsWindowService;
         _editorEnvironment = editorEnvironment;
         _dockFactory = dockFactory;
         _dockableRegistry = dockableRegistry;
@@ -147,13 +146,7 @@ public sealed partial class MainVM : ViewModel {
     }
 
     [ReactiveCommand]
-    private void OpenIntegrations() {
-        if (_mainWindowProvider.Current is not {} mainWindow) return;
-
-        var integrationsVM = _integrationsVMFactory();
-        var integrationsWindow = new IntegrationsWindow(integrationsVM);
-        integrationsWindow.ShowDialog(mainWindow);
-    }
+    private void OpenIntegrations() => _integrationsWindowService.Open();
 
     [ReactiveCommand]
     private void Save() {
