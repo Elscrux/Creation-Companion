@@ -19,6 +19,8 @@ public class RestoreEditorStateService(
     IDataSourceService dataSourceService,
     IDockLayoutPersistence dockLayoutPersistence,
     IStateRepositoryFactory<EditorStateMemento, EditorStateMemento, Guid> stateRepositoryFactory) : ILifecycleTask {
+    public LifecyclePhase Phase => LifecyclePhase.UI;
+
     private readonly IStateRepository<EditorStateMemento, EditorStateMemento, Guid> _stateRepository = stateRepositoryFactory.Create("EditorState");
 
     private EditorStateMemento? _loadedMemento;

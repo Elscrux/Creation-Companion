@@ -12,6 +12,8 @@ using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Setting.Docking;
 
 public sealed partial class StartupDocksSettingVM : ViewModel, ISettingNode, ILifecycleTask {
+    public LifecyclePhase Phase => LifecyclePhase.UI;
+
     public static readonly IEnumerable<DockMode> DockModeTypes = Enum.GetValues<DockMode>();
     public static readonly IEnumerable<Dock> DockTypes = Enum.GetValues<Dock>();
 
