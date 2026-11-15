@@ -7,17 +7,30 @@
     </Design.PreviewWith>
 
     <Style Selector="FlyoutPresenter.Flyout500x250">
-        <Setter Property="MinWidth" Value="500"/>
-        <Setter Property="MinHeight" Value="250"/>
+        <Setter Property="MinWidth"
+                Value="500"/>
+        <Setter Property="MinHeight"
+                Value="250"/>
     </Style>
 
     <Style Selector="FlyoutPresenter.Flyout750x250">
-        <Setter Property="MinWidth" Value="750"/>
-        <Setter Property="MinHeight" Value="250"/>
+        <Setter Property="MinWidth"
+                Value="750"/>
+        <Setter Property="MinHeight"
+                Value="250"/>
     </Style>
 
     <Style Selector="FlyoutPresenter.Flyout1000x250">
-        <Setter Property="MinWidth" Value="1000"/>
-        <Setter Property="MinHeight" Value="250"/>
+        <Setter Property="MinWidth"
+                Value="1000"/>
+        <Setter Property="MinHeight"
+                Value="250"/>
+    </Style>
+
+    <Style Selector="FlyoutPresenter.FlyoutMax1500x1500">
+        <Setter Property="MaxWidth"
+                Value="1500"/>
+        <Setter Property="MaxHeight"
+                Value="1500"/>
     </Style>
 </Styles>

@@ -28,7 +28,7 @@
                         IsVisible="{Binding IntegrationConfigVM, Converter={x:Static converter:ObjectConverters.IsNotNull}}">
                     <controls:FASymbolIcon Symbol="SettingsFilled"/>
                     <Button.Flyout>
-                        <Flyout>
+                        <Flyout FlyoutPresenterClasses="FlyoutMax1500x1500">
                             <ContentControl Content="{Binding IntegrationConfigVM}"/>
                         </Flyout>
                     </Button.Flyout>
