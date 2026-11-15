@@ -24,7 +24,7 @@ public sealed partial class StartupDocksSettingVM : ViewModel, ISettingNode, ILi
     public Type? Parent => null;
     public List<ISettingNode> Children { get; } = [];
 
-    public IReadOnlyList<IDockableDefinition> DockableDefinitions => _dockableRegistry.Definitions;
+    public IReadOnlyList<string> DockableTypes { get; }
 
     public IObservableCollection<StartupDock> Docks { get; }
 
@@ -40,6 +40,7 @@ public sealed partial class StartupDocksSettingVM : ViewModel, ISettingNode, ILi
 
         Settings = settingImporter.Import(this) ?? StartupDocksSetting.Default;
         Docks = new ObservableCollectionExtended<StartupDock>(Settings.Docks);
+        DockableTypes = _dockableRegistry.Definitions.Select(d => d.Type).ToArray();
     }
 
     [ReactiveCommand]

@@ -6,7 +6,6 @@
              xmlns:vm="clr-namespace:CreationEditor.Avalonia.ViewModels.Setting.Docking"
              xmlns:model="clr-namespace:CreationEditor.Avalonia.Models.Settings.Docking"
              xmlns:controls="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
-             xmlns:docking="clr-namespace:CreationEditor.Avalonia.Services.Docking"
              mc:Ignorable="d"
              d:DesignWidth="800"
              d:DesignHeight="450"
@@ -30,15 +29,8 @@
                 <DataGrid.Columns>
                     <DataGridTemplateColumn Header="Dock Type">
                         <DataTemplate DataType="model:StartupDock">
-                            <ComboBox ItemsSource="{Binding #Root.ViewModel.DockableDefinitions}"
-                                      SelectedValue="{Binding Identifier}"
-                                      SelectedValueBinding="{Binding Type}">
-                                <ComboBox.DataTemplates>
-                                    <DataTemplate DataType="docking:IDockableDefinition">
-                                        <TextBlock Text="{Binding Header}"/>
-                                    </DataTemplate>
-                                </ComboBox.DataTemplates>
-                            </ComboBox>
+                            <ComboBox ItemsSource="{Binding #Root.ViewModel.DockableTypes}"
+                                      SelectedItem="{Binding Identifier, Mode=TwoWay}"/>
                         </DataTemplate>
                     </DataGridTemplateColumn>
 
