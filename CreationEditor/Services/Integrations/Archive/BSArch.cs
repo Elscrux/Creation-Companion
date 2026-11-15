@@ -27,6 +27,20 @@ public enum BSACompressionType {
     LZ4_F,
 }
 
+/// <summary>
+/// Config definition for a single filter set: one archive is created per set, containing only
+/// the files matching its filters.
+/// </summary>
+public sealed class BSAFilterSetConfig : IConfigDefinition {
+    public static TextConfigOption FileFilters { get; } = new(
+        "File Filters",
+        "Pack files only matching the provided mask(s), separated by comma. Leave empty to pack all files");
+
+    public IReadOnlyList<IConfigOption> Options { get; } = [
+        FileFilters,
+    ];
+}
+
 public sealed class BSArchConfig : IConfigDefinition {
     public static EnumConfigOption Compression { get; } = new(
         "Compression",
@@ -41,10 +55,10 @@ public sealed class BSArchConfig : IConfigDefinition {
         0,
         isOptional: true);
 
-    public static TextConfigOption FileFilters { get; } = new(
-        "File Filters",
-        "Pack files only matching the provided mask(s), separated by comma",
-        isOptional: true);
+    public static ListConfigOption<BSAFilterSetConfig> FilterSets { get; } = new(
+        "Filter Sets",
+        "Each filter set creates its own archive containing only the files matching its filters. A set without filters packs all files. Leave empty to pack all files into a single archive",
+        true);
 
     public static BoolConfigOption ShareFiles { get; } = new(
         "Share Identical Files",
@@ -73,7 +87,7 @@ public sealed class BSArchConfig : IConfigDefinition {
     public BSArchConfig() => Options = [
         Compression,
         SplitSize,
-        FileFilters,
+        FilterSets,
         ShareFiles,
         Multithreaded,
         ArchiveFlags,
@@ -121,93 +135,108 @@ public sealed class BSArch(IFileSystem fileSystem, ILogger logger, IGameReleaseC
 
         var compression = config.Get<BSACompressionType>(BSArchConfig.Compression);
         var splitSize = config.TryGetStruct(BSArchConfig.SplitSize);
-        var fileFilters = config.TryGet(BSArchConfig.FileFilters);
         var shareFiles = config.TryGetStruct(BSArchConfig.ShareFiles);
         var multithreaded = config.TryGetStruct(BSArchConfig.Multithreaded);
         var archiveFlags = config.TryGet(BSArchConfig.ArchiveFlags);
         var fileFlags = config.TryGet(BSArchConfig.FileFlags);
+        var filterSetValues = config.TryGet(BSArchConfig.FilterSets);
+        var filterSets = filterSetValues is null
+            ? Array.Empty<string?>()
+            : filterSetValues
+                .Select(set => set.ConfigValues.Get(BSAFilterSetConfig.FileFilters))
+                .ToArray();
 
-        // Build the command line: BSArch.exe pack <source> <archive> [parameters]
-        var arguments = $"pack \"{sourceFolder}\" \"{targetArchivePath}\"";
+        string BuildArguments(string targetPath, string? filters) {
+            // Build the command line: BSArch.exe pack <source> <archive> [parameters]
+            var arguments = $"pack \"{sourceFolder}\" \"{targetPath}\"";
 
-        // Archive format flag.
-        arguments += " -" + gameReleaseContext.Release switch {
-            GameRelease.Oblivion => "tes4",
-            GameRelease.SkyrimLE => "tes5",
-            GameRelease.SkyrimSE => "sse",
-            GameRelease.SkyrimVR => "sse",
-            GameRelease.EnderalLE => "tes5",
-            GameRelease.EnderalSE => "sse",
-            GameRelease.Fallout4 => "fo4",
-            GameRelease.SkyrimSEGog => "sse",
-            GameRelease.Starfield => "sf1",
-            GameRelease.Fallout4VR => "fo4",
-            GameRelease.EnderalSEGog => "sse",
-            GameRelease.Fallout3 => "fo3",
-            GameRelease.FalloutNV => "fnv",
-            _ => throw new InvalidOperationException($"Unsupported game release for BSArch: {gameReleaseContext.Release}"),
-        };
+            // Archive format flag.
+            arguments += " -" + gameReleaseContext.Release switch {
+                GameRelease.Oblivion => "tes4",
+                GameRelease.SkyrimLE => "tes5",
+                GameRelease.SkyrimSE => "sse",
+                GameRelease.SkyrimVR => "sse",
+                GameRelease.EnderalLE => "tes5",
+                GameRelease.EnderalSE => "sse",
+                GameRelease.Fallout4 => "fo4",
+                GameRelease.SkyrimSEGog => "sse",
+                GameRelease.Starfield => "sf1",
+                GameRelease.Fallout4VR => "fo4",
+                GameRelease.EnderalSEGog => "sse",
+                GameRelease.Fallout3 => "fo3",
+                GameRelease.FalloutNV => "fnv",
+                _ => throw new InvalidOperationException($"Unsupported game release for BSArch: {gameReleaseContext.Release}"),
+            };
 
-        // Compression flag.
-        if (compression != BSACompressionType.None) {
-            arguments += compression == BSACompressionType.Default
-                ? " -z"
-                : $" -z:{CompressionType(compression)}";
-        }
+            // Compression flag.
+            if (compression != BSACompressionType.None) {
+                arguments += compression == BSACompressionType.Default
+                    ? " -z"
+                    : $" -z:{CompressionType(compression)}";
+            }
 
-        // Split archives by N GB (0 disables splitting)
-        if (splitSize.HasValue) {
-            arguments += $" -split:{splitSize.Value}";
-        }
+            // Split archives by N GB (0 disables splitting)
+            if (splitSize.HasValue) {
+                arguments += $" -split:{splitSize.Value}";
+            }
 
-        // File filters.
-        if (!string.IsNullOrWhiteSpace(fileFilters)) {
-            arguments += $" -f:{fileFilters}";
-        }
+            // File filters.
+            if (!string.IsNullOrWhiteSpace(filters)) {
+                arguments += $" -f:{filters}";
+            }
 
-        // Identical file sharing.
-        if (shareFiles.HasValue) {
-            arguments += shareFiles.Value ? " -share:yes" : " -share:no";
-        }
+            // Identical file sharing.
+            if (shareFiles.HasValue) {
+                arguments += shareFiles.Value ? " -share:yes" : " -share:no";
+            }
 
-        // Multithreaded processing.
-        if (multithreaded.HasValue) {
-            arguments += multithreaded.Value ? " -mt:yes" : " -mt:no";
-        }
+            // Multithreaded processing.
+            if (multithreaded.HasValue) {
+                arguments += multithreaded.Value ? " -mt:yes" : " -mt:no";
+            }
 
-        // Archive and file flag overrides.
-        if (!string.IsNullOrWhiteSpace(archiveFlags)) {
-            arguments += $" -af:{archiveFlags}";
-        }
+            // Archive and file flag overrides.
+            if (!string.IsNullOrWhiteSpace(archiveFlags)) {
+                arguments += $" -af:{archiveFlags}";
+            }
 
-        if (!string.IsNullOrWhiteSpace(fileFlags)) {
-            arguments += $" -ff:{fileFlags}";
+            if (!string.IsNullOrWhiteSpace(fileFlags)) {
+                arguments += $" -ff:{fileFlags}";
+            }
+
+            return arguments;
         }
 
         logger.Here().Information(
-            "Creating archive: {Source} -> {Target} (compression={Compression}, split={Split}, filters={Filters}, share={Share}, mt={Mt})",
+            "Creating archive(s): {Source} -> {Target} (compression={Compression}, split={Split}, filterSets={FilterSets}, share={Share}, mt={Mt})",
             sourceFolder,
             targetArchivePath,
             compression,
             splitSize,
-            fileFilters,
+            filterSets,
             shareFiles,
             multithreaded);
 
         try {
-            var (exitCode, output, error) = await ProcessRunner.RunProcessAsync(toolPath, arguments, token);
+            if (filterSets.Length <= 1) {
+                var arguments = BuildArguments(targetArchivePath, filterSets.FirstOrDefault());
 
-            if (exitCode != 0) {
-                logger.Here().Error(
-                    "BSArch failed with exit code {ExitCode}\nOutput: {Output}\nError: {Error}",
-                    exitCode,
-                    output,
-                    error);
-                return new IntegrationRunResult(false, $"BSArch failed with exit code {exitCode}: {output}\n{error}");
+                var (exitCode, output, error) = await ProcessRunner.RunProcessAsync(toolPath, arguments, token);
+
+                if (exitCode != 0) {
+                    logger.Here().Error(
+                        "BSArch failed with exit code {ExitCode}\nOutput: {Output}\nError: {Error}",
+                        exitCode,
+                        output,
+                        error);
+                    return new IntegrationRunResult(false, $"BSArch failed with exit code {exitCode}: {output}\n{error}");
+                }
+
+                logger.Here().Information("Archive created: {Target}", targetArchivePath);
+                return new IntegrationRunResult(true, "Archive created.");
             }
 
-            logger.Here().Information("Archive created: {Target}", targetArchivePath);
-            return new IntegrationRunResult(true, "Archive created.");
+            return await PackFilterSets(toolPath, targetArchivePath, filterSets, BuildArguments, token);
         } catch (OperationCanceledException e) {
             logger.Here().Warning(e, "Archive creation was cancelled: {Target}", targetArchivePath);
             return new IntegrationRunResult(false, "Archive creation was cancelled.");
@@ -215,6 +244,115 @@ public sealed class BSArch(IFileSystem fileSystem, ILogger logger, IGameReleaseC
             logger.Here().Error(e, "Failed to create archive: {Target}", targetArchivePath);
             return new IntegrationRunResult(false, $"Failed to create archive: {e.Message}");
         }
+    }
+
+    /// <summary>
+    /// Packs one archive per filter set.
+    /// Each set is packed to a temporary archive so BSArch's own split numbering cannot collide between runs.
+    /// Afterwards, all produced archives are renamed to the sequential numbering the target archive
+    /// would have produced in a single run (first archive without number, numbering starts at 2).
+    ///
+    /// Example:
+    /// Filter 1 [ "*.dds" ] produces 3 archives
+    /// "archive~tmp1.bsa", "archive~tmp1_2.bsa", "archive~tmp1_3.bsa"
+    /// Filter 2 [ "*.nif" ] produces 2 archives
+    /// "archive~tmp2.bsa", "archive~tmp2_2.bsa"
+    /// Final renaming produces:
+    /// "archive.bsa", "archive2.bsa", "archive3.bsa", "archive4.bsa", "archive5.bsa"
+    /// </summary>
+    private async Task<IntegrationRunResult> PackFilterSets(
+        string toolPath,
+        string targetArchivePath,
+        IReadOnlyList<string?> filterSets,
+        Func<string, string?, string> buildArguments,
+        CancellationToken token) {
+        var targetDirectory = fileSystem.Path.GetDirectoryName(targetArchivePath);
+        if (string.IsNullOrEmpty(targetDirectory)) {
+            return new IntegrationRunResult(false, $"Invalid archive path: {targetArchivePath}");
+        }
+
+        var baseName = fileSystem.Path.GetFileNameWithoutExtension(targetArchivePath);
+        var extension = fileSystem.Path.GetExtension(targetArchivePath);
+
+        var packedArchives = new List<string>();
+        try {
+            for (var i = 0; i < filterSets.Count; i++) {
+                // The trailing underscore keeps the temp prefixes of different sets unambiguous
+                // (e.g. set 1 vs set 12) while BSArch appends split numbers before the extension.
+                var tempBaseName = $"{baseName}~tmp{i + 1}_";
+                var tempTargetPath = fileSystem.Path.Combine(targetDirectory, tempBaseName + extension);
+
+                var arguments = buildArguments(tempTargetPath, filterSets[i]);
+                var (exitCode, output, error) = await ProcessRunner.RunProcessAsync(toolPath, arguments, token);
+                if (exitCode != 0) {
+                    logger.Here().Error(
+                        "BSArch failed for filter set {FilterSet} with exit code {ExitCode}\nOutput: {Output}\nError: {Error}",
+                        i + 1,
+                        exitCode,
+                        output,
+                        error);
+                    return new IntegrationRunResult(false, $"BSArch failed with exit code {exitCode} for filter set {i + 1}: {output}\n{error}");
+                }
+
+                packedArchives.AddRange(CollectSplitArchives(targetDirectory, tempBaseName, extension));
+            }
+
+            // Rename to the final sequential numbering: the first archive has no number and
+            // numbering starts at 2, matching BSArch's own split naming.
+            var finalNames = new List<string>(packedArchives.Count);
+            for (var index = 1; index <= packedArchives.Count; index++) {
+                var finalFileName = GetArchiveName(baseName, index) + extension;
+                var finalPath = fileSystem.Path.Combine(targetDirectory, finalFileName);
+                fileSystem.File.Move(packedArchives[index - 1], finalPath, true);
+                finalNames.Add(finalFileName);
+            }
+
+            logger.Here().Information("Created {Count} archives: {Archives}", finalNames.Count, string.Join(", ", finalNames));
+            return new IntegrationRunResult(true, $"Created {finalNames.Count} archives:\n{string.Join("\n", finalNames)}");
+        } finally {
+            // Remove any temporary archives that were not renamed, e.g. after a failure.
+            foreach (var tempFile in fileSystem.Directory.EnumerateFiles(targetDirectory, $"{baseName}~tmp*{extension}")) {
+                fileSystem.File.Delete(tempFile);
+            }
+        }
+    }
+
+    /// <summary>Collects the split archives BSArch produced for the given temp base name, ordered by split number.</summary>
+    private string[] CollectSplitArchives(string directory, string tempBaseName, string extension) {
+        return fileSystem.Directory
+            .EnumerateFiles(directory, $"{tempBaseName}*{extension}")
+            .Select(path => (
+                Path: path,
+                Number: TryGetSplitNumber(fileSystem.Path.GetFileNameWithoutExtension(path), tempBaseName)))
+            .Where(archive => archive.Number.HasValue)
+            .OrderBy(archive => archive.Number)
+            .Select(archive => archive.Path)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Returns the archive name (without extension) for the given 1-based index, following the
+    /// BSArch numbering scheme: the first archive has no number, numbering starts at 2.
+    /// </summary>
+    private static string GetArchiveName(string baseName, int index) {
+        if (index < 1) throw new ArgumentOutOfRangeException(nameof(index), index, "Archive index is 1-based.");
+
+        return index == 1 ? baseName : $"{baseName}{index}";
+    }
+
+    /// <summary>
+    /// Parses the split number from an archive file name produced by BSArch for the given base
+    /// name. A missing number is split 1; BSArch never emits a "1" suffix, so such names are
+    /// rejected. Returns null when the name does not belong to the base name or is invalid.
+    /// </summary>
+    private static int? TryGetSplitNumber(string fileNameWithoutExtension, string baseName) {
+        if (!fileNameWithoutExtension.StartsWith(baseName, StringComparison.OrdinalIgnoreCase)) return null;
+
+        var suffix = fileNameWithoutExtension[baseName.Length..];
+        if (suffix.Length == 0) return 1;
+        if (!int.TryParse(suffix, out var number)) return null;
+
+        return number == 1 ? null : number;
     }
 
     private static string CompressionType(BSACompressionType compression) {
