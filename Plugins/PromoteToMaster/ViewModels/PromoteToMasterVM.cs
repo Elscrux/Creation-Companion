@@ -129,9 +129,7 @@ public sealed partial class PromoteToMasterVM : ViewModel {
             : record => CalculateEditorID(record.EditorID, RemovePrefix, AddPrefix));
     }
 
-    private static bool FilterDataSources(IDataSource dataSource) {
-        return !dataSource.IsReadOnly;
-    }
+    private static bool FilterDataSources(IDataSource dataSource) => !dataSource.IsReadOnly;
 
     private bool MutableModsFilter(IModKeyed mod) {
         // Vanilla masters shouldn't be edited
@@ -240,10 +238,12 @@ public sealed partial class PromoteToMasterVM : ViewModel {
 
             void IncludeAssetLinks(IEnumerable<IAssetLinkGetter> assetLinks) {
                 foreach (var link in assetLinks) {
-                    var dataSource = AssetOrigins.FirstOrDefault(dataSource => dataSource.FileExists(link.DataRelativePath));
-                    if (dataSource is null) continue;
+                    var (dataSource, dataRelativePath) = AssetOrigins
+                        .Select(dataSource => (DataSource: dataSource, DataRelativePath: dataSource.FileExistsOrAlias(link.DataRelativePath)))
+                        .FirstOrDefault(x => x.DataRelativePath.HasValue);
+                    if (dataSource is null || !dataRelativePath.HasValue) continue;
 
-                    var dataSourceLink = new DataSourceFileLink(dataSource, link.DataRelativePath);
+                    var dataSourceLink = new DataSourceFileLink(dataSource, dataRelativePath.Value);
 
                     if (includedAssets.Add(dataSourceLink)) {
                         linksToCheck.Enqueue(dataSourceLink);
@@ -287,7 +287,7 @@ public sealed partial class PromoteToMasterVM : ViewModel {
         foreach (var fileLink in includedAssets) {
             var assetLink = _assetTypeService.GetAssetLink(fileLink.DataRelativePath);
             if (assetLink is null) continue;
-            
+
             switch (AssetPromotionMode) {
                 case AssetPromotionMode.Copy:
                     yield return new AssetPromotionChange(fileLink, AssetPromotionChangeType.Copied);

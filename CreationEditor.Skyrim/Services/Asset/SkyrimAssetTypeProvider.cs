@@ -20,6 +20,11 @@ public sealed class SkyrimAssetTypeProvider : IAssetTypeProvider {
         SkyrimInterfaceAssetType.Instance,
     ];
 
+    // .wav and .xwm are interchangeable sound/music formats
+    public IReadOnlyList<IReadOnlyList<string>> ExtensionAliasGroups { get; } = [
+        [".wav", ".xwm"],
+    ];
+
     public IDictionary<IAssetType, Func<DataRelativePath, IAssetLink>> AssetTypeConstructor { get; }
         = new Dictionary<IAssetType, Func<DataRelativePath, IAssetLink>> {
             { SkyrimTextureAssetType.Instance, path => new AssetLink<SkyrimTextureAssetType>(path) },

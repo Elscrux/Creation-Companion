@@ -23,6 +23,8 @@ public sealed class AssetTypeService : IAssetTypeService {
         _fileSystem = fileSystem;
         Provider = assetTypeProvider;
 
+        AssetAliasRegistry.Configure(assetTypeProvider);
+
         _identifierAssetTypes = Provider.AssetTypeIdentifiers.ToDictionary(x => x.Value, x => x.Key);
 
         FileExtensions = Provider.AllAssetTypes

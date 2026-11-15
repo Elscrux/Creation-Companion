@@ -126,14 +126,14 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
             record => mutagenCommonAspectsProvider.GetAddonNodeIndex(record.Record) is not null);
 
         _recordAssetReferenceSubscriptionManager = new ReferenceSubscriptionManager<IAssetLinkGetter, IFormLinkIdentifier, IReferencedAsset>(
-            asset => !dataSourceService.FileExists(asset.AssetLink.DataRelativePath),
+            asset => !dataSourceService.FileExistsOrAlias(asset.AssetLink.DataRelativePath).HasValue,
             (asset, change) => asset.RecordReferences.Apply(change),
             (record, newData) => record.RecordReferences.AddRange(newData),
             asset => asset.AssetLink,
             comparer: AssetLinkEqualityComparer.Instance);
 
         _assetReferenceSubscriptionManager = new ReferenceSubscriptionManager<IAssetLinkGetter, DataRelativePath, IReferencedAsset>(
-            asset => !dataSourceService.FileExists(asset.AssetLink.DataRelativePath),
+            asset => !dataSourceService.FileExistsOrAlias(asset.AssetLink.DataRelativePath).HasValue,
             (asset, change) => asset.AssetReferences.Apply(change),
             (record, newData) => record.AssetReferences.AddRange(newData),
             asset => asset.AssetLink,
@@ -337,9 +337,8 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
         return references;
     }
 
-    public IEnumerable<IFormLinkIdentifier> GetRecordReferences(IAssetLinkGetter assetLink) {
-        return _recordAssetReferenceController.GetReferences(assetLink);
-    }
+    public IEnumerable<IFormLinkIdentifier> GetRecordReferences(IAssetLinkGetter assetLink) =>
+        _recordAssetReferenceController.GetReferences(assetLink);
 
     public IEnumerable<DataRelativePath> GetAssetReferences(IFormLinkIdentifier formLink) {
         if (formLink.Type.InheritsFrom(_mutagenCommonAspectsProvider.AddonNodeRecordType)
@@ -422,12 +421,11 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
         }
     }
 
-    public IEnumerable<IAssetLinkGetter> GetAssetLinks(DataSourceFileLink fileFileLink) {
-        return _nifTextureReferenceController.GetLinks(fileFileLink)
+    public IEnumerable<IAssetLinkGetter> GetAssetLinks(DataSourceFileLink fileFileLink) =>
+        _nifTextureReferenceController.GetLinks(fileFileLink)
             .Concat(_nifBehaviorReferenceController.GetLinks(fileFileLink))
             .Concat(_behaviorAnimationReferenceController.GetLinks(fileFileLink))
             .Concat(_scriptAssetReferenceController.GetLinks(fileFileLink));
-    }
 
     public IEnumerable<IAssetLinkGetter> GetAssetLinks(IMajorRecordGetter record, IModGetter? mod = null) {
         mod ??= _editorEnvironment.LinkCache.GetMod(record.FormKey.ModKey);
@@ -510,11 +508,7 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
             .Concat(referencedGlobals);
     }
 
-    public int GetReferenceCount(IAssetLink assetLink) {
-        return GetRecordReferences(assetLink).Count() + GetAssetReferences(assetLink).Count();
-    }
+    public int GetReferenceCount(IAssetLink assetLink) => GetRecordReferences(assetLink).Count() + GetAssetReferences(assetLink).Count();
 
-    public int GetReferenceCount(IFormLinkIdentifier formLink) {
-        return GetRecordReferences(formLink).Count() + GetAssetReferences(formLink).Count();
-    }
+    public int GetReferenceCount(IFormLinkIdentifier formLink) => GetRecordReferences(formLink).Count() + GetAssetReferences(formLink).Count();
 }

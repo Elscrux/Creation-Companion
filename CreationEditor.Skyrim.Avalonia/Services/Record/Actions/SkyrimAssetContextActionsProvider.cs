@@ -695,8 +695,8 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
         if (assetLink?.AssetTypeInstance != _assetTypeService.Provider.Model) return [];
 
         return _referenceService.GetAssetLinks(fileLink)
-            .Where(path => !_dataSourceService.FileExists(path.DataRelativePath))
-            .Select(x => x.DataRelativePath.Path)
+            .Select(path => _dataSourceService.FileExistsOrAlias(path.DataRelativePath)?.Path)
+            .WhereNotNull()
             .Concat(_referenceService.GetMissingRecordLinks(fileLink));
     }
 
