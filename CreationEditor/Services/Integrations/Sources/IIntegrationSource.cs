@@ -8,22 +8,19 @@
 /// <param name="Message">Optional human-readable message (e.g. error or info)</param>
 public sealed record LatestVersionResult(string? LatestVersion, string? Message);
 
+public union DownloadResult(Succeeded, Failed, ManualDownloadRequired);
+
+/// <summary>The file was downloaded successfully to <see cref="InstalledPath"/>.</summary>
+public sealed record Succeeded(string InstalledPath);
+
+/// <summary>The download failed with an error message.</summary>
+public sealed record Failed(string Message);
+
 /// <summary>
-/// Result of a download attempt from a source.
+/// The source cannot download directly (e.g. Nexus non-premium). The user must open
+/// <see cref="BrowserUrl"/> to download manually; the app watches for <see cref="ExpectedFileName"/>.
 /// </summary>
-public abstract record DownloadResult {
-    /// <summary>The file was downloaded successfully to <see cref="InstalledPath"/>.</summary>
-    public sealed record Succeeded(string InstalledPath) : DownloadResult;
-
-    /// <summary>The download failed with an error message.</summary>
-    public sealed record Failed(string Message) : DownloadResult;
-
-    /// <summary>
-    /// The source cannot download directly (e.g. Nexus non-premium). The user must open
-    /// <see cref="BrowserUrl"/> to download manually; the app watches for <see cref="ExpectedFileName"/>.
-    /// </summary>
-    public sealed record ManualDownloadRequired(string BrowserUrl, string ExpectedFileName) : DownloadResult;
-}
+public sealed record ManualDownloadRequired(string BrowserUrl, string ExpectedFileName);
 
 /// <summary>
 /// A transport that queries a single external source (GitHub, Nexus Mods, etc.) for an integration's

@@ -79,9 +79,9 @@ public sealed partial class IntegrationRegistrationVM(
         try {
             var result = await sourceManager.InstallOrUpdateAsync(Descriptor, CancellationToken.None);
             StatusMessage = result switch {
-                DownloadResult.Succeeded => "Installed successfully.",
-                DownloadResult.Failed failed => $"Install failed: {failed.Message}",
-                DownloadResult.ManualDownloadRequired manual => $"Manual download required: {manual.BrowserUrl}",
+                Succeeded => "Installed successfully.",
+                Failed failed => $"Install failed: {failed.Message}",
+                ManualDownloadRequired manual => $"Manual download required: {manual.BrowserUrl}",
                 _ => "Unknown install result.",
             };
         } catch (Exception e) {

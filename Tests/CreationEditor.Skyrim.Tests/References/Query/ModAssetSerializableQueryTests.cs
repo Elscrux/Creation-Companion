@@ -18,7 +18,7 @@ public sealed class ModAssetSerializableQueryTests {
         ILinkCacheProvider linkCacheProvider,
         IAssetTypeService assetTypeService,
         IRecordController recordController) {
-        using var query = new ModAssetSerializableQuery(Logger.None, assetTypeService, linkCacheProvider);
+        using var query = new ModAssetSerializableQuery(Logger.None, linkCacheProvider);
 
         var staticRecord = recordController.CreateRecord<Static, IStaticGetter>();
         recordController.RegisterUpdate(staticRecord,
@@ -39,7 +39,7 @@ public sealed class ModAssetSerializableQueryTests {
         ILinkCacheProvider linkCacheProvider,
         IAssetTypeService assetTypeService,
         IRecordController recordController) {
-        using var query = new ModAssetSerializableQuery(Logger.None, assetTypeService, linkCacheProvider);
+        using var query = new ModAssetSerializableQuery(Logger.None, linkCacheProvider);
 
         recordController.CreateRecord<Static, IStaticGetter>();
 
@@ -54,7 +54,7 @@ public sealed class ModAssetSerializableQueryTests {
         ILinkCacheProvider linkCacheProvider,
         IAssetTypeService assetTypeService,
         IRecordController recordController) {
-        using var query = new ModAssetSerializableQuery(Logger.None, assetTypeService, linkCacheProvider);
+        using var query = new ModAssetSerializableQuery(Logger.None, linkCacheProvider);
 
         var staticRecord = recordController.CreateRecord<Static, IStaticGetter>();
         recordController.RegisterUpdate(staticRecord,

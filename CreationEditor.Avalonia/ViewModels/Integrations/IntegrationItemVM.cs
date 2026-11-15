@@ -89,14 +89,14 @@ public sealed partial class IntegrationItemVM : ViewModel {
         try {
             var result = await _sourceManager.InstallOrUpdateAsync(Descriptor, CancellationToken.None);
             StatusMessage = result switch {
-                DownloadResult.Succeeded => "Installed/updated successfully.",
-                DownloadResult.Failed failed => $"Update failed: {failed.Message}",
-                DownloadResult.ManualDownloadRequired manual => $"Manual download required: {manual.BrowserUrl}",
+                Succeeded => "Installed/updated successfully.",
+                Failed failed => $"Update failed: {failed.Message}",
+                ManualDownloadRequired manual => $"Manual download required: {manual.BrowserUrl}",
                 _ => "Unknown result.",
             };
 
             // Record the installed version so the update button disappears until the next release
-            if (result is DownloadResult.Succeeded && LatestVersion is not null && _registration is not null) {
+            if (result is Succeeded && LatestVersion is not null && _registration is not null) {
                 _registration.InstalledVersion = LatestVersion;
                 _registry.Register(_registration);
             }

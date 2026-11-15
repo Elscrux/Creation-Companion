@@ -58,26 +58,26 @@ public sealed class IntegrationSourceManager(
 
             var downloadResult = await source.DownloadAsync(sourceDefinition, version.LatestVersion, installFolder, token);
             switch (downloadResult) {
-                case DownloadResult.Succeeded succeeded:
+                case Succeeded succeeded:
                     return CompleteInstall(descriptor, sourceDefinition, succeeded.InstalledPath, version.LatestVersion);
-                case DownloadResult.Failed failed:
+                case Failed failed:
                     logger.Here().Error("Download failed for integration {Integration}: {Message}", descriptor.DisplayName, failed.Message);
                     return failed;
-                case DownloadResult.ManualDownloadRequired manual:
+                case ManualDownloadRequired manual:
                     // Open the browser and poll the download folder for the expected file.
                     var downloadedPath = await manualDownloadHandler.WaitForManualDownloadAsync(
                         manual.BrowserUrl,
                         manual.ExpectedFileName,
                         token: token);
                     if (downloadedPath is null) {
-                        return new DownloadResult.Failed(
+                        return new Failed(
                             $"Manual download timed out. Please download '{manual.ExpectedFileName}' from {manual.BrowserUrl} and place it in the tools folder.");
                     }
                     return CompleteInstall(descriptor, sourceDefinition, downloadedPath, version.LatestVersion);
             }
         }
 
-        return new DownloadResult.Failed($"Integration '{descriptor.DisplayName}' has no usable sources.");
+        return new Failed($"Integration '{descriptor.DisplayName}' has no usable sources.");
     }
 
     private DownloadResult CompleteInstall(
@@ -96,7 +96,7 @@ public sealed class IntegrationSourceManager(
         }
 
         if (executablePath is null) {
-            return new DownloadResult.Failed($"Could not locate an executable for integration '{descriptor.DisplayName}' after extraction.");
+            return new Failed($"Could not locate an executable for integration '{descriptor.DisplayName}' after extraction.");
         }
 
         // Write the executable path into the registration config (e.g. the ToolPath option).
@@ -122,7 +122,7 @@ public sealed class IntegrationSourceManager(
         });
 
         logger.Here().Information("Installed integration {Integration} from {Source} to {Path}", descriptor.DisplayName, sourceDescriptor.SourceName, executablePath);
-        return new DownloadResult.Succeeded(executablePath);
+        return new Succeeded(executablePath);
     }
 
     private string GetInstallFolder(IntegrationDescriptor descriptor) {

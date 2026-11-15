@@ -71,12 +71,12 @@ public sealed class NexusModsSource(
         CancellationToken token) {
         var apiKey = await GetApiKeyAsync(token);
         if (apiKey is null) {
-            return new DownloadResult.Failed("No Nexus Mods API key configured. Add one to the OS keychain.");
+            return new Failed("No Nexus Mods API key configured. Add one to the OS keychain.");
         }
 
         var versions = await GetActiveVersionsAsync(sourceDescriptor, apiKey, token);
         if (versions is null || versions.Count == 0) {
-            return new DownloadResult.Failed("Could not find any downloadable files for this mod.");
+            return new Failed("Could not find any downloadable files for this mod.");
         }
 
         // Select the requested version, falling back to the latest version when no version was given.
@@ -86,19 +86,19 @@ public sealed class NexusModsSource(
         fileVersion ??= SelectLatestVersion(versions);
 
         if (fileVersion is null || string.IsNullOrEmpty(fileVersion.Id) || string.IsNullOrEmpty(fileVersion.Name)) {
-            return new DownloadResult.Failed($"No downloadable file found for version '{version}'.");
+            return new Failed($"No downloadable file found for version '{version}'.");
         }
 
         var (downloadUrl, forbidden) = await GetRepackedDownloadLinkAsync(fileVersion.Id, apiKey, token);
         if (forbidden) {
             // The API refused the download (e.g. the account has no access); let the user download the file manually through the browser instead.
-            return new DownloadResult.ManualDownloadRequired(
+            return new ManualDownloadRequired(
                 $"https://www.nexusmods.com/{sourceDescriptor.GameId}/mods/{sourceDescriptor.ModId}?tab=files",
                 fileVersion.Name);
         }
 
         if (string.IsNullOrEmpty(downloadUrl)) {
-            return new DownloadResult.Failed($"Nexus Mods did not return a download link for '{fileVersion.Name}'.");
+            return new Failed($"Nexus Mods did not return a download link for '{fileVersion.Name}'.");
         }
 
         try {
@@ -114,10 +114,10 @@ public sealed class NexusModsSource(
             logger.Here().Information("Downloaded {File} (version {Version}) from Nexus Mods",
                 Path.GetFileName(destinationFile),
                 fileVersion.Version);
-            return new DownloadResult.Succeeded(destinationFile);
+            return new Succeeded(destinationFile);
         } catch (Exception e) {
             logger.Here().Error(e, "Failed to download {File} from Nexus Mods", fileVersion.Name);
-            return new DownloadResult.Failed(e.Message);
+            return new Failed(e.Message);
         }
     }
 

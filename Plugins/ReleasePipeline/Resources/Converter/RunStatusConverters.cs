@@ -43,7 +43,7 @@ public static class RunStatusConverters {
     public static readonly FuncValueConverter<RunStatus, bool> IsRunning
         = new(status => status == RunStatus.Running);
 
-    /// <summary>Maps the run's <see cref="DownloadResult.Succeeded"/> to a result label</summary>
+    /// <summary>Maps the run's <see cref="Succeeded"/> to a result label</summary>
     public static readonly FuncValueConverter<bool, string> ToResultText
         = new(succeeded => succeeded ? "Succeeded" : "Failed");
 

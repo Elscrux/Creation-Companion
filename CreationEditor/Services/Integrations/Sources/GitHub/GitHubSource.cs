@@ -39,12 +39,12 @@ public sealed class GitHubSource(
         CancellationToken token) {
         var release = await GetLatestReleaseAsync(integrationSourceDescriptor.Owner, integrationSourceDescriptor.Repo, token);
         if (release is null) {
-            return new DownloadResult.Failed("No release found.");
+            return new Failed("No release found.");
         }
 
         var asset = SelectAsset(release, integrationSourceDescriptor);
         if (asset is null || string.IsNullOrEmpty(asset.Name) || string.IsNullOrEmpty(asset.BrowserDownloadUrl)) {
-            return new DownloadResult.Failed($"Release '{release.TagName}' has no downloadable assets.");
+            return new Failed($"Release '{release.TagName}' has no downloadable assets.");
         }
 
         var destinationFile = Path.Combine(destinationPath, asset.Name);
@@ -57,10 +57,10 @@ public sealed class GitHubSource(
             await sourceStream.CopyToAsync(targetStream, token);
 
             logger.Here().Information("Downloaded {Asset} from GitHub release {Tag}", asset.Name, release.TagName);
-            return new DownloadResult.Succeeded(destinationFile);
+            return new Succeeded(destinationFile);
         } catch (Exception e) {
             logger.Here().Error(e, "Failed to download {Asset} from GitHub", asset.Name);
-            return new DownloadResult.Failed(e.Message);
+            return new Failed(e.Message);
         }
     }
 
