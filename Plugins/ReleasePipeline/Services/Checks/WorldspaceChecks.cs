@@ -6,7 +6,7 @@ using ReleasePipeline.Models.Check;
 namespace ReleasePipeline.Services.Checks;
 
 public sealed class WorldspaceChecks : IReleaseCheck, IIsolatedRecordAnalyzer<IWorldspaceGetter> {
-    public string Name => "Worldspace Large References Missing";
+    public string Name => "Worldspace Checks";
     public PipelineContext? Context { get; set; }
 
     public static readonly TopicDefinition WorldspaceLargeReferencesMissing = CheckTopic.Custom("Worldspace Large References Missing", Severity.Error)
