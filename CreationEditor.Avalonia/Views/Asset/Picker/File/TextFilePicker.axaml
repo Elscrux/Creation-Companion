@@ -31,7 +31,9 @@
                                 IsEnabled="{TemplateBinding AllowTextEdit}"
                                 Padding="4"
                                 BorderThickness="0"
-                                Text="{TemplateBinding FilePath}"
+                                Text="{Binding FilePath,
+                                               RelativeSource={RelativeSource TemplatedParent},
+                                               Mode=TwoWay}"
                                 PlaceholderText="{TemplateBinding PlaceholderText}"
                                 TextBlock.TextTrimming="{x:Static TextTrimming.CharacterEllipsis}"
                                 ToolTip.Tip="{TemplateBinding FilePath}">
