@@ -231,14 +231,8 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
                     new TemplateColumnOptions<IDataSourceLink> {
                         CanUserResizeColumn = true,
                         CanUserSortColumn = true,
-                        CompareAscending = (x, y) => {
-                            var checkNull = ObjectComparers.CheckNull(x, y);
-                            return checkNull ?? x!.CompareTo(y);
-                        },
-                        CompareDescending = (x, y) => {
-                            var checkNull = ObjectComparers.CheckNull(x, y);
-                            return -(checkNull ?? x!.CompareTo(y));
-                        },
+                        CompareAscending = CompareReferenceCount,
+                        CompareDescending = (x, y) => -CompareReferenceCount(x, y),
                     }),
                 new TemplateColumn<IDataSourceLink>(
                     "Flags",
@@ -867,5 +861,20 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
                 expander.IsExpanded = true;
             }
         }
+    }
+
+    private int CompareReferenceCount(IDataSourceLink? x, IDataSourceLink? y) {
+        var checkNull = ObjectComparers.CheckNull(x, y);
+        if (checkNull is not null) return checkNull.Value;
+
+        var xAssetLink = AssetTypeService.GetAssetLink(x!.DataRelativePath);
+        var yAssetLink = AssetTypeService.GetAssetLink(y!.DataRelativePath);
+        checkNull = ObjectComparers.CheckNull(xAssetLink, yAssetLink);
+        if (checkNull is not null) return checkNull.Value;
+
+        var xRefCount = _referenceService.GetReferenceCount(xAssetLink!);
+        var yRefCount = _referenceService.GetReferenceCount(yAssetLink!);
+
+        return xRefCount.CompareTo(yRefCount);
     }
 }
