@@ -9,5 +9,6 @@
              x:DataType="vm:TextConfigOptionVM"
              x:Class="CreationEditor.Avalonia.Views.Config.Options.TextConfigOptionView">
     <TextBox Text="{Binding Text}"
-             Watermark="Enter text..."/>
+             TextWrapping="Wrap"
+             PlaceholderText="Enter text..."/>
 </UserControl>

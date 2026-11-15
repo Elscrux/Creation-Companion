@@ -10,5 +10,6 @@
              x:Class="CreationEditor.Avalonia.Views.Config.Options.DataRelativePathConfigOptionView">
     <!-- TODO: Add asset / data relative path picker -->
     <TextBox Text="{Binding DataRelativePath.Path}"
-             Watermark="Enter data-relative path..."/>
+             TextWrapping="Wrap"
+             PlaceholderText="Enter data relative path..."/>
 </UserControl>
