@@ -104,13 +104,13 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                 }
             ),
             new ContextAction(
-                context => context.SelectedAssets.Count > 0,
+                context => context.SelectedAssets.Count > 0 && context.SelectedAssets.Any(x => x.DataSourceLink.Exists()),
                 50,
                 ContextActionGroup.Viewing,
                 OpenAssetsCommand,
                 context => menuItemProvider.File(OpenAssetsCommand, context)),
             new ContextAction(
-                context => context.SelectedAssets is [{ DataSourceLink: DataSourceFileLink asset }] && asset.Exists(),
+                context => context.SelectedAssets is [{ DataSourceLink: DataSourceFileLink { ParentDirectory: {} parentDir } }] && parentDir.Exists(),
                 40,
                 ContextActionGroup.Viewing,
                 OpenInFileExplorerCommand,
