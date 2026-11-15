@@ -9,7 +9,7 @@ namespace ReleasePipeline.Services.Checks;
 /// Flags records whose editor ID looks unfinished, deletable, or otherwise suspicious.
 /// </summary>
 public sealed class UnfinishedEditorIDCheck : IReleaseCheck, IIsolatedRecordAnalyzer<IMajorRecordGetter> {
-    private static readonly string[] DisallowedFragments = ["delete", "remove", "duplicate"];
+    private static readonly string[] DisallowedFragments = ["delete", "remove", "duplicate", "placeholder"];
     private static readonly string[] DisallowedStarts = ["x"];
 
     public string Name => "Unfinished Editor IDs";
