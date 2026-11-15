@@ -12,5 +12,6 @@
     <file:TextFilePicker MinWidth="250"
                          CornerRadius="8"
                          AllowTextEdit="True"
+                         Pick="{Binding PickFileCommand}"
                          FilePath="{Binding FilePath, Mode=TwoWay}"/>
 </UserControl>

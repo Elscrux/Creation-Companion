@@ -226,6 +226,12 @@ public sealed class MainModule : Module {
             .As<IMainWindowProvider>()
             .SingleInstance();
 
+        builder.RegisterType<FilePickerService>()
+            .As<IFilePickerService>();
+
+        builder.RegisterType<FolderPickerService>()
+            .As<IFolderPickerService>();
+
         builder.RegisterType<UiCrashHandler>()
             .SingleInstance();
 

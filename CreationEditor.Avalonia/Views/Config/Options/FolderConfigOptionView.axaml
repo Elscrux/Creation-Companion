@@ -12,5 +12,6 @@
     <folder:TextFolderPicker MinWidth="250"
                              CornerRadius="8"
                              AllowTextEdit="True"
+                             Pick="{Binding PickFolderCommand}"
                              FolderPath="{Binding FolderPath, Mode=TwoWay}"/>
 </UserControl>

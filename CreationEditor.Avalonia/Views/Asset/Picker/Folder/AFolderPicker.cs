@@ -35,7 +35,7 @@ public class AFolderPicker : ActivatableTemplatedControl {
     protected override void WhenActivated() {
         base.WhenActivated();
 
-        Pick = ReactiveCommand.CreateFromTask(PickImpl);
+        if (Pick is null) Pick = ReactiveCommand.CreateFromTask(PickImpl);
     }
 
     public async Task PickImpl() {
