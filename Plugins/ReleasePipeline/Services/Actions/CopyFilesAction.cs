@@ -57,7 +57,7 @@ public sealed class CopyFilesAction(ILogger logger, IFileSystem fileSystem, IIgn
                 var destinationPath = fileSystem.Path.Combine(context.ReleaseFolder, pathInReleaseFolder);
                 fileSystem.Directory.CreateDirectory(fileSystem.Path.GetDirectoryName(destinationPath)!);
                 fileSystem.File.Copy(file, destinationPath, true);
-                logger.Here().Information("Copied {File} to {Destination}", file, destinationPath);
+                logger.Here().Verbose("Copied {File} to {Destination}", file, destinationPath);
             }
         }
 
