@@ -23,6 +23,12 @@ public sealed class ArchiveActionConfig : IConfigDefinition {
         true
     );
 
+    public static BoolConfigOption UseTexturesArchives { get; } = new(
+        "Use Textures Archives",
+        "If enabled, archives are renamed to alternate between main and '- Textures' archives. If disabled, archives are just numbered sequentially.",
+        true
+    );
+
     public static IntegrationConfigOption ArchiveCreatorOption { get; } = new(
         "Archive Creator",
         typeof(IArchiveCreator)
@@ -31,6 +37,7 @@ public sealed class ArchiveActionConfig : IConfigDefinition {
     public IReadOnlyList<IConfigOption> Options { get; } = [
         Suffix,
         CreateDummyPlugins,
+        UseTexturesArchives,
         ArchiveCreatorOption,
     ];
 }
@@ -56,6 +63,7 @@ public sealed class CompressArchiveAction(IIntegrationRegistry registry, IEditor
 
         var suffix = ConfigValues.TryGet(ArchiveActionConfig.Suffix);
         var createDummyPlugins = ConfigValues.Get(ArchiveActionConfig.CreateDummyPlugins);
+        var useTexturesArchives = ConfigValues.Get(ArchiveActionConfig.UseTexturesArchives);
         var source = new FileSystemDataSource(context.FileSystem, context.WorkingDirectory, true);
         var targetArchivePath = context.FileSystem.Path.Combine(context.ReleaseFolder, $"{context.Mod.ModKey.Name}{suffix}.bsa");
 
@@ -65,7 +73,7 @@ public sealed class CompressArchiveAction(IIntegrationRegistry registry, IEditor
             archiveCreatorOption.ConfigValues,
             token);
 
-        CreateTexturesArchives(context, suffix);
+        CreateTexturesArchives(context, suffix, useTexturesArchives);
 
         if (createDummyPlugins) {
             var dummyPlugins = CreateDummyPlugins(context, suffix).ToArray();
@@ -87,27 +95,37 @@ public sealed class CompressArchiveAction(IIntegrationRegistry registry, IEditor
     /// MyModSUFFIX2.bsa
     /// MyModSUFFIX3.bsa
     /// 
-    /// What we actually want is this:
+    /// With textures archives enabled, what we actually want is this:
     /// MyModSUFFIX.bsa
     /// MyModSUFFIX - Textures.bsa
     /// MyModSUFFIX2.bsa
+    ///
+    /// With textures archives disabled, the archives are just numbered sequentially:
+    /// MyModSUFFIX.bsa
+    /// MyModSUFFIX2.bsa
+    /// MyModSUFFIX3.bsa
     /// </summary>
     /// <param name="context"></param>
     /// <param name="suffix"></param>
-    public static void CreateTexturesArchives(PipelineContext context, string? suffix = null) {
+    /// <param name="useTexturesArchives">Whether to alternate main and '- Textures' archive names, or just number sequentially</param>
+    public static void CreateTexturesArchives(PipelineContext context, string? suffix = null, bool useTexturesArchives = true) {
         var bsaFiles = context.FileSystem.Directory.EnumerateFiles(context.ReleaseFolder, "*.bsa").ToArray();
         for (var i = 1; i <= bsaFiles.Length; i++) {
             var bsaFile = bsaFiles[i - 1];
 
-            var index = (i - 1) / 2 + 1;
-            var indexString = index <= 1 ? string.Empty : index.ToString();
-            if (i % 2 == 0) {
-                var newBSAFile = context.FileSystem.Path.Combine(context.ReleaseFolder, $"{context.Mod.ModKey.Name}{suffix}{indexString} - Textures.bsa");
-                context.FileSystem.File.Move(bsaFile, newBSAFile);
+            string newBSAFile;
+            if (useTexturesArchives) {
+                var index = (i - 1) / 2 + 1;
+                var indexString = index <= 1 ? string.Empty : index.ToString();
+                newBSAFile = i % 2 == 0
+                    ? context.FileSystem.Path.Combine(context.ReleaseFolder, $"{context.Mod.ModKey.Name}{suffix}{indexString} - Textures.bsa")
+                    : context.FileSystem.Path.Combine(context.ReleaseFolder, $"{context.Mod.ModKey.Name}{suffix}{indexString}.bsa");
             } else {
-                var newBSAFile = context.FileSystem.Path.Combine(context.ReleaseFolder, $"{context.Mod.ModKey.Name}{suffix}{indexString}.bsa");
-                context.FileSystem.File.Move(bsaFile, newBSAFile);
+                var indexString = i <= 1 ? string.Empty : i.ToString();
+                newBSAFile = context.FileSystem.Path.Combine(context.ReleaseFolder, $"{context.Mod.ModKey.Name}{suffix}{indexString}.bsa");
             }
+
+            context.FileSystem.File.Move(bsaFile, newBSAFile);
         }
     }
 
