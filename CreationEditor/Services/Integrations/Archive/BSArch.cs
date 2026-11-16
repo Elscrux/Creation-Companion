@@ -49,9 +49,9 @@ public sealed class BSArchConfig : IConfigDefinition {
         BSACompressionType.Default);
 
     public static LongConfigOption SplitSize { get; } = new(
-        "Split Size (GB)",
-        "Split archives by N GB, 0 disables splitting. When not set BSA archives are split by 2 GB, BA2 aren't split. Games before Fallout 4 have hardcoded 2 GB limit!",
-        2,
+        "Split Size (MB)",
+        "Split archives by N MB, 0 disables splitting. When not set BSA archives are split by 2 GB, BA2 aren't split. Games before Fallout 4 have hardcoded 2 GB limit!",
+        2048,
         0,
         isOptional: true);
 
