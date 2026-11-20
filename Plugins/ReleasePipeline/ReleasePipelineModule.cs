@@ -47,7 +47,7 @@ public class ReleasePipelineModule : Module {
             .AsImplementedInterfaces()
             .AsSelf();
 
-        builder.RegisterType<RemoveEditorMarkersAction>()
+        builder.RegisterType<HideEditorMarkersAction>()
             .AsImplementedInterfaces()
             .AsSelf();
 
