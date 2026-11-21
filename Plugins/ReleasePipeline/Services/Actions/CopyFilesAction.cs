@@ -9,9 +9,9 @@ using Serilog;
 namespace ReleasePipeline.Services.Actions;
 
 public sealed class CopyFilesConfig : IConfigDefinition {
-    public static TextConfigOption FileExtensionsOption { get; } = new(
-        "File Extensions",
-        "File extensions to copy, separated by commas. Example: .esp,.esm,.bsa",
+    public static TextConfigOption FilePathsOption { get; } = new(
+        "File Paths",
+        @"Data-relative file paths to copy, separated by commas. Supports * and ? wildcards. Example: meshes\clutter\*.nif,scripts\mymod.pex",
         string.Empty
     );
 
@@ -22,30 +22,30 @@ public sealed class CopyFilesConfig : IConfigDefinition {
     );
 
     public IReadOnlyList<IConfigOption> Options { get; } = [
-        FileExtensionsOption,
+        FilePathsOption,
         KeepDirectoryStructureOption,
     ];
 }
 
 /// <summary>
-/// Pipeline action that copies files with specified extensions from the mod's data source to the release folder.
+/// Pipeline action that copies files matching the specified data-relative file paths from the mod's data source to the release folder.
 /// </summary>
 public sealed class CopyFilesAction(ILogger logger, IFileSystem fileSystem, IIgnoredDirectoriesProvider ignoredDirectoriesProvider) : IPipelineAction {
     public Guid Id { get; } = new("6d4a8d73-4a05-4d6f-9331-523d1da2b615");
     public string DisplayName => "Copy Files";
-    public string Description => "Copies files with specified extensions from the mod's data source to the release folder.";
+    public string Description => "Copies files matching the specified data-relative file paths from the mod's data source to the release folder.";
     public bool RequiresInPlaceModification => false;
     public IConfigDefinition ConfigDefinition { get; } = new CopyFilesConfig();
     public ConfigValues ConfigValues { get; set; } = new();
 
     public Task<PipelineActionResult> Execute(PipelineContext context, CancellationToken token) {
-        var fileExtensions = ConfigValues.Get(CopyFilesConfig.FileExtensionsOption)
+        var filePaths = ConfigValues.Get(CopyFilesConfig.FilePathsOption)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         var keepDirectoryStructure = ConfigValues.Get(CopyFilesConfig.KeepDirectoryStructureOption);
 
-        foreach (var extension in fileExtensions) {
-            var filesToCopy = fileSystem.Directory.GetFiles(context.WorkingDirectory, $"*{extension}", SearchOption.AllDirectories);
+        foreach (var filePath in filePaths) {
+            var filesToCopy = fileSystem.Directory.GetFiles(context.WorkingDirectory, filePath, SearchOption.AllDirectories);
             foreach (var file in filesToCopy) {
                 var relativePath = fileSystem.Path.GetRelativePath(context.WorkingDirectory, file);
                 if (ignoredDirectoriesProvider.IsIgnored(relativePath)) continue;
