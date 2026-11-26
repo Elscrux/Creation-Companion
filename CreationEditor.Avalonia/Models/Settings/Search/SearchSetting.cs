@@ -1,11 +1,11 @@
 using CreationEditor.Services.Search;
 using CreationEditor.Services.Settings;
 using Newtonsoft.Json;
-using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Models.Settings.Search;
 
-public sealed partial class SearchSetting : ReactiveObject, ISettingModel {
+[IReactiveObject]
+public sealed partial class SearchSetting : ISettingModel {
     [JsonProperty] [Reactive] public partial int MaxResultsPerCategory { get; set; } = 8;
 
     // ObjectCreationHandling.Replace: Newtonsoft would otherwise reuse the default-filled list

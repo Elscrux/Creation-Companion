@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
 using DynamicData.Binding;
@@ -109,7 +110,7 @@ public sealed partial class ListConfigOptionVM : ViewModel, IConfigOptionVM {
 
     private void AddItem(object item) {
         var itemVM = new ListItemVM(item, _configVMFactory);
-        _itemSubscriptions[itemVM] = itemVM.Events().PropertyChanged
+        _itemSubscriptions[itemVM] = (itemVM as INotifyPropertyChanged).Events().PropertyChanged
             .SubscribePrimitives(_ => _valueChanged.OnNext(Value));
         Items.Add(itemVM);
     }

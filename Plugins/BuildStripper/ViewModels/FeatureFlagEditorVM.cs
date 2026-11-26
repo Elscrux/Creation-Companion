@@ -7,16 +7,17 @@ using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace BuildStripper.ViewModels;
 
-public sealed partial class ReactiveFormKey : ReactiveObject {
+[IReactiveObject]
+public sealed partial class ReactiveFormKey {
     [Reactive] public partial FormKey FormKey { get; set; }
 }
 
-public sealed partial class ReactiveWorldspaceRegions : ReactiveObject {
+[IReactiveObject]
+public sealed partial class ReactiveWorldspaceRegions {
     public ReactiveWorldspaceRegions(ILinkCacheProvider linkCacheProvider) {
         Filter = (formKey, _) => {
             if (!linkCacheProvider.LinkCache.TryResolve<IRegionGetter>(formKey, out var region)) return false;
@@ -110,14 +111,14 @@ public sealed partial class FeatureFlagEditorVM : ViewModel {
         }
     }
 
-    private IObservableCollection<T> GetUnusedRecords<T>(IObservableCollection<T> essentialRecords, IModGetter? currentMod)
+    private static IObservableCollection<T> GetUnusedRecords<T>(IObservableCollection<T> essentialRecords, IModGetter? currentMod)
         where T : class, IMajorRecordGetter {
         if (currentMod is null) return new ObservableCollectionExtended<T>();
 
         return new ObservableCollectionExtended<T>(currentMod.EnumerateMajorRecords<T>()
             .Where(q => !essentialRecords.Contains(q))
             .Where(q => q.EditorID is not null)
-            .OrderBy(q => q.EditorID)
+            .OrderBy(q => q.EditorID, StringComparer.OrdinalIgnoreCase)
         );
     }
 

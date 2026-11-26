@@ -1,9 +1,9 @@
-﻿using ReactiveUI;
-using ReactiveUI.Primitives;
+﻿using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace SearchPlugin.Models;
 
-public sealed partial class TextDiff : ReactiveObject {
+[IReactiveObject]
+public sealed partial class TextDiff {
     public TextDiff(string old, string @new) {
         Old = old;
         New = @new;

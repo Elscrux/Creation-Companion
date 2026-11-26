@@ -10,7 +10,6 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
@@ -21,7 +20,8 @@ namespace CreationEditor.Avalonia.Services.Search;
 /// Provides all records of the current mod scope as search items.
 /// Records are indexed in the background; placed record types are excluded.
 /// </summary>
-public sealed partial class RecordSearchSource : ReactiveObject, ISearchItemSource {
+[IReactiveObject]
+public sealed partial class RecordSearchSource : ISearchItemSource {
     private readonly IMutagenTypeProvider _mutagenTypeProvider;
     private readonly IMutagenCommonAspectsProvider _mutagenCommonAspectsProvider;
     private readonly IGenericContextActionsProvider _genericContextActionsProvider;

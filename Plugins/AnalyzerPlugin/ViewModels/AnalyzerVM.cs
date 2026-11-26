@@ -46,7 +46,8 @@ public sealed record AnalyzerMemento {
     public List<string> InactiveTopicIds { get; init; } = [];
 }
 
-public sealed partial class TopicItem : ReactiveObject {
+[IReactiveObject]
+public sealed partial class TopicItem {
     public required TopicDefinition TopicDefinition { get; init; }
     public required string RecordTypeName { get; init; }
     [Reactive] public partial bool IsActive { get; set; } = true;
@@ -430,7 +431,7 @@ public sealed partial class AnalyzerVM : ViewModel {
             UseShellExecute = true,
         });
 
-        string Stringifier(object? value) => value switch {
+        static string Stringifier(object? value) => value switch {
             IDictionary dictionary => '[' + string.Join(",",
                 dictionary.Keys
                     .Cast<object>()

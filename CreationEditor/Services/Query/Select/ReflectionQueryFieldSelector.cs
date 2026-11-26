@@ -1,11 +1,11 @@
 ﻿using System.Reflection;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Services.Query.Select;
 
-public sealed partial class ReflectionQueryFieldSelector : ReactiveObject, IQueryFieldSelector, IDisposable {
+[IReactiveObject]
+public sealed partial class ReflectionQueryFieldSelector : IQueryFieldSelector, IDisposable {
     private readonly MultipleDisposable _disposables = new();
 
     [Reactive] public partial Type? RecordType { get; set; }
@@ -15,7 +15,7 @@ public sealed partial class ReflectionQueryFieldSelector : ReactiveObject, IQuer
         this.WhenAnyValue(x => x.RecordType)
             .SubscribePrimitives(_ => {
                 var props = RecordType.GetAllMemberInfos<PropertyInfo>().ToArray();
-                var editorIdProperty = props.FirstOrDefault(x => x.Name == "EditorID");
+                var editorIdProperty = props.Find(x => x.Name == "EditorID");
                 SelectedField = (editorIdProperty ?? props.FirstOrDefault())?.ToQueryField();
             })
             .DisposeWith(_disposables);

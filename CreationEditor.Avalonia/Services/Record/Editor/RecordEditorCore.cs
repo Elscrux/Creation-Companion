@@ -29,7 +29,7 @@ public enum RecordUpdateReason {
 public sealed record RecordUpdate<TMajorRecord>(TMajorRecord Record, RecordUpdateReason Reason)
     where TMajorRecord : class, IMajorRecordGetter;
 
-public interface IRecordEditorCore : IMultipleDisposables {
+public interface IRecordEditorCore : IReactiveObject, IMultipleDisposables {
     ReactiveCommand<RxVoid, RxVoid> SaveCommand { get; }
     ReactiveCommand<RxVoid, RxVoid> UndoCommand { get; }
     ReactiveCommand<RxVoid, RxVoid> RedoCommand { get; }

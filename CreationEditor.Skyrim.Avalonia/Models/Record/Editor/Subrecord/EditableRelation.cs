@@ -1,11 +1,11 @@
 ﻿using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
-using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord;
 
-public sealed partial class EditableRelation : ReactiveObject {
+[IReactiveObject]
+public sealed partial class EditableRelation {
     [Reactive] public partial FormKey TargetFormKey { get; set; }
     [Reactive] public partial CombatReaction Reaction { get; set; }
 

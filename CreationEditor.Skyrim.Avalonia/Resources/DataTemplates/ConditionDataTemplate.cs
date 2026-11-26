@@ -15,7 +15,6 @@ using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
@@ -149,7 +148,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
             parameter.Name,
             substituteUsageContext,
             parameter.PropertyType.GenericTypeArguments.Length == 0
-                ? parameter.PropertyType.AsEnumerable()
+                ? [parameter.PropertyType]
                 : parameter.PropertyType.GenericTypeArguments);
     }
 
@@ -302,7 +301,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 [!Visual.IsVisibleProperty] = usesAliases.ToBinding(),
                 [!QuestAliasPicker.QuestProperty] = this[!QuestContextProperty],
                 [!QuestAliasPicker.AliasIndexProperty] = new Binding(nameof(IndexDataContext.AliasIndex)) { Mode = BindingMode.TwoWay },
-                [QuestAliasPicker.ScopedAliasTypesProperty] = type.AsEnumerable(),
+                [QuestAliasPicker.ScopedAliasTypesProperty] = (QuestAlias.TypeEnum[]) [type],
                 [ToolTip.TipProperty] = parameter,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
             };
@@ -311,87 +310,89 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
         }
     }
 
-    public sealed partial class SubstituteUsageContext : ReactiveObject, IDisposable {
-        private readonly MultipleDisposable _disposable = new();
+    public void Dispose() => _disposable.Dispose();
+}
 
-        [Reactive] public partial bool UseAliases { get; set; }
-        [Reactive] public partial bool UsePackageData { get; set; }
+[IReactiveObject]
+public sealed partial class SubstituteUsageContext : IDisposable {
+    private readonly MultipleDisposable _disposable = new();
 
-        public SubstituteUsageContext(ConditionData data) {
-            UseAliases = data.UseAliases;
-            UsePackageData = data.UsePackageData;
+    [Reactive] public partial bool UseAliases { get; set; }
+    [Reactive] public partial bool UsePackageData { get; set; }
 
-            this.WhenAnyValue(x => x.UseAliases)
-                .WhereTrue()
-                .SubscribePrimitives(_ => UsePackageData = false)
-                .DisposeWith(_disposable);
+    public SubstituteUsageContext(ConditionData data) {
+        UseAliases = data.UseAliases;
+        UsePackageData = data.UsePackageData;
 
-            this.WhenAnyValue(x => x.UsePackageData)
-                .WhereTrue()
-                .SubscribePrimitives(_ => UseAliases = false)
-                .DisposeWith(_disposable);
-        }
+        this.WhenAnyValue(x => x.UseAliases)
+            .WhereTrue()
+            .SubscribePrimitives(_ => UsePackageData = false)
+            .DisposeWith(_disposable);
 
-        public void Dispose() => _disposable.Dispose();
+        this.WhenAnyValue(x => x.UsePackageData)
+            .WhereTrue()
+            .SubscribePrimitives(_ => UseAliases = false)
+            .DisposeWith(_disposable);
     }
 
-    public sealed partial class IndexDataContext : ReactiveObject, IDisposable {
-        private readonly MultipleDisposable _disposable = new();
+    public void Dispose() => _disposable.Dispose();
+}
 
-        [Reactive] public partial uint? AliasIndex { get; set; }
-        [Reactive] public partial sbyte? PackageDataIndex { get; set; }
+[IReactiveObject]
+public sealed partial class IndexDataContext : IDisposable {
+    private readonly MultipleDisposable _disposable = new();
 
-        public IndexDataContext(ConditionData data, SubstituteUsageContext substituteUsageContext, string parameter) {
-            if (data.UseAliases && data.TryGetProperty<uint?>($"{parameter}.{nameof(FormLinkOrIndex<>.Index)}", out var value)) {
-                AliasIndex = value;
-            } else if (data.UsePackageData && data.TryGetProperty($"{parameter}.{nameof(FormLinkOrIndex<>.Index)}", out value)) {
-                PackageDataIndex = (sbyte?) value;
-            }
+    [Reactive] public partial uint? AliasIndex { get; set; }
+    [Reactive] public partial sbyte? PackageDataIndex { get; set; }
 
-            SetupReactiveIndex(data,
-                parameter,
-                nameof(IConditionDataGetter.UseAliases),
-                substituteUsageContext,
-                x => x.UseAliases,
-                x => x.AliasIndex);
-            SetupReactiveIndex(data,
-                parameter,
-                nameof(IConditionDataGetter.UsePackageData),
-                substituteUsageContext,
-                x => x.UsePackageData,
-                x => x.PackageDataIndex);
+    public IndexDataContext(ConditionData data, SubstituteUsageContext substituteUsageContext, string parameter) {
+        if (data.UseAliases && data.TryGetProperty<uint?>($"{parameter}.{nameof(FormLinkOrIndex<>.Index)}", out var value)) {
+            AliasIndex = value;
+        } else if (data.UsePackageData && data.TryGetProperty($"{parameter}.{nameof(FormLinkOrIndex<>.Index)}", out value)) {
+            PackageDataIndex = (sbyte?) value;
         }
 
-        private void SetupReactiveIndex(
-            ConditionData data,
-            string parameter,
-            string useProperty,
-            SubstituteUsageContext substituteUsageContext,
-            Expression<Func<SubstituteUsageContext, bool>> useExpression,
-            Expression<Func<IndexDataContext, object?>> indexExpression) {
+        SetupReactiveIndex(data,
+            parameter,
+            nameof(IConditionDataGetter.UseAliases),
+            substituteUsageContext,
+            x => x.UseAliases,
+            x => x.AliasIndex);
+        SetupReactiveIndex(data,
+            parameter,
+            nameof(IConditionDataGetter.UsePackageData),
+            substituteUsageContext,
+            x => x.UsePackageData,
+            x => x.PackageDataIndex);
+    }
 
-            var setExpression = new Action<object?>(index => data.TrySetProperty(
-                $"{parameter}.{nameof(FormLinkOrIndex<>.Index)}",
-                Convert.ToUInt32(Convert.ToInt32(index) < 0 ? 0 : index)));
+    private void SetupReactiveIndex(
+        ConditionData data,
+        string parameter,
+        string useProperty,
+        SubstituteUsageContext substituteUsageContext,
+        Expression<Func<SubstituteUsageContext, bool>> useExpression,
+        Expression<Func<IndexDataContext, object?>> indexExpression) {
 
-            var substituteUsedChanged = substituteUsageContext.WhenAnyValueUnsafe(useExpression);
+        var setExpression = new Action<object?>(index => data.TrySetProperty(
+            $"{parameter}.{nameof(FormLinkOrIndex<>.Index)}",
+            Convert.ToUInt32(Convert.ToInt32(index) < 0 ? 0 : index)));
 
-            substituteUsedChanged
-                .SubscribePrimitives(use => data.TrySetProperty(useProperty, use))
-                .DisposeWith(_disposable);
+        var substituteUsedChanged = substituteUsageContext.WhenAnyValueUnsafe(useExpression);
 
-            substituteUsedChanged
-                .WhereTrue()
-                .CombineLatest(this.WhenAnyValueUnsafe(indexExpression), (_, index) => index)
-                .SubscribePrimitives(setExpression)
-                .DisposeWith(_disposable);
+        substituteUsedChanged
+            .SubscribePrimitives(use => data.TrySetProperty(useProperty, use))
+            .DisposeWith(_disposable);
 
-            this.WhenAnyValueUnsafe(indexExpression)
-                .SubscribePrimitives(setExpression)
-                .DisposeWith(_disposable);
-        }
+        substituteUsedChanged
+            .WhereTrue()
+            .CombineLatest(this.WhenAnyValueUnsafe(indexExpression), (_, index) => index)
+            .SubscribePrimitives(setExpression)
+            .DisposeWith(_disposable);
 
-        public void Dispose() => _disposable.Dispose();
+        this.WhenAnyValueUnsafe(indexExpression)
+            .SubscribePrimitives(setExpression)
+            .DisposeWith(_disposable);
     }
 
     public void Dispose() => _disposable.Dispose();

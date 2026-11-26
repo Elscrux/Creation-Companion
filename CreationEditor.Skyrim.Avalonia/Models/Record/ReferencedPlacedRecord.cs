@@ -5,10 +5,11 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
-using ReactiveUI;
+using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.Models.Record;
 
-public sealed class ReferencedPlacedRecord : ReactiveObject, IReferencedRecord<IPlacedGetter> {
+[IReactiveObject]
+public sealed partial class ReferencedPlacedRecord : IReferencedRecord<IPlacedGetter> {
     private readonly IReferencedRecord<IPlacedGetter> _referencedRecord;
 
     public IMajorRecordIdentifierGetter? Base { get; }

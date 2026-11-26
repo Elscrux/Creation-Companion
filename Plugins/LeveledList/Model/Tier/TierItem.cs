@@ -1,8 +1,8 @@
-﻿using ReactiveUI;
-using ReactiveUI.SourceGenerators;
+﻿using ReactiveUI.SourceGenerators;
 namespace LeveledList.Model.Tier;
 
-public sealed partial class TierItem : ReactiveObject {
+[IReactiveObject]
+public sealed partial class TierItem {
     [Reactive] public partial TierIdentifier Identifier { get; set; } = string.Empty;
     public string EnchantmentLevels { get; set; } = string.Empty;
 

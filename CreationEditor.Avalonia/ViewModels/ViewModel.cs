@@ -3,10 +3,12 @@ using System.Runtime.CompilerServices;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels;
 
 // Adapted from Noggog.WPF
-public abstract class ViewModel : ReactiveObject, IActivatableViewModel, IMultipleDisposables {
+[IReactiveObject]
+public abstract partial class ViewModel : IActivatableViewModel, IMultipleDisposables {
     protected readonly MultipleDisposable ActivatedDisposable = new();
     public MultipleDisposable Disposables => _multipleDisposable.Value;
     private readonly Lazy<MultipleDisposable> _multipleDisposable = new();

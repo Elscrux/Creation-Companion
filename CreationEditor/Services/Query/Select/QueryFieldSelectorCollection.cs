@@ -3,14 +3,14 @@ using DynamicData;
 using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins;
 using Noggog;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Services.Query.Select;
 
-public sealed partial class QueryFieldSelectorCollection : ReactiveObject, IQueryFieldSelectorCollection, IDisposable {
+[IReactiveObject]
+public sealed partial class QueryFieldSelectorCollection : IQueryFieldSelectorCollection, IDisposable {
     private readonly MultipleDisposable _disposables = new();
     private readonly ObservableCollectionExtended<IQueryFieldSelector> _selectors = [];
     public IObservableCollection<IQueryFieldSelector> Selectors => _selectors;

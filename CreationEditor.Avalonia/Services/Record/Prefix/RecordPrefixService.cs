@@ -3,7 +3,6 @@ using CreationEditor.Services.Environment;
 using CreationEditor.Services.Lifecycle;
 using CreationEditor.Services.State;
 using Noggog;
-using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Reloaded.Memory.Extensions;
 namespace CreationEditor.Avalonia.Services.Record.Prefix;
@@ -11,10 +10,11 @@ namespace CreationEditor.Avalonia.Services.Record.Prefix;
 public sealed record RecordPrefixMemento(
     string Prefix);
 
+[IReactiveObject]
 public sealed partial class RecordPrefixService(
     IEditorEnvironment editorEnvironment,
     IStateRepositoryFactory<RecordPrefixMemento, RecordPrefixMemento, string> stateRepositoryFactory)
-    : ReactiveObject, IRecordPrefixService, ILifecycleTask {
+    : IRecordPrefixService, ILifecycleTask {
     private readonly IStateRepository<RecordPrefixMemento, RecordPrefixMemento, string> _stateRepository = stateRepositoryFactory.Create("RecordPrefix");
 
     [Reactive] public partial string Prefix { get; set; } = string.Empty;

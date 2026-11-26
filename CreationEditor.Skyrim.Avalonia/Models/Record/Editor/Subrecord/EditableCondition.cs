@@ -1,13 +1,13 @@
 ﻿using System.Reflection;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord;
 
-public sealed partial class EditableCondition : ReactiveObject {
+[IReactiveObject]
+public sealed partial class EditableCondition {
     public enum ExtendedRunOnType {
         Subject,
         Target,

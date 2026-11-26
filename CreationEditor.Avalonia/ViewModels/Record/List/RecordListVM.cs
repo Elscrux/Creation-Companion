@@ -11,6 +11,7 @@ using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Record.List;
 
+[IReactiveObject]
 public sealed partial class RecordListVM : ViewModel, IRecordListVM {
     private readonly ILinkCacheProvider _linkCacheProvider;
     public IEnumerable? Records { get; }

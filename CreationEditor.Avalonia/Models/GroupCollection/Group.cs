@@ -1,9 +1,9 @@
-﻿using ReactiveUI;
-using ReactiveUI.Primitives.Disposables;
+﻿using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Models.GroupCollection;
 
-public sealed partial class Group<T> : ReactiveObject, IDisposable {
+[IReactiveObject]
+public sealed partial class Group<T> : IDisposable {
     private readonly MultipleDisposable _disposables = new();
 
     public Func<T, object?> Selector { get; }

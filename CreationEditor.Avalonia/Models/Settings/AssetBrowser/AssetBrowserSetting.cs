@@ -1,10 +1,10 @@
 ﻿using CreationEditor.Services.Settings;
 using Newtonsoft.Json;
-using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Models.Settings.AssetBrowser;
 
-public sealed partial class AssetBrowserSetting : ReactiveObject, ISettingModel {
+[IReactiveObject]
+public sealed partial class AssetBrowserSetting : ISettingModel {
     [JsonProperty] [Reactive] public partial Guid? TextureInfoIntegrationId { get; set; } = null;
 
     [JsonProperty] [Reactive] public partial bool ShowReferencedFiles { get; set; } = true;

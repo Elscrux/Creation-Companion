@@ -1,13 +1,13 @@
 ﻿using CreationEditor.Avalonia.Models.Selectables;
 using CreationEditor.Services.Mutagen.Mod;
 using Mutagen.Bethesda.Plugins;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Models.Mod;
 
-public sealed partial class LoadOrderModItem : ReactiveObject, ISelectableModKey, IReactiveSelectable, IDisposable {
+[IReactiveObject]
+public sealed partial class LoadOrderModItem : ISelectableModKey, IReactiveSelectable, IDisposable {
     private readonly MultipleDisposable _disposables = new();
 
     public uint LoadOrderIndex { get; }

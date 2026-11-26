@@ -13,13 +13,14 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Assets;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.SourceGenerators;
 using ScriptFileParser = CreationEditor.Services.Mutagen.References.Parser.ScriptFileParser;
 namespace CreationEditor.Services.Mutagen.References;
 
-public sealed class ReferenceService : ReactiveObject, IReferenceService {
+[IReactiveObject]
+public sealed class ReferenceService : IReferenceService {
     private readonly MultipleDisposable _multipleDisposable = new();
     private readonly IEditorEnvironment _editorEnvironment;
     private readonly IMutagenCommonAspectsProvider _mutagenCommonAspectsProvider;

@@ -3,10 +3,11 @@ using Avalonia.Controls.Presenters;
 using Avalonia.VisualTree;
 using CreationEditor.Avalonia.Models.Docking;
 using CreationEditor.Avalonia.ViewModels.Docking;
-using ReactiveUI;
+using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Services.Docking;
 
-public sealed class DockingManagerService : ReactiveObject, IDockingManagerService {
+[IReactiveObject]
+public sealed partial class DockingManagerService : IDockingManagerService {
     public DockingManagerVM Root { get; } = new();
 
     public IObservable<IDockedItem> Opened => Root.Opened;

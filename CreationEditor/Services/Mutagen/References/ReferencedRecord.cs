@@ -2,12 +2,12 @@
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Services.Mutagen.References;
 
-public sealed partial class ReferencedRecord<TMajorRecordGetter> : ReactiveObject, IReferencedRecord<TMajorRecordGetter>
+[IReactiveObject]
+public sealed partial class ReferencedRecord<TMajorRecordGetter> : IReferencedRecord<TMajorRecordGetter>
     where TMajorRecordGetter : IMajorRecordIdentifierGetter {
 
     [Reactive] public partial TMajorRecordGetter Record { get; set; }

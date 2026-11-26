@@ -1,11 +1,11 @@
 ﻿using Avalonia.Media;
 using CreationEditor.Avalonia.Services.Avalonia;
 using FluentAvalonia.UI.Windowing;
-using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Views.Startup;
 
-public sealed partial class StartupSplashScreen : ReactiveObject, IFAApplicationSplashScreen {
+[IReactiveObject]
+public sealed partial class StartupSplashScreen : IFAApplicationSplashScreen {
     public string AppName => "Creation Companion";
     [Reactive] public partial IImage AppIcon { get; set; }
     public object SplashScreenContent { get; }

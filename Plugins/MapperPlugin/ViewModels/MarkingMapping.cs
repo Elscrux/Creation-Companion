@@ -5,16 +5,15 @@ using CreationEditor.Core;
 using MapperPlugin.Model;
 using Mutagen.Bethesda.Plugins;
 using Noggog;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace MapperPlugin.ViewModels;
 
-public sealed partial class MarkingMapping : ReactiveObject, IMementoProvider<MarkingMappingMemento>, IMementoReceiver<MarkingMappingMemento> {
+[IReactiveObject]
+public sealed partial class MarkingMapping : IMementoProvider<MarkingMappingMemento>, IMementoReceiver<MarkingMappingMemento> {
     private const uint MaxAutomaticUpdateSize = 10;
     private readonly Signal<RxVoid> _forceUpdates = new();
-
     [Reactive] public partial bool NeedsForceUpdate { get; set; }
     [Reactive] public partial bool Enable { get; set; }
     [Reactive] public partial bool UseQuery { get; set; }
@@ -23,10 +22,8 @@ public sealed partial class MarkingMapping : ReactiveObject, IMementoProvider<Ma
     [Reactive] public partial IFormLinkGetter Record { get; set; }
     [Reactive] public partial Color Color { get; set; }
     [Reactive] public partial float Size { get; set; }
-
     public IObservable<RxVoid> LogicalUpdates { get; }
     public IObservable<RxVoid> VisualUpdates { get; }
-
     public MarkingMapping(QueryVM queryVM) {
         Enable = true;
         Size = 1;
@@ -62,18 +59,15 @@ public sealed partial class MarkingMapping : ReactiveObject, IMementoProvider<Ma
                 x => x.Size)
             .Void();
     }
-
     public void ForceUpdate() {
         NeedsForceUpdate = false;
         _forceUpdates.OnNext(RxVoid.Default);
     }
-
     public IEnumerable<IFormLinkIdentifier> CurrentRecords => UseQuery
         ? QueryVM.QueryRunner.RunQuery()
             .Select(x => x.QueriedField)
             .OfType<IFormLinkIdentifier>()
         : [Record];
-
     public MarkingMappingMemento CreateMemento() => new(
         Enable,
         UseQuery,
@@ -82,7 +76,6 @@ public sealed partial class MarkingMapping : ReactiveObject, IMementoProvider<Ma
         QueryVM.QueryRunner.CreateMemento(),
         Color,
         Size);
-
     public void RestoreMemento(MarkingMappingMemento memento) {
         Enable = memento.Enable;
         UseQuery = memento.UseQuery;
