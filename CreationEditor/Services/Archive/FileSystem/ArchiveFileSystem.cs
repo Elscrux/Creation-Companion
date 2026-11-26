@@ -2,7 +2,6 @@ using System.IO.Abstractions;
 using System.IO.Enumeration;
 using Mutagen.Bethesda.Archives;
 using Mutagen.Bethesda.Assets;
-using Noggog;
 using IPath = System.IO.Abstractions.IPath;
 namespace CreationEditor.Services.Archive.FileSystem;
 

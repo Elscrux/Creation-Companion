@@ -1,5 +1,5 @@
-using System.Reactive.Subjects;
 using CreationEditor.Avalonia.Views;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.Services.Avalonia;
 
 /// <summary>
@@ -21,7 +21,7 @@ public interface IMainWindowProvider {
 public sealed class MainWindowProvider : IMainWindowProvider {
     public MainWindow? Current { get; private set; }
 
-    private readonly Subject<MainWindow> _mainWindowChanged = new();
+    private readonly Signal<MainWindow> _mainWindowChanged = new();
     public IObservable<MainWindow> MainWindowChanged => _mainWindowChanged;
 
     public void SetMainWindow(MainWindow? window) {

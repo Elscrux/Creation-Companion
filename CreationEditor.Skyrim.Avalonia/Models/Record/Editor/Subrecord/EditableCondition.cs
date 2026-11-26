@@ -1,11 +1,9 @@
-﻿using System.Reactive;
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using System.Reflection;
+﻿using System.Reflection;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord;
 
@@ -24,14 +22,14 @@ public sealed partial class EditableCondition : ReactiveObject {
 
     private static readonly PropertyInfo? FunctionProperty = typeof(IConditionDataGetter).GetProperty(nameof(IConditionDataGetter.Function));
 
-    private readonly CompositeDisposable _disposable = new();
+    private readonly MultipleDisposable _disposable = new();
 
     [Reactive] public partial ExtendedRunOnType RunOnType { get; set; }
     [Reactive] public partial FormLink<IPlacedGetter> ReferenceLink { get; set; }
 
     [Reactive] public partial Condition.Function Function { get; set; }
     [Reactive] public partial ConditionData Data { get; set; }
-    [Reactive] public partial IObservable<Unit>? DataChanged { get; set; }
+    [Reactive] public partial IObservable<RxVoid>? DataChanged { get; set; }
 
     [Reactive] public partial CompareOperator CompareOperator { get; set; }
 
@@ -73,28 +71,27 @@ public sealed partial class EditableCondition : ReactiveObject {
         ShowEventData = runOnTypeChanged
             .Select(runOnType => runOnType == ExtendedRunOnType.EventData);
 
-        ShowMoreRunOn = Observable.CombineLatest(
-                ShowReference,
+        ShowMoreRunOn = ShowReference.CombineLatest(
                 ShowQuestAlias,
                 ShowPackageData,
                 ShowEventData)
-            .Select(x => x.Any(b => b));
+            .Select(x => x.First || x.Second || x.Third || x.Fourth);
 
         // Update condition data when the function changes
         this.WhenAnyValue(x => x.Function)
             .DistinctUntilChanged()
-            .Subscribe(function => Data = function.ToCondition())
-            .DisposeWithComposite(_disposable);
+            .SubscribePrimitives(function => Data = function.ToCondition())
+            .DisposeWith(_disposable);
 
         // Set the reference to the player when RunOnType is player
         this.WhenAnyValue(x => x.RunOnType)
             .DistinctUntilChanged()
-            .Subscribe(runOnType => {
+            .SubscribePrimitives(runOnType => {
                 if (runOnType == ExtendedRunOnType.Player) {
                     ReferenceLink.SetTo(Mutagen.Bethesda.FormKeys.SkyrimSE.Skyrim.PlayerRef.FormKey);
                 }
             })
-            .DisposeWithComposite(_disposable);
+            .DisposeWith(_disposable);
     }
 
     public EditableCondition(IConditionGetter parent) : this() {

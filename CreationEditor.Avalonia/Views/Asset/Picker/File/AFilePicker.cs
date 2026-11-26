@@ -1,42 +1,15 @@
-﻿using System.Reactive;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Views.Asset.Picker.File;
 
-public class AFilePicker : ActivatableTemplatedControl {
-    public static readonly StyledProperty<string> TitleProperty
-        = AvaloniaProperty.Register<AFilePicker, string>(nameof(Title), "Pick");
-
-    public string Title {
-        get => GetValue(TitleProperty);
-        set => SetValue(TitleProperty, value);
-    }
-
-    public static readonly StyledProperty<IReadOnlyList<FilePickerFileType>?> FilterProperty
-        = AvaloniaProperty.Register<AFilePicker, IReadOnlyList<FilePickerFileType>?>(nameof(Filter));
-
-    public IReadOnlyList<FilePickerFileType>? Filter {
-        get => GetValue(FilterProperty);
-        set => SetValue(FilterProperty, value);
-    }
-
-    public static readonly StyledProperty<string?> FilePathProperty
-        = AvaloniaProperty.Register<AFilePicker, string?>(nameof(FilePath));
-
-    public string? FilePath {
-        get => GetValue(FilePathProperty);
-        set => SetValue(FilePathProperty, value);
-    }
-
-    public static readonly StyledProperty<ReactiveCommand<Unit, Unit>> PickProperty
-        = AvaloniaProperty.Register<AFilePicker, ReactiveCommand<Unit, Unit>>(nameof(Pick));
-
-    public ReactiveCommand<Unit, Unit> Pick {
-        get => GetValue(PickProperty);
-        set => SetValue(PickProperty, value);
-    }
+public partial class AFilePicker : ActivatableTemplatedControl {
+    [GeneratedStyledProperty(DefaultValue = "Pick")] public partial string Title { get; set; }
+    [GeneratedStyledProperty] public partial IReadOnlyList<FilePickerFileType>? Filter { get; set; }
+    [GeneratedStyledProperty] public partial string? FilePath { get; set; }
+    [GeneratedStyledProperty] public partial ReactiveCommand<RxVoid, RxVoid> Pick { get; set; }
 
     private IStorageFolder? _startFolder;
 

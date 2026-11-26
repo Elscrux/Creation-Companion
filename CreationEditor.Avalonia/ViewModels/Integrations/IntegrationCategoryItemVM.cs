@@ -1,6 +1,6 @@
 ﻿using CreationEditor.Services.Integrations;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Integrations;
 
@@ -33,8 +33,8 @@ public sealed partial class IntegrationCategoryItemVM : ViewModel {
         RefreshCount();
 
         registry.IntegrationsChanged
-            .Subscribe(_ => RefreshCount())
-            .DisposeWith(this);
+            .SubscribePrimitives(RefreshCount)
+            .DisposeWith(Disposables);
     }
 
     private void RefreshCount() {

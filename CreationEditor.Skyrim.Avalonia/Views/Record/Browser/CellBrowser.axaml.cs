@@ -1,6 +1,6 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.Services.Record.Browser;
+﻿using CreationEditor.Avalonia.Services.Record.Browser;
 using CreationEditor.Skyrim.Avalonia.ViewModels.Record.Browser;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Browser;
 
 public partial class CellBrowser : ReactiveUserControl<ICellBrowserVM>, ICellBrowser {
@@ -8,7 +8,5 @@ public partial class CellBrowser : ReactiveUserControl<ICellBrowserVM>, ICellBro
         InitializeComponent();
     }
 
-    public CellBrowser(ICellBrowserVM cellBrowserVM) : this() {
-        DataContext = cellBrowserVM;
-    }
+    public CellBrowser(ICellBrowserVM cellBrowserVM) : this() => DataContext = cellBrowserVM;
 }

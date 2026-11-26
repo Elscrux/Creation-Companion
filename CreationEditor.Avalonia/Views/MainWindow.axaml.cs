@@ -1,19 +1,12 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Media;
 using CreationEditor.Avalonia.ViewModels;
 using FluentAvalonia.UI.Windowing;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Views;
 
 public partial class MainWindow : FAAppWindow, IViewFor<MainVM> {
-    public static readonly StyledProperty<MainVM?> ViewModelProperty
-        = AvaloniaProperty.Register<MainWindow, MainVM?>(nameof(ViewModel));
-
-    public MainVM? ViewModel {
-        get => GetValue(ViewModelProperty);
-        set => SetValue(ViewModelProperty, value);
-    }
+    [GeneratedStyledProperty] public partial MainVM? ViewModel { get; set; }
 
     object? IViewFor.ViewModel {
         get => ViewModel;
@@ -33,8 +26,8 @@ public partial class MainWindow : FAAppWindow, IViewFor<MainVM> {
             [!BlurEffect.RadiusProperty] = anyDialogVisible.Select(x => x ? 5.0 : 0.0).ToBinding(),
         };
 
-        this.GetObservable(DataContextProperty).Subscribe(OnDataContextUpdated);
-        this.GetObservable(ViewModelProperty).Subscribe(OnViewModelUpdated);
+        this.GetObservable(DataContextProperty).SubscribePrimitives(OnDataContextUpdated);
+        this.GetObservable(ViewModelProperty).SubscribePrimitives(OnViewModelUpdated);
     }
 
     private void OnDataContextUpdated(object? value) {

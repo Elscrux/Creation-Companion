@@ -113,7 +113,7 @@
                                         <DataTemplate DataType="tier:TierAliasItem">
                                             <controls:FAComboBox IsEditable="True"
                                                                  IsTextSearchEnabled="True"
-                                                                 ItemsSource="{Binding #Control.ViewModel.Tiers}"
+                                                                 ItemsSource="{Binding #Control.((viewModels:TiersVM)ViewModel).Tiers}"
                                                                  SelectedItem="{Binding Alias, Mode=TwoWay}"
                                                                  Text="{Binding Alias, Mode=OneWayToSource}"
                                                                  DisplayMemberBinding="{Binding Identifier}"/>
@@ -124,7 +124,7 @@
                                         <DataTemplate DataType="tier:TierAliasItem">
                                             <controls:FAComboBox IsEditable="True"
                                                                  IsTextSearchEnabled="True"
-                                                                 ItemsSource="{Binding #Control.ViewModel.Tiers}"
+                                                                 ItemsSource="{Binding #Control.((viewModels:TiersVM)ViewModel).Tiers}"
                                                                  SelectedItem="{Binding Original, Mode=TwoWay}"
                                                                  Text="{Binding Original, Mode=OneWayToSource}"
                                                                  DisplayMemberBinding="{Binding Identifier}"/>

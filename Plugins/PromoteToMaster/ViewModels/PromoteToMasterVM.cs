@@ -1,6 +1,4 @@
-﻿using System.Reactive;
-using System.Reactive.Linq;
-using Avalonia.Threading;
+﻿using Avalonia.Threading;
 using CreationEditor;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Mod;
@@ -16,8 +14,8 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Assets;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace PromoteToMaster.ViewModels;
 
@@ -44,8 +42,8 @@ public sealed partial class PromoteToMasterVM : ViewModel {
 
     [Reactive] public partial bool ForceDelete { get; set; }
 
-    public ReactiveCommand<Unit, Unit> LoadPromotionChangesCommand { get; }
-    public ReactiveCommand<Unit, Unit> PromoteCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> LoadPromotionChangesCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> PromoteCommand { get; }
 
     public AssetPromotionMode AssetPromotionMode { get; set; } = AssetPromotionMode.ForceMove;
     public IObservable<bool> NoAssetTarget { get; }
@@ -85,8 +83,8 @@ public sealed partial class PromoteToMasterVM : ViewModel {
 
         dataSourceService
             .DataSourcesChanged
-            .Subscribe(UpdateDataSources)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateDataSources)
+            .DisposeWith(Disposables);
 
         AllModsSelected = InjectToMod.HasModSelected.CombineLatest(
             InjectedRecordCreationMod.HasModSelected,
@@ -105,8 +103,8 @@ public sealed partial class PromoteToMasterVM : ViewModel {
         // Make sure there is only at max one target data source
         assetTargetCountChanges
             .Where(count => count > 1)
-            .Subscribe(LimitTargetDataSources)
-            .DisposeWith(this);
+            .SubscribePrimitives(LimitTargetDataSources)
+            .DisposeWith(Disposables);
     }
 
     private void LoadPromotionChanges() {

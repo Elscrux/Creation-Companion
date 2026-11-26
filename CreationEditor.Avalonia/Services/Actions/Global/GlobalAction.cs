@@ -1,6 +1,6 @@
-using System.Reactive;
 using Avalonia.Input;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Services.Actions.Global;
 
 /// <summary>
@@ -16,7 +16,7 @@ namespace CreationEditor.Avalonia.Services.Actions.Global;
 public sealed record GlobalAction(
     string Id,
     string Title,
-    ReactiveCommand<Unit, Unit>? Command,
+    ReactiveCommand<RxVoid, RxVoid>? Command,
     string? Subtitle = null,
     object? Icon = null,
     int Priority = 0,

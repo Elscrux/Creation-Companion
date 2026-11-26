@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO.Abstractions;
-using System.Reactive.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.VisualTree;
@@ -20,8 +19,8 @@ using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.Mod.Save;
 using CreationEditor.Services.Plugin;
 using FluentAvalonia.UI.Windowing;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels;
 
@@ -83,19 +82,19 @@ public sealed partial class MainVM : ViewModel {
         DockingManagerService = dockingManagerService;
         PluginService = pluginService;
         mainWindowProvider.MainWindowChanged
-            .Subscribe(OnMainWindowChanged)
-            .DisposeWith(this);
+            .SubscribePrimitives(OnMainWindowChanged)
+            .DisposeWith(Disposables);
         if (mainWindowProvider.Current is {} currentWindow) OnMainWindowChanged(currentWindow);
 
         PluginService?.PluginsRegistered
             .ObserveOnGui()
-            .Subscribe(_ => MenuItems = BuildMenuItems())
-            .DisposeWith(this);
+            .SubscribePrimitives(_ => MenuItems = BuildMenuItems())
+            .DisposeWith(Disposables);
 
         PluginService?.PluginsUnregistered
             .ObserveOnGui()
-            .Subscribe(_ => MenuItems = BuildMenuItems())
-            .DisposeWith(this);
+            .SubscribePrimitives(_ => MenuItems = BuildMenuItems())
+            .DisposeWith(Disposables);
 
         WindowTitleObs = _editorEnvironment.ActiveModChanged
             .Select(activeMod => $"{BaseWindowTitle} - {activeMod}")

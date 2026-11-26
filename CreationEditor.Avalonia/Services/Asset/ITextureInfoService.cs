@@ -1,6 +1,6 @@
-﻿using System.Reactive;
-using CreationEditor.Services.DataSource;
+﻿using CreationEditor.Services.DataSource;
 using CreationEditor.Services.Integrations.Textures;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Services.Asset;
 
 /// <summary>
@@ -11,7 +11,7 @@ public interface ITextureInfoService {
     ITextureInfoProvider? Provider { get; }
 
     /// <summary>Emits whenever the configured provider changes.</summary>
-    IObservable<Unit> ProviderChanged { get; }
+    IObservable<RxVoid> ProviderChanged { get; }
 
     /// <summary>Returns the texture info for a file.</summary>
     TextureInfo? GetCached(DataSourceFileLink fileLink);

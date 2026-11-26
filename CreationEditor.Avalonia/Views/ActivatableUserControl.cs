@@ -1,18 +1,17 @@
-﻿using System.Reactive.Disposables;
-using Avalonia.Controls;
-using Noggog;
+﻿using Avalonia.Controls;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Avalonia.Views;
 
 public abstract class ActivatableUserControl : UserControl, IActivatableView, IDisposable {
-    protected readonly IDisposableBucket ActivatedDisposable = new DisposableBucket();
+    protected readonly MultipleDisposable ActivatedDisposable = new();
     private readonly IDisposable _activationDisposable;
 
     protected ActivatableUserControl() {
         _activationDisposable = this.WhenActivated(disposables => {
-            Disposable
-                .Create(() => ActivatedDisposable.Clear())
-                .DisposeWithComposite(disposables);
+            new ActionDisposable(() => ActivatedDisposable.Clear())
+                .DisposeWith(disposables);
 
             WhenActivated();
         });

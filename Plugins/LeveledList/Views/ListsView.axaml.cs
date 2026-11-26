@@ -1,10 +1,11 @@
 ﻿using System.Diagnostics;
 using Avalonia.Interactivity;
+using CreationEditor;
 using LeveledList.Model.List;
 using LeveledList.ViewModels;
-using Noggog;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
 namespace LeveledList.Views;
 
 public partial class ListsView : ReactiveUserControl<ListsVM> {
@@ -20,8 +21,8 @@ public partial class ListsView : ReactiveUserControl<ListsVM> {
             }
 
             this.WhenAnyValue(x => x.ListsDataGrid.SelectedItem)
-                .Subscribe(SyncSelectedDefinitions)
-                .DisposeWithComposite(disposables);
+                .SubscribePrimitives(SyncSelectedDefinitions)
+                .DisposeWith(disposables);
         });
     }
 

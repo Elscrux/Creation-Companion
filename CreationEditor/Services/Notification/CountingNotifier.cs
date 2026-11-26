@@ -1,4 +1,5 @@
-﻿using System.Reactive.Linq;
+﻿using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.Notification;
 
 public sealed class CountingNotifier : ANotifier, IDisposable {
@@ -11,9 +12,9 @@ public sealed class CountingNotifier : ANotifier, IDisposable {
     public CountingNotifier(INotificationService notificationService, string message, int count, TimeSpan timeSpan)
         : base(notificationService) {
 
-        _timerSubscription = Observable.Interval(timeSpan)
+        _timerSubscription = Signal.Interval(timeSpan)
             .TakeWhile(_ => _currentStep < count)
-            .Subscribe(_ => NotificationService.Notify(ID, message, _currentStep / count));
+            .SubscribePrimitives(_ => NotificationService.Notify(ID, message, _currentStep / count));
     }
 
     /// <summary>

@@ -1,15 +1,15 @@
-using System.Reactive.Disposables;
 using CreationEditor.Avalonia.Services.Plugin;
 using CreationEditor.Services.Plugin;
 using DynamicData.Binding;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.Docking;
 
 public sealed class DockableRegistry : IDockableRegistry, IDisposable {
     private readonly ObservableCollectionExtended<IDockableDefinition> _definitions = [];
     private readonly ILogger _logger;
-    private readonly CompositeDisposable _disposables = [];
+    private readonly MultipleDisposable _disposables = [];
 
     /// <summary>
     /// All registered dockable definitions. The returned instance is updated in place when
@@ -31,12 +31,12 @@ public sealed class DockableRegistry : IDockableRegistry, IDisposable {
 
         pluginService.PluginsRegistered
             .ObserveOnGui()
-            .Subscribe(plugins => Register(plugins.OfType<IMenuPluginDefinition>()))
+            .SubscribePrimitives(plugins => Register(plugins.OfType<IMenuPluginDefinition>()))
             .DisposeWith(_disposables);
 
         pluginService.PluginsUnregistered
             .ObserveOnGui()
-            .Subscribe(plugins => Unregister(plugins.OfType<IMenuPluginDefinition>().Select(x => x.Name.Replace(" ", string.Empty))))
+            .SubscribePrimitives(plugins => Unregister(plugins.OfType<IMenuPluginDefinition>().Select(x => x.Name.Replace(" ", string.Empty))))
             .DisposeWith(_disposables);
     }
 

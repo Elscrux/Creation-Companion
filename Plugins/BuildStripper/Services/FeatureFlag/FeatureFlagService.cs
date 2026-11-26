@@ -1,6 +1,6 @@
-﻿using System.Reactive;
-using System.Reactive.Subjects;
-using CreationEditor.Services.State;
+﻿using CreationEditor.Services.State;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace BuildStripper.Services.FeatureFlag;
 
 public sealed class FeatureFlagService : IFeatureFlagService {
@@ -9,8 +9,8 @@ public sealed class FeatureFlagService : IFeatureFlagService {
     public IStateRepository<Models.FeatureFlag.FeatureFlag, Models.FeatureFlag.FeatureFlag, string> StateRepository { get; }
 
 
-    public IObservable<Unit> FeatureFlagsChanged => _featureFlagsChanged;
-    private readonly BehaviorSubject<Unit> _featureFlagsChanged = new(Unit.Default);
+    public IObservable<RxVoid> FeatureFlagsChanged => _featureFlagsChanged;
+    private readonly BehaviorSignal<RxVoid> _featureFlagsChanged = new(RxVoid.Default);
 
     public IReadOnlyDictionary<Models.FeatureFlag.FeatureFlag, bool> FeatureFlags => _featureFlags;
 
@@ -31,7 +31,7 @@ public sealed class FeatureFlagService : IFeatureFlagService {
             _featureFlags.Add(featureFlag, true);
         }
 
-        _featureFlagsChanged.OnNext(Unit.Default);
+        _featureFlagsChanged.OnNext(RxVoid.Default);
     }
 
     public bool IsFeatureEnabled(Models.FeatureFlag.FeatureFlag featureFlag) => FeatureFlags.GetValueOrDefault(featureFlag, false);
@@ -40,12 +40,12 @@ public sealed class FeatureFlagService : IFeatureFlagService {
         var previouslyEnabled = IsFeatureEnabled(featureFlag);
         _featureFlags[featureFlag] = enabled;
 
-        if (previouslyEnabled != enabled) _featureFlagsChanged.OnNext(Unit.Default);
+        if (previouslyEnabled != enabled) _featureFlagsChanged.OnNext(RxVoid.Default);
     }
 
     public void AddFeatureFlag(Models.FeatureFlag.FeatureFlag featureFlag, bool enabled = true) {
         _featureFlags[featureFlag] = enabled;
-        _featureFlagsChanged.OnNext(Unit.Default);
+        _featureFlagsChanged.OnNext(RxVoid.Default);
         StateRepository.Update(_ => featureFlag, featureFlag.Name);
     }
 
@@ -53,6 +53,6 @@ public sealed class FeatureFlagService : IFeatureFlagService {
         if (!_featureFlags.Remove(featureFlag)) return;
 
         StateRepository.Delete(featureFlag.Name);
-        _featureFlagsChanged.OnNext(Unit.Default);
+        _featureFlagsChanged.OnNext(RxVoid.Default);
     }
 }

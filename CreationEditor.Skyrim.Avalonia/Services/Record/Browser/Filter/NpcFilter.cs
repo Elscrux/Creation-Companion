@@ -4,16 +4,13 @@ using CreationEditor.Services.Environment;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
 namespace CreationEditor.Skyrim.Avalonia.Services.Record.Browser.Filter;
 
 public sealed class NpcFilter : RecordFilter<INpcGetter> {
     private readonly ILinkCacheProvider _linkCacheProvider;
 
     public NpcFilter(
-        ILinkCacheProvider linkCacheProvider) {
-        _linkCacheProvider = linkCacheProvider;
-    }
+        ILinkCacheProvider linkCacheProvider) => _linkCacheProvider = linkCacheProvider;
 
     public override IEnumerable<RecordFilterListing> GetListings(Type type) {
         return _linkCacheProvider.LinkCache.PriorityOrder.WinningOverrides<IRaceGetter>()

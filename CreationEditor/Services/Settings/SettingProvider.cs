@@ -1,9 +1,9 @@
-﻿using Noggog;
+﻿using ReactiveUI.Primitives.Disposables;
 using Serilog;
 namespace CreationEditor.Services.Settings;
 
-public sealed class SettingProvider : ISettingProvider, IDisposableDropoff {
-    private readonly DisposableBucket _disposables = new();
+public sealed class SettingProvider : ISettingProvider {
+    private readonly MultipleDisposable _disposables = new();
     public IEnumerable<ISettingNode> Settings { get; }
 
     public SettingProvider(

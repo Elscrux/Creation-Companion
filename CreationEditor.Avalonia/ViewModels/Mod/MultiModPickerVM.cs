@@ -1,13 +1,11 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive.Linq;
 using CreationEditor.Avalonia.Models.Mod;
 using CreationEditor.Resources.Comparer;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Filter;
 using DynamicData;
 using DynamicData.Binding;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Mod;
 
@@ -36,7 +34,7 @@ public sealed partial class MultiModPickerVM : ViewModel, IModPickerVM {
                      || searchFilter.Filter(mod.ModKey.FileName.String, x.SearchText))
                  && (x.Filter is null || x.Filter(mod)))))
             .Sort(new FuncComparer<OrderedModItem>((x, y) => x.LoadOrderIndex.CompareTo(y.LoadOrderIndex)))
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         var modSelected = Mods.ToObservableChangeSet()
             .AutoRefresh(modItem => modItem.IsSelected);

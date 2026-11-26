@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive.Linq;
 using Autofac;
 using Avalonia;
 using Avalonia.Controls;
@@ -17,8 +16,8 @@ using CreationEditor.Services.Environment;
 using DynamicData;
 using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using SearchPlugin.Models;
 namespace SearchPlugin.ViewModels;
@@ -58,14 +57,14 @@ public sealed partial class TextSearchVM<TMod, TModGetter> : ViewModel, ITextSea
 
         Mods = _editorEnvironment.LinkCacheChanged
             .Select(x => x.ListedOrder.AsObservableChangeSet())
-            .Switch()
+            .SwitchTo()
             .Transform(mod => new ModItem(mod.ModKey) { IsSelected = true })
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         TypeGroup = new Group<TextReference>(references => references.TextSearcher, true);
         RecordGroup = new Group<TextReference>(references => references.Record, true);
         GroupCollection = new GroupCollection<TextReference>(new ReadOnlyObservableCollection<TextReference>(References), TypeGroup, RecordGroup)
-            .DisposeWith(ActivatedDisposable);
+            .DisposeWith(Disposables);
 
         TreeStructureSource = new HierarchicalTreeDataGridSource<object>(GroupCollection.Items) {
             Columns = {
@@ -149,7 +148,7 @@ public sealed partial class TextSearchVM<TMod, TModGetter> : ViewModel, ITextSea
                                             return collectionChanges
                                                 .Select(_ => objects.OfType<TextReference>().Select(x => x.Diff.IsDifferent))
                                                 .Select(x => x.CombineLatest().Select(i => i.Any(b => b)))
-                                                .Switch();
+                                                .SwitchTo();
                                         }
 
                                         return collectionChanges
@@ -160,7 +159,7 @@ public sealed partial class TextSearchVM<TMod, TModGetter> : ViewModel, ITextSea
 
                                                 return observables.CombineLatest().Select(i => i.Any(b => b));
                                             })
-                                            .Switch();
+                                            .SwitchTo();
                                     }
                                 })
                                 .ToBinding(),
@@ -176,7 +175,7 @@ public sealed partial class TextSearchVM<TMod, TModGetter> : ViewModel, ITextSea
                                             return collectionChanges
                                                 .Select(_ => objects.OfType<TextReference>().Select(x => x.Diff.IsDifferent))
                                                 .Select(x => x.CombineLatest().Select(i => i.Count(b => b)))
-                                                .Switch();
+                                                .SwitchTo();
                                         }
 
                                         return collectionChanges
@@ -187,7 +186,7 @@ public sealed partial class TextSearchVM<TMod, TModGetter> : ViewModel, ITextSea
 
                                                 return observables.CombineLatest().Select(i => i.Sum());
                                             })
-                                            .Switch();
+                                            .SwitchTo();
                                     }
                                 })
                                 .Select(count => $"Replace {count}")

@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using CreationEditor;
 using CreationEditor.Services.DataSource;
 using CreationEditor.Services.Environment;
@@ -8,7 +7,6 @@ using Mutagen.Bethesda.Plugins.Assets;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Mutagen.Bethesda.Skyrim.Records.Assets.VoiceType;
-using Noggog;
 using Serilog;
 namespace DialogueExporter.Services.VaSynth;
 
@@ -26,13 +24,13 @@ public sealed class ExportVaSynth(
         var linkCache = environment.LinkCache;
 
         using var streamReader = new StreamReader(voiceTypeMappingCsvFile);
-        using var csvReader = new CsvReader(streamReader, CultureInfo.InvariantCulture);
+        using var csvReader = CsvReader.Create(streamReader);
         var voiceTypeMappings = csvReader
             .GetRecords<VoiceTypeMappingRecord>()
             .ToDictionary(x => x.VoiceType, x => x.Model);
 
         using var writer = new StreamWriter(outputDirectory);
-        using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+        using var csv = CsvWriter.Create(writer);
 
         csv.WriteHeader<VaSynthRecord>();
 
@@ -83,13 +81,13 @@ public sealed class ExportVaSynth(
                             continue;
                         }
 
-                        if (!voiceTypeMappings.TryGetValue(voiceType, out var voiceId) || voiceId.IsNullOrWhitespace()) {
+                        if (!voiceTypeMappings.TryGetValue(voiceType, out var voiceId) || voiceId.IsNullOrWhiteSpace()) {
                             logger.Here().Warning("Voice type {VoiceType} not found in mapping file, skipping topic {FormKey}", voiceType, topic.FormKey);
                             continue;
                         }
 
                         try {
-                            csv.NextRecord();
+                            csv.EndRecord();
                             csv.WriteRecord(new VaSynthRecord {
                                 GameId = "skyrim",
                                 VoiceId = voiceId,

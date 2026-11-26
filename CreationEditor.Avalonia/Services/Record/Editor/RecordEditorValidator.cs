@@ -3,7 +3,7 @@ using CreationEditor.Services.Mutagen.Record;
 using DynamicData;
 using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Services.Record.Editor;
 
 public sealed class RecordEditorValidator<TEditableRecord, TMajorRecord, TMajorRecordGetter>
@@ -22,12 +22,12 @@ public sealed class RecordEditorValidator<TEditableRecord, TMajorRecord, TMajorR
 
         Errors = _errors
             .Connect()
-            .ToObservableCollection(vm);
+            .ToObservableCollection(vm.Disposables);
 
         vm.RecordChanged
             .ObserveOnTaskpool()
-            .Subscribe(UpdateValidation)
-            .DisposeWith(vm);
+            .SubscribePrimitives(UpdateValidation)
+            .DisposeWith(vm.Disposables);
     }
 
     private void UpdateValidation(RecordUpdate<TMajorRecordGetter> recordUpdate) {

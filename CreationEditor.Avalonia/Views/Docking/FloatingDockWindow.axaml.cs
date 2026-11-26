@@ -7,7 +7,7 @@ using CreationEditor.Avalonia.Behavior;
 using CreationEditor.Avalonia.Models.Docking;
 using CreationEditor.Avalonia.ViewModels.Docking;
 using FluentAvalonia.UI.Windowing;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Views.Docking;
 
 /// <summary>
@@ -45,7 +45,7 @@ public partial class FloatingDockWindow : FAAppWindow {
         Height = vm.Size.Height;
 
         vm.Content.WhenAnyValue(x => x.ActiveTab)
-            .Subscribe(tab => vm.Title = tab?.Header ?? GetMainWindow()?.Title ?? string.Empty);
+            .SubscribePrimitives(tab => vm.Title = tab?.Header ?? GetMainWindow()?.Title ?? string.Empty);
         vm.Title = vm.Content.ActiveTab?.Header ?? GetMainWindow()?.Title ?? string.Empty;
 
         // Keep the view model position and size in sync for layout persistence
@@ -54,7 +54,7 @@ public partial class FloatingDockWindow : FAAppWindow {
             vm.Position = Position;
         };
         this.GetObservable(BoundsProperty)
-            .Subscribe(bounds => vm.Size = new Size(bounds.Width, bounds.Height));
+            .SubscribePrimitives(bounds => vm.Size = new Size(bounds.Width, bounds.Height));
     }
 
     private void OnWindowOpened(object? sender, EventArgs e) {

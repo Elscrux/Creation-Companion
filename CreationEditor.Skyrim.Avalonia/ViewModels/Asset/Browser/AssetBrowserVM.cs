@@ -1,7 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Reactive;
-using System.Reactive.Linq;
+﻿using System.ComponentModel;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -19,6 +16,7 @@ using CreationEditor.Avalonia.Services.Asset;
 using CreationEditor.Avalonia.Services.Avalonia;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Asset.Browser;
+using CreationEditor.Avalonia.ViewModels.DataSource;
 using CreationEditor.Avalonia.ViewModels.Setting.AssetBrowser;
 using CreationEditor.Avalonia.Views.Asset.Browser;
 using CreationEditor.Resources.Comparer;
@@ -33,8 +31,9 @@ using FluentAvalonia.UI.Controls;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins.Assets;
 using Mutagen.Bethesda.Skyrim.Assets;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Extensions;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Asset.Browser;
 
@@ -52,14 +51,13 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
 
     public IObservableCollection<IDataSourceLink> RootItems { get; } = new ObservableCollectionExtended<IDataSourceLink>();
 
+    public SingleDataSourcePickerVM DataSourcePickerVM { get; }
     public IDataSourceService DataSourceService { get; }
-    public ReadOnlyObservableCollection<IDataSource> DataSourceSelections { get; }
     public IAssetContextActionsProvider AssetContextActionsProvider { get; }
     public IGenericContextActionsProvider GenericContextActionsProvider { get; }
     public IAssetTypeService AssetTypeService { get; }
     public IAssetIconService AssetIconService { get; }
 
-    [Reactive] public partial IDataSource DataSource { get; set; }
     [Reactive] public partial string SearchText { get; set; } = string.Empty;
     [Reactive] public partial bool ShowEmptyDirectories { get; set; } = true;
     [Reactive] public partial bool ShowIgnoredDirectories { get; set; } = false;
@@ -88,8 +86,8 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
     [Reactive] public partial bool ShowInterfaces { get; set; } = true;
     [Reactive] public partial bool ShowSeq { get; set; } = true;
     [Reactive] public partial bool ShowTranslations { get; set; } = true;
-    public ReactiveCommand<Unit, Unit> UndoCommand { get; }
-    public ReactiveCommand<Unit, Unit> RedoCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> UndoCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> RedoCommand { get; }
 
     [Reactive] public partial bool IsBusyLoadingAssets { get; set; } = true;
     [Reactive] public partial bool IsBusyLoadingReferences { get; set; } = true;
@@ -97,6 +95,7 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
     public HierarchicalTreeDataGridSource<IDataSourceLink> AssetTreeSource { get; }
 
     public AssetBrowserVM(
+        Func<SingleDataSourcePickerVMOptions, SingleDataSourcePickerVM> dataSourcePickerVMFactory,
         IContextMenuProvider contextMenuProvider,
         IMainWindowProvider mainWindowProvider,
         IDataSourceWatcherProvider dataSourceWatcherProvider,
@@ -113,6 +112,7 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         IAssetContextActionsProvider assetContextActionsProvider,
         IGenericContextActionsProvider genericContextActionsProvider) {
         DataSourceService = dataSourceService;
+        DataSourcePickerVM = dataSourcePickerVMFactory(new SingleDataSourcePickerVMOptions { DefaultValueFilter = d => !d.IsReadOnly });
         _contextMenuProvider = contextMenuProvider;
         _mainWindowProvider = mainWindowProvider;
         _referenceService = referenceService;
@@ -137,9 +137,6 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
             ShowEmptyDirectories = assetBrowserSetting.ShowEmptyDirectories;
             ShowIgnoredDirectories = assetBrowserSetting.ShowIgnoredDirectories;
         }
-
-        DataSource = DataSourceService.ListedOrder.OfType<FileSystemDataSource>().First();
-        DataSourceSelections = DataSourceService.DataSourcesChanged.ToObservableCollection(this);
 
         AssetTreeSource = new HierarchicalTreeDataGridSource<IDataSourceLink>(RootItems) {
             Columns = {
@@ -295,11 +292,11 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
 
         _referenceService.IsLoading
             .ObserveOnGui()
-            .Subscribe(loadingReferences => IsBusyLoadingReferences = loadingReferences)
-            .DisposeWith(this);
+            .SubscribePrimitives(loadingReferences => IsBusyLoadingReferences = loadingReferences)
+            .DisposeWith(Disposables);
 
-        var configChanged = Observable.CombineLatest(
-                this.WhenAnyValue(x => x.ShowTextures),
+        var configChanged = this.WhenAnyValue(x => x.ShowTextures)
+            .CombineLatest(
                 this.WhenAnyValue(x => x.ShowModels),
                 this.WhenAnyValue(x => x.ShowScriptSources),
                 this.WhenAnyValue(x => x.ShowScripts),
@@ -311,44 +308,45 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
                 this.WhenAnyValue(x => x.ShowInterfaces),
                 this.WhenAnyValue(x => x.ShowSeq),
                 this.WhenAnyValue(x => x.ShowTranslations),
-                this.WhenAnyValue(x => x.ShowEmptyDirectories),
+                this.WhenAnyValue(x => x.ShowEmptyDirectories))
+            .CombineLatest(
                 this.WhenAnyValue(x => x.ShowIgnoredDirectories),
                 this.WhenAnyValue(x => x.ShowReferencedFiles),
                 this.WhenAnyValue(x => x.ShowOrphanedFiles),
                 this.WhenAnyValue(x => x.ShowOtherFiles),
-                this.WhenAnyValue(x => x.ShowOnlyMissingLinks))
-            .CombineLatest(this.WhenAnyValue(x => x.SearchText))
+                this.WhenAnyValue(x => x.ShowOnlyMissingLinks),
+                this.WhenAnyValue(x => x.SearchText))
+            .Void()
             .Publish()
             .RefCount();
 
         configChanged
             .ThrottleMedium()
             .ObserveOnGui()
-            .Subscribe(Tree_UpdateAll)
-            .DisposeWith(this);
+            .SubscribePrimitives(Tree_UpdateAll)
+            .DisposeWith(Disposables);
 
         // Texture filter changes also refresh the tree
-        Observable.CombineLatest(
-                this.WhenAnyValue(x => x.TextureFormatFilter),
+        this.WhenAnyValue(x => x.TextureFormatFilter)
+            .CombineLatest(
                 this.WhenAnyValue(x => x.TextureMinWidth),
                 this.WhenAnyValue(x => x.TextureMaxWidth),
                 this.WhenAnyValue(x => x.TextureMinHeight),
-                this.WhenAnyValue(x => x.TextureMaxHeight),
-                (_, _, _, _, _) => Unit.Default)
+                this.WhenAnyValue(x => x.TextureMaxHeight))
             .ThrottleMedium()
             .ObserveOnGui()
             .Skip(1) // Skip the initial value to avoid unnecessary refresh on startup
-            .Subscribe(_ => Tree_UpdateAll())
-            .DisposeWith(this);
+            .SubscribePrimitives(Tree_UpdateAll)
+            .DisposeWith(Disposables);
 
-        this.WhenAnyValue(x => x.DataSource)
-            .Subscribe(SetupDataSourceWatcher)
-            .DisposeWith(this);
+        DataSourcePickerVM.SelectedDataSourceChanged
+            .SubscribePrimitives(SetupDataSourceWatcher)
+            .DisposeWith(Disposables);
 
         _textureInfoService.ProviderChanged
             .ObserveOnGui()
-            .Subscribe(Tree_UpdateAll)
-            .DisposeWith(this);
+            .SubscribePrimitives(Tree_UpdateAll)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(
                 x => x.TextureFormatFilter,
@@ -359,17 +357,17 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
                 (format, minWidth, maxWidth, minHeight, maxHeight) => format != TextureFormatFilter.All
                  || !double.IsNaN(minWidth) || !double.IsNaN(maxWidth)
                  || !double.IsNaN(minHeight) || !double.IsNaN(maxHeight))
-            .Subscribe(hasFilters => HasTextureFilters = hasFilters)
-            .DisposeWith(this);
+            .SubscribePrimitives(hasFilters => HasTextureFilters = hasFilters)
+            .DisposeWith(Disposables);
 
         // Fill the texture info cache in the background when texture filters are in use
         this.WhenAnyValue(x => x.HasTextureFilters)
-            .CombineLatest(this.WhenAnyValue(x => x.DataSource), (hasFilters, _) => hasFilters)
-            .CombineLatest(_textureInfoService.ProviderChanged.Unit().StartWith(Unit.Default), (hasFilters, _) => hasFilters)
+            .CombineLatest(DataSourcePickerVM.SelectedDataSourceChanged, (hasFilters, _) => hasFilters)
+            .CombineLatest(_textureInfoService.ProviderChanged.Void().StartWith(RxVoid.Default), (hasFilters, _) => hasFilters)
             .Where(hasFilters => hasFilters)
             .ThrottleMedium()
-            .SubscribeAsyncConcat(_ => PrefetchTextureInfo())
-            .DisposeWith(this);
+            .SubscribeAsync(_ => PrefetchTextureInfo())
+            .DisposeWith(Disposables);
 
         UndoCommand = ReactiveCommand.Create(assetController.Undo);
         RedoCommand = ReactiveCommand.Create(assetController.Redo);
@@ -406,12 +404,12 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         return true;
     }
 
-    private async Task PrefetchTextureInfo() {
-        if (!HasTextureFilters || _textureInfoService.Provider is null || DataSource is not FileSystemDataSource) return;
+    private async ValueTask PrefetchTextureInfo() {
+        if (!HasTextureFilters || _textureInfoService.Provider is null || DataSourcePickerVM.SelectedDataSource is not FileSystemDataSource) return;
 
         IsBusyFilteringTextures = true;
         try {
-            await _textureInfoService.Prefetch(DataSource);
+            await _textureInfoService.Prefetch(DataSourcePickerVM.SelectedDataSource);
         } finally {
             IsBusyFilteringTextures = false;
         }
@@ -419,34 +417,38 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         Dispatcher.UIThread.Post(Tree_UpdateAll);
     }
 
-    private void SetupDataSourceWatcher(IDataSource dataSource) {
+    private void SetupDataSourceWatcher(IDataSource? dataSource) {
+        if (dataSource is null) return;
+
         if (!dataSource.IsReadOnly) {
             var watcher = _dataSourceWatcherProvider.GetWatcher(dataSource);
             watcher.Created
                 .ObserveOnGui()
-                .Where(x => Equals(x.DataSource, DataSource))
-                .Subscribe(Tree_AddLink)
-                .DisposeWith(this);
+                .Where(x => Equals(x.DataSource, DataSourcePickerVM.SelectedDataSource))
+                .SubscribePrimitives(Tree_AddLink)
+                .DisposeWith(Disposables);
             watcher.Deleted
                 .ObserveOnGui()
-                .Where(x => Equals(x.DataSource, DataSource))
-                .Subscribe(Tree_RemoveLink)
-                .DisposeWith(this);
+                .Where(x => Equals(x.DataSource, DataSourcePickerVM.SelectedDataSource))
+                .SubscribePrimitives(Tree_RemoveLink)
+                .DisposeWith(Disposables);
             watcher.Renamed
                 .ObserveOnGui()
-                .Where(x => Equals(x.Old.DataSource, DataSource) || Equals(x.New.DataSource, DataSource))
-                .Subscribe(Tree_RenameLink)
-                .DisposeWith(this);
+                .Where(x =>
+                    Equals(x.Old.DataSource, DataSourcePickerVM.SelectedDataSource)
+                 || Equals(x.New.DataSource, DataSourcePickerVM.SelectedDataSource))
+                .SubscribePrimitives(Tree_RenameLink)
+                .DisposeWith(Disposables);
             watcher.ChangedFile
                 .ObserveOnGui()
-                .Where(x => Equals(x.DataSource, DataSource))
-                .Subscribe(Tree_UpdateFileLink)
-                .DisposeWith(this);
+                .Where(x => Equals(x.DataSource, DataSourcePickerVM.SelectedDataSource))
+                .SubscribePrimitives(Tree_UpdateFileLink)
+                .DisposeWith(Disposables);
         }
 
         Dispatcher.UIThread.Post(() => {
             IsBusyLoadingAssets = true;
-            _rootDirectory = new DataSourceDirectoryLink(DataSource, string.Empty);
+            _rootDirectory = new DataSourceDirectoryLink(dataSource, string.Empty);
             RootItems.LoadOptimized(GetAllRootItems());
             AssetTreeSource.RowSelection!.SingleSelect = false;
             AssetTreeSource.SortBy(AssetTreeSource.Columns[0], ListSortDirection.Descending);
@@ -461,7 +463,8 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         // Missing Assets - todo move this to (nif/file) analyzer system which we can hook into here
         return _referenceService.GetAssetLinks(fileLink)
             .Select(path => DataSourceService.FileExistsOrAlias(path.DataRelativePath)?.Path)
-            .WhereNotNull()
+            .Where(path => path is not null)
+            .Cast<string>()
             .Concat(_referenceService.GetMissingRecordLinks(fileLink));
     }
 
@@ -625,7 +628,7 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
 
     private string SearchTextPattern() {
         // Surround with * and remove invalid chars
-        return '*' + DataSource.FileSystem.Path.GetInvalidPathChars()
+        return '*' + DataSourcePickerVM.SelectedDataSource?.FileSystem.Path.GetInvalidPathChars()
             .Aggregate(SearchText, (current, c) => current.Replace(c.ToString(), string.Empty))
             .Trim() + '*';
     }
@@ -786,7 +789,7 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         ExpandMethod.Invoke(parentRow, null);
 
         foreach (var currentlyExpandedRow in currentlyExpandedRows) {
-            var foundRow = AssetTreeSource.Rows.FirstOrDefault(row => Equals(row.Model, currentlyExpandedRow.Model));
+            var foundRow = AssetTreeSource.Rows.OfType<IRow>().FirstOrDefault(row => Equals(row.Model, currentlyExpandedRow.Model));
             if (foundRow is IExpander expander) {
                 expander.IsExpanded = true;
             }
@@ -856,7 +859,7 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         RootItems.LoadOptimized(filteredRootItems);
 
         foreach (var currentlyExpandedRow in currentlyExpandedRows) {
-            var foundRow = AssetTreeSource.Rows.FirstOrDefault(row => Equals(row.Model, currentlyExpandedRow.Model));
+            var foundRow = AssetTreeSource.Rows.OfType<IRow>().FirstOrDefault(row => Equals(row.Model, currentlyExpandedRow.Model));
             if (foundRow is IExpander expander) {
                 expander.IsExpanded = true;
             }

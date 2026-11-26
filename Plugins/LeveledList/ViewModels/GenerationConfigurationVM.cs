@@ -1,5 +1,4 @@
 ﻿using System.IO.Abstractions;
-using System.Reactive.Subjects;
 using CreationEditor;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Mod;
@@ -7,6 +6,7 @@ using CreationEditor.Avalonia.ViewModels.Record.Prefix;
 using CreationEditor.Avalonia.ViewModels.Utility;
 using CreationEditor.Services.Environment;
 using LeveledList.Resources;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 using YamlDotNet.Serialization;
@@ -20,7 +20,7 @@ namespace LeveledList.ViewModels;
 public sealed partial class GenerationConfigurationVM : ViewModel {
     private readonly IFileSystem _fileSystem;
     private readonly ILogger _logger;
-    private readonly ReplaySubject<bool> _isBusy = new(1);
+    private readonly ReplaySignal<bool> _isBusy = new(1);
 
     [Reactive] public partial string? DefinitionsFolderPath { get; set; }
     [Reactive] public partial string FilterText { get; set; } = string.Empty;

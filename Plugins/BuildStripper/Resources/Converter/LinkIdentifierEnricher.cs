@@ -5,14 +5,8 @@ using BuildStripper.Models;
 using Mutagen.Bethesda.Plugins.Cache;
 namespace BuildStripper.Resources.Converter;
 
-public sealed class LinkIdentifierEnricher : AvaloniaObject, IValueConverter {
-    public static readonly StyledProperty<ILinkCache> LinkCacheProperty =
-        AvaloniaProperty.Register<LinkIdentifierEnricher, ILinkCache>(nameof(LinkCache));
-
-    public ILinkCache LinkCache {
-        get => GetValue(LinkCacheProperty);
-        set => SetValue(LinkCacheProperty, value);
-    }
+public sealed partial class LinkIdentifierEnricher : AvaloniaObject, IValueConverter {
+    [GeneratedStyledProperty] public partial ILinkCache LinkCache { get; set; }
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
         return value switch {
@@ -22,7 +16,7 @@ public sealed class LinkIdentifierEnricher : AvaloniaObject, IValueConverter {
                     : editorId + " " + formLink.FormLink
                 : formLink.ToString(),
             AssetLinkIdentifier asset => asset.ToString(),
-            _ => (object?) null
+            _ => (object?) null,
         };
     }
 

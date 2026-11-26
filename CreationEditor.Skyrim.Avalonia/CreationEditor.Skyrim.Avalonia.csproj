@@ -12,15 +12,11 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="CsvHelper" />
-        <PackageReference Include="DocumentFormat.OpenXml" />
-        <PackageReference Include="Mutagen.Bethesda.Autofac" />
-        <PackageReference Include="ReactiveUI" />
-        <PackageReference Include="ReactiveUI.SourceGenerators">
-          <PrivateAssets>all</PrivateAssets>
-          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
-        <PackageReference Condition="$(DefineConstants.Contains(ENABLE_XAML_HOT_RELOAD))" Include="Avalonia.Markup.Xaml.Loader" />
+        <PackageReference Include="CsvHelper"/>
+        <PackageReference Include="DocumentFormat.OpenXml"/>
+        <PackageReference Include="Mutagen.Bethesda.Autofac"/>
+        <PackageReference Include="ReactiveUI"/>
+        <PackageReference Condition="$(DefineConstants.Contains(ENABLE_XAML_HOT_RELOAD))" Include="Avalonia.Markup.Xaml.Loader"/>
         <PackageReference Include="HotAvalonia"
                           Condition="$(DefineConstants.Contains(ENABLE_XAML_HOT_RELOAD))"
                           PrivateAssets="All"
@@ -32,32 +28,32 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\CreationEditor.Avalonia\CreationEditor.Avalonia.csproj" />
-        <ProjectReference Include="..\CreationEditor.Skyrim\CreationEditor.Skyrim.csproj" />
-        <ProjectReference Include="..\CreationEditor\CreationEditor.csproj" />
+        <ProjectReference Include="..\CreationEditor.Avalonia\CreationEditor.Avalonia.csproj"/>
+        <ProjectReference Include="..\CreationEditor.Skyrim\CreationEditor.Skyrim.csproj"/>
+        <ProjectReference Include="..\CreationEditor\CreationEditor.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
-        <Folder Include="ViewModels\Record\Editor\Subrecord" />
-        <Folder Include="Views\Record\Editor\Subrecord" />
+        <Folder Include="ViewModels\Record\Editor\Subrecord"/>
+        <Folder Include="Views\Record\Editor\Subrecord"/>
     </ItemGroup>
 
     <ItemGroup>
-      <Compile Update="Resources\DataTemplates\GetVatsValueTemplate.cs">
-        <DependentUpon>CustomConditionDataTemplate.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Resources\DataTemplates\GetEventDataTemplate.cs">
-        <DependentUpon>CustomConditionDataTemplate.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Services\Record\Editor\ConditionCopyController.cs">
-        <DependentUpon>IConditionCopyPasteController.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Resources\DataTemplates\GetFactionRankDataTemplate.cs">
-        <DependentUpon>ICustomConditionValueDataTemplate.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Resources\DataTemplates\EnumDataTemplate.cs">
-        <DependentUpon>ICustomConditionValueDataTemplate.cs</DependentUpon>
-      </Compile>
+        <Compile Update="Resources\DataTemplates\GetVatsValueTemplate.cs">
+            <DependentUpon>CustomConditionDataTemplate.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Resources\DataTemplates\GetEventDataTemplate.cs">
+            <DependentUpon>CustomConditionDataTemplate.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Services\Record\Editor\ConditionCopyController.cs">
+            <DependentUpon>IConditionCopyPasteController.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Resources\DataTemplates\GetFactionRankDataTemplate.cs">
+            <DependentUpon>ICustomConditionValueDataTemplate.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Resources\DataTemplates\EnumDataTemplate.cs">
+            <DependentUpon>ICustomConditionValueDataTemplate.cs</DependentUpon>
+        </Compile>
     </ItemGroup>
 
     <PropertyGroup>

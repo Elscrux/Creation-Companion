@@ -29,7 +29,7 @@
                 <DataGrid.Columns>
                     <DataGridTemplateColumn Header="Dock Type">
                         <DataTemplate DataType="model:StartupDock">
-                            <ComboBox ItemsSource="{Binding #Root.ViewModel.DockableTypes}"
+                            <ComboBox                             ItemsSource="{Binding #Root.((vm:StartupDocksSettingVM)ViewModel).DockableTypes}"
                                       SelectedItem="{Binding Identifier, Mode=TwoWay}"/>
                         </DataTemplate>
                     </DataGridTemplateColumn>

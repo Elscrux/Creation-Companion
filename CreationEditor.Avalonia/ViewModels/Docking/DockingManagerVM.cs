@@ -1,11 +1,10 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using System.Reactive.Subjects;
 using Avalonia;
 using Avalonia.Controls;
 using CreationEditor.Avalonia.Models.Docking;
 using CreationEditor.Avalonia.Views.Docking;
 using DynamicData.Binding;
-using Noggog;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Docking;
 
@@ -16,10 +15,10 @@ public sealed partial class DockingManagerVM : DockContainerVM {
     public object EditLock { get; } = new();
     public DisposableCounterLock CleanUpLock { get; }
 
-    private readonly Subject<IDockedItem> _opened = new();
+    private readonly Signal<IDockedItem> _opened = new();
     public IObservable<IDockedItem> Opened => _opened;
 
-    private readonly Subject<IDockedItem> _closed = new();
+    private readonly Signal<IDockedItem> _closed = new();
     public IObservable<IDockedItem> Closed => _closed;
 
 

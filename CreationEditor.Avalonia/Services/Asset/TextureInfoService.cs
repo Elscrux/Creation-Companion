@@ -1,29 +1,28 @@
 ﻿using System.Collections.Concurrent;
 using System.IO.Abstractions;
-using System.Reactive;
-using System.Reactive.Subjects;
 using CreationEditor.Avalonia.ViewModels.Setting.AssetBrowser;
 using CreationEditor.Services.DataSource;
 using CreationEditor.Services.Integrations;
 using CreationEditor.Services.Integrations.Textures;
 using CreationEditor.Services.Settings;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.Asset;
 
-public sealed class TextureInfoService : ITextureInfoService, IDisposableDropoff {
+public sealed class TextureInfoService : ITextureInfoService {
     private readonly ILogger _logger;
     private readonly IFileSystem _fileSystem;
     private readonly IIntegrationRegistry _integrationRegistry;
     private readonly AssetBrowserSettingVM? _settingVM;
-    private readonly DisposableBucket _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     private readonly ConcurrentDictionary<DataSourceFileLink, (DateTimeOffset WriteTime, TextureInfo TextureInfo)> _cache = new();
-    private readonly Subject<Unit> _providerChanged = new();
+    private readonly Signal<RxVoid> _providerChanged = new();
 
     public ITextureInfoProvider? Provider { get; private set; }
-    public IObservable<Unit> ProviderChanged => _providerChanged;
+    public IObservable<RxVoid> ProviderChanged => _providerChanged;
 
     public TextureInfoService(
         ILogger logger,
@@ -35,12 +34,13 @@ public sealed class TextureInfoService : ITextureInfoService, IDisposableDropoff
         _integrationRegistry = integrationRegistry;
         _settingVM = settingProvider.Settings.OfType<AssetBrowserSettingVM>().FirstOrDefault();
 
-        _settingVM?.WhenAnyValue(x => x.Setting.TextureInfoIntegrationId)
-            .Subscribe(_ => UpdateProvider())
+        _settingVM?.WhenAnyValueUnsafe(x => x.Setting.TextureInfoIntegrationId)
+            .Void()
+            .SubscribePrimitives(UpdateProvider)
             .DisposeWith(_disposables);
 
         _integrationRegistry.IntegrationsChanged
-            .Subscribe(_ => UpdateProvider())
+            .SubscribePrimitives(UpdateProvider)
             .DisposeWith(_disposables);
 
         UpdateProvider();
@@ -58,7 +58,7 @@ public sealed class TextureInfoService : ITextureInfoService, IDisposableDropoff
         // Cached results may belong to a different provider or a changed tool setup
         _cache.Clear();
 
-        _providerChanged.OnNext(Unit.Default);
+        _providerChanged.OnNext(RxVoid.Default);
     }
 
     public TextureInfo? GetCached(DataSourceFileLink fileLink) {

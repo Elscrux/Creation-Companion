@@ -1,7 +1,4 @@
 ﻿using System.Linq.Expressions;
-using System.Reactive;
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -19,51 +16,19 @@ using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.Resources.DataTemplates;
 
 public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplate, IDisposable {
-    private readonly CompositeDisposable _disposable = new();
+    private readonly MultipleDisposable _disposable = new();
 
-    public static readonly StyledProperty<ILinkCache> LinkCacheProperty
-        = AvaloniaProperty.Register<ConditionDataTemplate, ILinkCache>(nameof(LinkCache));
-
-    public static readonly StyledProperty<IMajorRecordGetter?> ContextProperty
-        = AvaloniaProperty.Register<ConditionDataTemplate, IMajorRecordGetter?>(nameof(Context));
-
-    public static readonly StyledProperty<IQuestGetter?> QuestContextProperty
-        = AvaloniaProperty.Register<ConditionDataTemplate, IQuestGetter?>(nameof(QuestContext));
-
-    public static readonly StyledProperty<EditableCondition> ConditionProperty
-        = AvaloniaProperty.Register<ConditionDataTemplate, EditableCondition>(nameof(Condition));
-
-    public static readonly StyledProperty<IObservable<Unit>?> ValueChangedProperty
-        = AvaloniaProperty.Register<ConditionDataTemplate, IObservable<Unit>?>(nameof(ValueChanged));
-
-    public ILinkCache LinkCache {
-        get => GetValue(LinkCacheProperty);
-        set => SetValue(LinkCacheProperty, value);
-    }
-
-    public IMajorRecordGetter? Context {
-        get => GetValue(ContextProperty);
-        set => SetValue(ContextProperty, value);
-    }
-
-    public IQuestGetter? QuestContext {
-        get => GetValue(QuestContextProperty);
-        set => SetValue(QuestContextProperty, value);
-    }
-
-    public EditableCondition Condition {
-        get => GetValue(ConditionProperty);
-        set => SetValue(ConditionProperty, value);
-    }
-
-    public IObservable<Unit>? ValueChanged {
-        get => GetValue(ValueChangedProperty);
-        set => SetValue(ValueChangedProperty, value);
-    }
+    [GeneratedStyledProperty] public partial ILinkCache LinkCache { get; set; }
+    [GeneratedStyledProperty] public partial IMajorRecordGetter? Context { get; set; }
+    [GeneratedStyledProperty] public partial IQuestGetter? QuestContext { get; set; }
+    [GeneratedStyledProperty] public partial EditableCondition Condition { get; set; }
+    [GeneratedStyledProperty] public partial IObservable<RxVoid>? ValueChanged { get; set; }
 
     private readonly Dictionary<Type, ICustomConditionDataTemplate> _conditionTemplateCache;
 
@@ -78,12 +43,12 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
 
         // Set quest context to context if it is a quest
         this.WhenAnyValue(x => x.Context)
-            .Subscribe(context => {
+            .SubscribePrimitives(context => {
                 if (context is IQuestGetter quest) {
                     QuestContext = quest;
                 }
             })
-            .DisposeWithComposite(_disposable);
+            .DisposeWith(_disposable);
     }
 
     public bool Match(object? data) => data is ConditionData;
@@ -122,7 +87,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
         if (parameter.PropertyType.BaseType == typeof(Enum)) {
             var values = Enum.GetValues(parameter.PropertyType)
                 .Cast<Enum>()
-                .OrderBy(x => x.ToString())
+                .OrderBy(x => x.ToString(), StringComparer.OrdinalIgnoreCase)
                 .ToArray();
             control = new ComboBox {
                 DataContext = data,
@@ -131,7 +96,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 [ToolTip.TipProperty] = parameter.Name,
             };
-            ValueChanged = control.GetObservable(SelectingItemsControl.SelectedItemProperty).Unit();
+            ValueChanged = control.GetObservable(SelectingItemsControl.SelectedItemProperty).Void();
         } else if (parameter.PropertyType == typeof(string)) {
             control = new TextBox {
                 DataContext = data,
@@ -139,7 +104,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 [ToolTip.TipProperty] = parameter.Name,
             };
-            ValueChanged = control.GetObservable(TextBlock.TextProperty).Unit();
+            ValueChanged = control.GetObservable(TextBlock.TextProperty).Void();
         } else if (parameter.PropertyType == typeof(int)) {
             control = new NumericUpDown {
                 DataContext = data,
@@ -150,7 +115,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 [ToolTip.TipProperty] = parameter.Name,
             };
-            ValueChanged = control.GetObservable(NumericUpDown.ValueProperty).Unit();
+            ValueChanged = control.GetObservable(NumericUpDown.ValueProperty).Void();
         } else if (parameter.PropertyType == typeof(float)) {
             control = new NumericUpDown {
                 DataContext = data,
@@ -161,7 +126,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 [ToolTip.TipProperty] = parameter.Name,
             };
-            ValueChanged = control.GetObservable(NumericUpDown.ValueProperty).Unit();
+            ValueChanged = control.GetObservable(NumericUpDown.ValueProperty).Void();
         } else if (parameter.PropertyType.GetInterfaces().Contains(typeof(IFormLinkContainerGetter))) {
             control = GetFormKeyPicker(
                 data,
@@ -199,7 +164,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 [!PlacedPickerButton.LinkCacheProperty] = this[!LinkCacheProperty],
                 [ToolTip.TipProperty] = parameter,
             };
-            ValueChanged = placedPickerButton.GetObservable(PlacedPickerButton.PlacedProperty).Unit();
+            ValueChanged = placedPickerButton.GetObservable(PlacedPickerButton.PlacedProperty).Void();
             return placedPickerButton;
         }
 
@@ -212,7 +177,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
             [ToolTip.TipProperty] = parameter,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        ValueChanged = formKeyPicker.GetObservable(AFormKeyPicker.FormKeyProperty).Unit();
+        ValueChanged = formKeyPicker.GetObservable(AFormKeyPicker.FormKeyProperty).Void();
         return formKeyPicker;
     }
 
@@ -347,7 +312,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
     }
 
     public sealed partial class SubstituteUsageContext : ReactiveObject, IDisposable {
-        private readonly CompositeDisposable _disposable = new();
+        private readonly MultipleDisposable _disposable = new();
 
         [Reactive] public partial bool UseAliases { get; set; }
         [Reactive] public partial bool UsePackageData { get; set; }
@@ -358,20 +323,20 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
 
             this.WhenAnyValue(x => x.UseAliases)
                 .WhereTrue()
-                .Subscribe(_ => UsePackageData = false)
-                .DisposeWithComposite(_disposable);
+                .SubscribePrimitives(_ => UsePackageData = false)
+                .DisposeWith(_disposable);
 
             this.WhenAnyValue(x => x.UsePackageData)
                 .WhereTrue()
-                .Subscribe(_ => UseAliases = false)
-                .DisposeWithComposite(_disposable);
+                .SubscribePrimitives(_ => UseAliases = false)
+                .DisposeWith(_disposable);
         }
 
         public void Dispose() => _disposable.Dispose();
     }
 
     public sealed partial class IndexDataContext : ReactiveObject, IDisposable {
-        private readonly CompositeDisposable _disposable = new();
+        private readonly MultipleDisposable _disposable = new();
 
         [Reactive] public partial uint? AliasIndex { get; set; }
         [Reactive] public partial sbyte? PackageDataIndex { get; set; }
@@ -397,33 +362,33 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 x => x.PackageDataIndex);
         }
 
-        private void SetupReactiveIndex<T>(
+        private void SetupReactiveIndex(
             ConditionData data,
             string parameter,
             string useProperty,
             SubstituteUsageContext substituteUsageContext,
             Expression<Func<SubstituteUsageContext, bool>> useExpression,
-            Expression<Func<IndexDataContext, T>> indexExpression) {
+            Expression<Func<IndexDataContext, object?>> indexExpression) {
 
-            var setExpression = new Action<T>(index => data.TrySetProperty(
+            var setExpression = new Action<object?>(index => data.TrySetProperty(
                 $"{parameter}.{nameof(FormLinkOrIndex<>.Index)}",
                 Convert.ToUInt32(Convert.ToInt32(index) < 0 ? 0 : index)));
 
-            var substituteUsedChanged = substituteUsageContext.WhenAnyValue(useExpression);
+            var substituteUsedChanged = substituteUsageContext.WhenAnyValueUnsafe(useExpression);
 
             substituteUsedChanged
-                .Subscribe(use => data.TrySetProperty(useProperty, use))
-                .DisposeWithComposite(_disposable);
+                .SubscribePrimitives(use => data.TrySetProperty(useProperty, use))
+                .DisposeWith(_disposable);
 
             substituteUsedChanged
                 .WhereTrue()
-                .CombineLatest(this.WhenAnyValue(indexExpression), (_, index) => index)
-                .Subscribe(setExpression)
-                .DisposeWithComposite(_disposable);
+                .CombineLatest(this.WhenAnyValueUnsafe(indexExpression), (_, index) => index)
+                .SubscribePrimitives(setExpression)
+                .DisposeWith(_disposable);
 
-            this.WhenAnyValue(indexExpression)
-                .Subscribe(setExpression)
-                .DisposeWithComposite(_disposable);
+            this.WhenAnyValueUnsafe(indexExpression)
+                .SubscribePrimitives(setExpression)
+                .DisposeWith(_disposable);
         }
 
         public void Dispose() => _disposable.Dispose();

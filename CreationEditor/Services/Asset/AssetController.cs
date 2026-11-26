@@ -5,7 +5,6 @@ using CreationEditor.Services.Mutagen.Record;
 using CreationEditor.Services.Mutagen.References;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins.Assets;
-using Noggog;
 using Serilog;
 namespace CreationEditor.Services.Asset;
 
@@ -195,7 +194,7 @@ public sealed class AssetController(
                     modelModificationService.RemapLinks(
                         referenceFileLink,
                         path => {
-                            if (!path.IsNullOrWhitespace() && oldFileLink.DataRelativePath.Path.EndsWith(path, DataRelativePath.PathComparison)) {
+                            if (!path.IsNullOrWhiteSpace() && oldFileLink.DataRelativePath.Path.EndsWith(path, DataRelativePath.PathComparison)) {
                                 return newFileLink.DataRelativePath.Path;
                             }
 

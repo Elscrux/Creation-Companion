@@ -1,8 +1,7 @@
-using System.Reactive;
 using CreationEditor.Core;
 using CreationEditor.Services.Query.Select;
 using DynamicData.Binding;
-using Noggog;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Services.Query.Where;
 
 public sealed record QueryConditionMemento(
@@ -13,7 +12,7 @@ public sealed record QueryConditionMemento(
     bool IsOr,
     bool Negate);
 
-public interface IQueryCondition : IMementoProvider<QueryConditionMemento>, IMementoReceiver<QueryConditionMemento>, IDisposableDropoff {
+public interface IQueryCondition : IMementoProvider<QueryConditionMemento>, IMementoReceiver<QueryConditionMemento> {
     IObservableCollection<IQueryCompareFunction> CompareFunctions { get; }
     IQueryCompareFunction? SelectedCompareFunction { get; }
 
@@ -24,7 +23,7 @@ public interface IQueryCondition : IMementoProvider<QueryConditionMemento>, IMem
     bool IsOr { get; set; }
     bool Negate { get; set; }
 
-    IObservable<Unit> ConditionChanged { get; }
+    IObservable<RxVoid> ConditionChanged { get; }
     IObservable<string> Summary { get; }
 
     bool Evaluate(object? obj);

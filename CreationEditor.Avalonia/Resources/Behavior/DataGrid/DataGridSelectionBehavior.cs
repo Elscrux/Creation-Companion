@@ -1,7 +1,4 @@
 ﻿using System.Collections.Specialized;
-using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -14,24 +11,18 @@ using Avalonia.Styling;
 using Avalonia.Xaml.Interactivity;
 using CreationEditor.Avalonia.Models.Selectables;
 using DynamicData;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 using Action = System.Action;
 namespace CreationEditor.Avalonia.Behavior;
 
 public sealed partial class DataGridSelectionBehavior : Behavior<DataGrid>, IDisposable {
-    public static readonly StyledProperty<bool?> AllCheckedProperty
-        = AvaloniaProperty.Register<DataGrid, bool?>(nameof(AllChecked), false);
-
     public static readonly StyledProperty<Func<IReactiveSelectable, bool>> SelectionGuardProperty
         = AvaloniaProperty.Register<DataGrid, Func<IReactiveSelectable, bool>>(nameof(SelectionGuard), _ => true);
 
     public static readonly StyledProperty<BindingBase?> ItemIsEnabledProperty
         = AvaloniaProperty.Register<DataGrid, BindingBase?>(nameof(ItemIsEnabled));
-
-    public static readonly StyledProperty<bool> MultiSelectProperty
-        = AvaloniaProperty.Register<DataGridSelectionBehavior, bool>(nameof(MultiSelect), true);
 
     private bool _attached;
     private bool _isProcessing;
@@ -47,10 +38,8 @@ public sealed partial class DataGridSelectionBehavior : Behavior<DataGrid>, IDis
 
     public Key ToggleSelectionKeyBinding { get; init; } = Key.Space;
 
-    public bool? AllChecked {
-        get => GetValue(AllCheckedProperty);
-        set => SetValue(AllCheckedProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = false)]
+    public partial bool? AllChecked { get; set; }
 
     public Func<IReactiveSelectable, bool> SelectionGuard {
         get => GetValue(SelectionGuardProperty);
@@ -62,13 +51,11 @@ public sealed partial class DataGridSelectionBehavior : Behavior<DataGrid>, IDis
         set => SetValue(ItemIsEnabledProperty, value);
     }
 
-    public bool MultiSelect {
-        get => GetValue(MultiSelectProperty);
-        set => SetValue(MultiSelectProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = true)]
+    public partial bool MultiSelect { get; set; }
 
-    private readonly CompositeDisposable _attachedDisposable = new();
-    private readonly CompositeDisposable _visualsAttachedDisposable = new();
+    private readonly MultipleDisposable _attachedDisposable = new();
+    private readonly MultipleDisposable _visualsAttachedDisposable = new();
     private IDisposable? _currentCollectionChanged;
 
     public void Dispose() {
@@ -122,8 +109,8 @@ public sealed partial class DataGridSelectionBehavior : Behavior<DataGrid>, IDis
                     .ToObservable()
                     .ToObservableChangeSet()
                     .AutoRefresh(selectable => selectable.IsSelected)
-                    .Subscribe(OnSelectionToggled)
-                    .DisposeWithComposite(_visualsAttachedDisposable);
+                    .SubscribePrimitives(OnSelectionToggled)
+                    .DisposeWith(_visualsAttachedDisposable);
             }
         }
     }
@@ -169,10 +156,10 @@ public sealed partial class DataGridSelectionBehavior : Behavior<DataGrid>, IDis
                         HorizontalAlignment = HorizontalAlignment.Center,
                     };
 
-                    DisposableExtensions.DisposeWith(checkBox.WhenAnyValue(x => x.IsChecked)
-                            .Skip(1)
-                            .Subscribe(isChecked => SelectAllItems(isChecked is true)),
-                        _attachedDisposable);
+                    checkBox.WhenAnyValue(x => x.IsChecked)
+                        .Skip(1)
+                        .SubscribePrimitives(isChecked => SelectAllItems(isChecked is true))
+                        .DisposeWith(_attachedDisposable);
 
                     return checkBox;
                 }),

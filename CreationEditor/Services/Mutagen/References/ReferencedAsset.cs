@@ -1,9 +1,8 @@
-﻿using System.Reactive.Linq;
-using DynamicData.Binding;
+﻿using DynamicData.Binding;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Assets;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Services.Mutagen.References;
 
 public sealed class ReferencedAsset : IReferencedAsset {

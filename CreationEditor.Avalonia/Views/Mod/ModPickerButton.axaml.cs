@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.ViewModels.Mod;
+﻿using CreationEditor.Avalonia.ViewModels.Mod;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Mod;
 
 public partial class ModPickerButton : ReactiveUserControl<IModPickerVM> {
@@ -7,7 +7,5 @@ public partial class ModPickerButton : ReactiveUserControl<IModPickerVM> {
         InitializeComponent();
     }
 
-    public ModPickerButton(IModPickerVM vm) : this() {
-        DataContext = vm;
-    }
+    public ModPickerButton(IModPickerVM vm) : this() => DataContext = vm;
 }

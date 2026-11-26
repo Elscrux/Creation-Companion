@@ -1,8 +1,8 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.ViewModels.Query;
+﻿using CreationEditor.Avalonia.ViewModels.Query;
 using CreationEditor.Services.Query.From;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Views.Query;
 
 public partial class QueryView : ReactiveUserControl<QueryVM> {
@@ -11,17 +11,15 @@ public partial class QueryView : ReactiveUserControl<QueryVM> {
 
         this.WhenActivated(disposables => {
             this.WhenAnyValue(x => x.FromAutoCompleteBox.SelectedItem)
-                .Subscribe(x => {
+                .SubscribePrimitives(x => {
                     if (ViewModel is null) return;
                     if (x is not QueryFromItem queryFromItem) return;
 
                     ViewModel.QueryRunner.QueryFrom.SelectedItem = queryFromItem;
                 })
-                .DisposeWithComposite(disposables);
+                .DisposeWith(disposables);
         });
     }
 
-    public QueryView(QueryVM vm) : this() {
-        DataContext = vm;
-    }
+    public QueryView(QueryVM vm) : this() => DataContext = vm;
 }

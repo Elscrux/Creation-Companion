@@ -11,7 +11,7 @@
         <PackageReference Include="Avalonia.Controls.DataGrid"/>
         <PackageReference Include="Avalonia.HtmlRenderer"/>
         <PackageReference Include="Avalonia.Desktop"/>
-        <PackageReference Include="Avalonia.Themes.Fluent"/>
+        <PackageReference Include="Avalonia.Themes.Fluent2"/>
         <PackageReference Include="AvaloniaEdit.TextMate"/>
         <PackageReference Include="AvaloniaUI.DiagnosticsSupport"/>
         <PackageReference Include="Deadpikle.AvaloniaProgressRing"/>
@@ -23,10 +23,6 @@
         <PackageReference Include="ReactiveUI"/>
         <PackageReference Include="ReactiveUI.Avalonia"/>
         <PackageReference Include="ReactiveUI.Avalonia.Autofac"/>
-        <PackageReference Include="ReactiveUI.SourceGenerators">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
         <PackageReference Include="ReactiveUI.Validation"/>
         <PackageReference Include="Serilog.Sinks.Console"/>
         <PackageReference Include="Serilog.Sinks.File"/>

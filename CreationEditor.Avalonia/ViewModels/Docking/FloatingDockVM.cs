@@ -1,10 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using CreationEditor.Avalonia.Models.Docking;
 using CreationEditor.Avalonia.Views.Docking;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 namespace CreationEditor.Avalonia.ViewModels.Docking;

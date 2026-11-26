@@ -4,14 +4,8 @@ using Avalonia.Data.Converters;
 using Serilog.Events;
 namespace CreationEditor.Avalonia.Converter;
 
-public sealed class LevelVisibilityConverter : AvaloniaObject, IValueConverter {
-    public static readonly StyledProperty<Dictionary<LogEventLevel, bool>> LevelsVisibilityProperty
-        = AvaloniaProperty.Register<LevelVisibilityConverter, Dictionary<LogEventLevel, bool>>(nameof(LevelsVisibility));
-
-    public Dictionary<LogEventLevel, bool> LevelsVisibility {
-        get => GetValue(LevelsVisibilityProperty);
-        set => SetValue(LevelsVisibilityProperty, value);
-    }
+public sealed partial class LevelVisibilityConverter : AvaloniaObject, IValueConverter {
+    [GeneratedStyledProperty] public partial Dictionary<LogEventLevel, bool> LevelsVisibility { get; set; }
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
         if (!EnumExtension.TryParse<LogEventLevel>(value, out var level)) return null;
@@ -19,7 +13,5 @@ public sealed class LevelVisibilityConverter : AvaloniaObject, IValueConverter {
         return LevelsVisibility.TryGetValue(level, out var visibility) && visibility;
     }
 
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) {
-        throw new InvalidOperationException();
-    }
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new InvalidOperationException();
 }

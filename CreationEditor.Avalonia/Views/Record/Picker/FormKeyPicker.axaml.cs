@@ -11,35 +11,20 @@ namespace CreationEditor.Avalonia.Views.Record.Picker;
 
 // Ported from Mutagen.Bethesda.WPF by Noggog
 [TemplatePart(Name = PopupName, Type = typeof(Popup))]
-public class FormKeyPicker : AFormKeyPicker {
+public partial class FormKeyPicker : AFormKeyPicker {
     private const string PopupName = "PART_Popup";
 
-    public double MaxSearchBoxHeight {
-        get => GetValue(MaxSearchBoxHeightProperty);
-        set => SetValue(MaxSearchBoxHeightProperty, value);
-    }
-    public static readonly StyledProperty<double> MaxSearchBoxHeightProperty =
-        AvaloniaProperty.Register<FormKeyPicker, double>(nameof(MaxSearchBoxHeight), 500d);
+    [GeneratedStyledProperty(DefaultValue = 500d)]
+    public partial double MaxSearchBoxHeight { get; set; }
 
-    public double MinSearchBoxWidth {
-        get => GetValue(MinSearchBoxWidthProperty);
-        set => SetValue(MinSearchBoxWidthProperty, value);
-    }
-    public static readonly StyledProperty<double> MinSearchBoxWidthProperty =
-        AvaloniaProperty.Register<FormKeyPicker, double>(nameof(MinSearchBoxWidth), 250d);
+    [GeneratedStyledProperty(DefaultValue = 250d)]
+    public partial double MinSearchBoxWidth { get; set; }
 
-    public double SearchBoxHeight {
-        get => GetValue(SearchBoxHeightProperty);
-        set => SetValue(SearchBoxHeightProperty, value);
-    }
-    public static readonly StyledProperty<double> SearchBoxHeightProperty =
-        AvaloniaProperty.Register<FormKeyPicker, double>(nameof(SearchBoxHeight), double.NaN);
+    [GeneratedStyledProperty(DefaultValue = double.NaN)]
+    public partial double SearchBoxHeight { get; set; }
 
-    public bool ShowFormKeyBox {
-        get => GetValue(ShowFormKeyBoxProperty);
-        set => SetValue(ShowFormKeyBoxProperty, value);
-    }
-    public static readonly StyledProperty<bool> ShowFormKeyBoxProperty = AvaloniaProperty.Register<FormKeyPicker, bool>(nameof(ShowFormKeyBox), true);
+    [GeneratedStyledProperty(DefaultValue = true)]
+    public partial bool ShowFormKeyBox { get; set; }
 
     private Popup? _popup;
 
@@ -53,8 +38,9 @@ public class FormKeyPicker : AFormKeyPicker {
         SetValue(FormLinkDragDrop.GetFormLinkProperty,
             _ => {
                 if (LinkCache is null
-                 || !LinkCache.TryResolve(FormKey, EnabledTypes(SelectableTypes), out var record))
+                 || !LinkCache.TryResolve(FormKey, EnabledTypes(SelectableTypes), out var record)) {
                     return FormLinkInformation.Null;
+                }
 
                 return FormLinkInformation.Factory(record);
             });
@@ -67,10 +53,9 @@ public class FormKeyPicker : AFormKeyPicker {
                 // FormLink type needs to be in scoped type
                 var selectedTypes = EnabledTypes(SelectableTypes).ToList();
                 if (!selectedTypes.AnyInheritsFrom(typeof(IMajorRecordGetter))
-                 && !selectedTypes.AnyInheritsFrom(formLink.Type)) return false;
-
-                // FormKey must not be blacklisted
-                if (BlacklistFormKeys is not null && BlacklistFormKeys.Contains(formLink.FormKey)) return false;
+                 && !selectedTypes.AnyInheritsFrom(formLink.Type)) {
+                    return false;
+                }
 
                 // FormKey must be resolved
                 if (LinkCache is null || !LinkCache.TryResolveIdentifier(formLink.FormKey, selectedTypes, out var editorId)) return false;

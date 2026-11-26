@@ -1,9 +1,9 @@
-﻿using System.Reactive;
-using CreationEditor.Core;
+﻿using CreationEditor.Core;
 using CreationEditor.Services.Query.From;
 using CreationEditor.Services.Query.Select;
 using CreationEditor.Services.Query.Where;
 using DynamicData.Binding;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Services.Query;
 
 public sealed record QueryRunnerMemento(
@@ -22,7 +22,7 @@ public interface IQueryRunner : IMementoProvider<QueryRunnerMemento>, IMementoRe
     IQueryFieldSelectorCollection FieldSelector { get; }
     IQueryFieldSelectorCollection OrderBySelector { get; }
 
-    IObservable<Unit> SettingsChanged { get; }
+    IObservable<RxVoid> SettingsChanged { get; }
     IObservable<string> Summary { get; }
 
     bool EnableConditions { get; set; }

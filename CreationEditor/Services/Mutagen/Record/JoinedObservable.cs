@@ -1,5 +1,6 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Subjects;
+﻿using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.Mutagen.Record;
 
 /// <summary>
@@ -8,15 +9,15 @@ namespace CreationEditor.Services.Mutagen.Record;
 /// </summary>
 /// <typeparam name="T">Type of the object that is observed</typeparam>
 public sealed class JoinedObservable<T> {
-    public Subject<UpdateAction<T>> Subject { get; }
+    public Signal<UpdateAction<T>> Signal { get; }
 
     private readonly Lock _lock = new();
     private readonly List<Func<T, Action<T>>> _actions = [];
 
-    public JoinedObservable(Subject<UpdateAction<T>> subject) {
-        Subject = subject;
+    public JoinedObservable(Signal<UpdateAction<T>> signal) {
+        Signal = signal;
 
-        Subject.Subscribe(updateAction => {
+        Signal.SubscribePrimitives(updateAction => {
             // Run all pre update actions and gather post update actions
             var postUpdateActions = _actions.Select(func => func(updateAction.Item)).ToArray();
 
@@ -30,7 +31,7 @@ public sealed class JoinedObservable<T> {
     }
 
     /// <summary>
-    /// Register an update function that will be called before and after every update to the underlying observable.
+    /// Register an update function that will be called before and after every update to the underlying Signal.
     /// </summary>
     /// <param name="function">Function that takes the object pre-update
     /// and returns an action that should be called when the update is performed.</param>
@@ -40,7 +41,7 @@ public sealed class JoinedObservable<T> {
             _actions.Add(function);
         }
 
-        return Disposable.Create(() => {
+        return new ActionDisposable(() => {
             lock (_lock) {
                 _actions.Remove(function);
             }

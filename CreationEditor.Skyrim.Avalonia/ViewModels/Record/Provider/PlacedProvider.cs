@@ -1,6 +1,4 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using CreationEditor.Avalonia.Services.Record.Provider;
+﻿using CreationEditor.Avalonia.Services.Record.Provider;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Filter;
@@ -12,12 +10,13 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Provider;
 
 public sealed partial class PlacedProvider : ViewModel, IRecordProvider<ReferencedPlacedRecord> {
-    private readonly CompositeDisposable _referencesDisposable = new();
+    private readonly MultipleDisposable _referencesDisposable = new();
     private readonly ILinkCacheProvider _linkCacheProvider;
     private readonly IReferenceService _referenceService;
 
@@ -44,19 +43,19 @@ public sealed partial class PlacedProvider : ViewModel, IRecordProvider<Referenc
         this.WhenAnyValue(x => x.CellFormKey)
             .ObserveOnTaskpool()
             .WrapInProgressMarker(x => x.Do(_ => UpdatePlacedRecords()), out var isBusy)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(_referencesDisposable);
 
         IsBusy = isBusy;
 
         recordController.WinningRecordChanged
             .Merge(recordController.RecordCreated)
-            .Subscribe(x => UpdatePlacedRecord(x.Record, x.Mod))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => UpdatePlacedRecord(x.Record, x.Mod))
+            .DisposeWith(_referencesDisposable);
 
         recordController.WinningRecordDeleted
-            .Subscribe(x => RemovePlacedRecord(x.Record, x.Mod))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => RemovePlacedRecord(x.Record, x.Mod))
+            .DisposeWith(_referencesDisposable);
     }
 
     private void UpdatePlacedRecords() {
@@ -74,7 +73,7 @@ public sealed partial class PlacedProvider : ViewModel, IRecordProvider<Referenc
                 foreach (var record in cell.GetAllPlaced(_linkCacheProvider.LinkCache)) {
                     if (!refFormKeys.Add(record.FormKey)) continue;
 
-                    _referenceService.GetReferencedRecord(record, out var referencedRecord).DisposeWithComposite(_referencesDisposable);
+                    _referenceService.GetReferencedRecord(record, out var referencedRecord).DisposeWith(_referencesDisposable);
                     var referencedPlacedRecord = new ReferencedPlacedRecord(referencedRecord, _linkCacheProvider.LinkCache);
 
                     updater.AddOrUpdate(referencedPlacedRecord);
@@ -91,7 +90,7 @@ public sealed partial class PlacedProvider : ViewModel, IRecordProvider<Referenc
             referencedPlaced.Record = placed;
         } else {
             // Create new entry
-            _referenceService.GetReferencedRecord(placed, out var outReferencedPlaced).DisposeWithComposite(_referencesDisposable);
+            _referenceService.GetReferencedRecord(placed, out var outReferencedPlaced).DisposeWith(_referencesDisposable);
             referencedPlaced = outReferencedPlaced;
         }
 

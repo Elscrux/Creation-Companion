@@ -1,9 +1,9 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using ReactiveUI.Avalonia;
 using CreationEditor.Avalonia.Constants;
 using CreationEditor.Avalonia.ViewModels.Docking;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Docking;
 
 public partial class LayoutDock : ReactiveUserControl<LayoutDockVM>, IDockPreview {
@@ -13,9 +13,7 @@ public partial class LayoutDock : ReactiveUserControl<LayoutDockVM>, IDockPrevie
         InitializeComponent();
     }
 
-    public LayoutDock(DockContainerVM vm) : this() {
-        DataContext = vm;
-    }
+    public LayoutDock(DockContainerVM vm) : this() => DataContext = vm;
 
     public void ShowPreview(Dock dock) {
         var border = new Border {

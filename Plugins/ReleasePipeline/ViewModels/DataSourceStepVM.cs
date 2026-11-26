@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive.Linq;
 using CreationEditor;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.DataSource;
@@ -10,7 +9,8 @@ using DynamicData.Binding;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using ReleasePipeline.Models;
 namespace ReleasePipeline.ViewModels;
@@ -37,37 +37,33 @@ public sealed partial class DataSourceStepVM : ViewModel {
     [Reactive] public partial string ReleaseFolder { get; set; }
 
     public DataSourceStepVM(
-        SingleDataSourcePickerVM dataSourcePickerVM,
+        Func<SingleDataSourcePickerVMOptions, SingleDataSourcePickerVM> dataSourcePickerVMFactory,
         Func<SingleDataSourcePickerVM> additionalDataSourcePickerFactory,
         IEditorEnvironment<ISkyrimMod, ISkyrimModGetter> editorEnvironment) {
-        DataSourcePickerVM = dataSourcePickerVM;
-        DataSourcePickerVM.Filter = d => !d.IsReadOnly;
+        DataSourcePickerVM = dataSourcePickerVMFactory(new SingleDataSourcePickerVMOptions {
+            Filter = d => !d.IsReadOnly,
+            DefaultValueFilter = IsValidDataSource,
+        });
         _additionalDataSourcePickerFactory = additionalDataSourcePickerFactory;
         _editorEnvironment = editorEnvironment;
 
         var additionalDataSourcesChanged = AdditionalDataSourcePickers.ToObservableChangeSet()
             .ToCollection()
             .Select(rows => rows.Count == 0
-                ? Observable.Return<IReadOnlyList<IDataSource>>([])
+                ? Signal.Return<IReadOnlyList<IDataSource>>([])
                 : rows
                     .Select(row => row.SelectedDataSourceChanged)
                     .CombineLatest()
                     .Select(selections => selections.OfType<IDataSource>().ToList()))
-            .Switch();
+            .SwitchTo();
 
         DataSourcePickerVM.SelectedDataSourceChanged
             .CombineLatest(additionalDataSourcesChanged,
                 (dataSource, additionalDataSources) => (DataSource: dataSource, Additional: additionalDataSources))
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 UpdateReleaseContext(x.DataSource, x.Additional);
             })
-            .DisposeWith(this);
-
-        // Auto-select the first data source with a valid setup (one detected mod).
-        var firstValid = DataSourcePickerVM.DataSources.FirstOrDefault(IsValidDataSource);
-        if (firstValid is not null) {
-            DataSourcePickerVM.SelectDataSource(firstValid);
-        }
+            .DisposeWith(Disposables);
     }
 
     [ReactiveCommand]

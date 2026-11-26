@@ -1,40 +1,41 @@
 ﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Advanced;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
+using RxVoid = ReactiveUI.Primitives.RxVoid;
 namespace CreationEditor;
 
-// Mostly copied from Noggog.CSharpExt
 public static class ObservableExtension {
     extension<T>(IObservable<T> obs) {
-        public IObservable<T> DoOnGuiAndSwitchBack(Action<T> onNext) {
-            return obs
-                .ObserveOnGui()
-                .Do(onNext)
-                .ObserveOnTaskpool();
-        }
-        public IObservable<T> DoOnGui(Action<T> onNext) {
-            return obs
-                .ObserveOnGui()
-                .Do(onNext);
-        }
+        public IObservable<T> ObserveOnGui() => obs.ObserveOn(RxSchedulers.MainThreadScheduler);
+        public IObservable<T> ObserveOnTaskpool() => obs.ObserveOn(RxSchedulers.TaskpoolScheduler);
+        public IObservable<T> DoOnGuiAndSwitchBack(Action<T> onNext) => obs
+            .ObserveOnGui()
+            .Do(onNext)
+            .ObserveOnTaskpool();
+        public IObservable<T> DoOnGui(Action<T> onNext) => obs
+            .ObserveOnGui()
+            .Do(onNext);
+    }
+
+    extension<T>(IObservable<T> obs) {
+        public IDisposable SubscribePrimitives(Action action) => Witness.Subscribe(obs, _ => action());
+        public IObservable<RxVoid> Void() => obs.Select(_ => RxVoid.Default);
         public IObservable<TResult> WrapInProgressMarker<TResult>(
             Func<IObservable<T>, IObservable<TResult>> wrapped,
             out IObservable<bool> isWorkingObservable) {
 
-            var isWorking = new BehaviorSubject<bool>(false);
+            var isWorking = new BehaviorSignal<bool>(false);
             isWorkingObservable = isWorking;
 
             return wrapped(obs.Do(_ => isWorking.OnNext(true)))
                 .Do(_ => isWorking.OnNext(false));
         }
-        public IObservable<T> ObserveOnGui() => obs.ObserveOn(RxSchedulers.MainThreadScheduler);
-        public IObservable<T> ObserveOnTaskpool() => obs.ObserveOn(RxSchedulers.TaskpoolScheduler);
         public IObservable<T> ThrottleShort() => obs.Throttle(TimeSpan.FromMilliseconds(100), RxSchedulers.MainThreadScheduler);
         public IObservable<T> ThrottleMedium() => obs.Throttle(TimeSpan.FromMilliseconds(300), RxSchedulers.MainThreadScheduler);
         public IObservable<T> ThrottleLong() => obs.Throttle(TimeSpan.FromMilliseconds(700), RxSchedulers.MainThreadScheduler);
@@ -58,16 +59,14 @@ public static class ObservableExtension {
     }
 
     extension(INotifyCollectionChanged source) {
-        public IObservable<Unit> WhenCollectionChanges() =>
-            source.ObserveCollectionChanges().Unit().StartWith(Unit.Default);
+        public IObservable<RxVoid> WhenCollectionChanges() =>
+            CollectionChangedExtensions.ObserveCollectionChanges(source).Void().StartWith(RxVoid.Default);
     }
 
     extension<T>(IObservable<IObservableCollection<T>> observableCollectionChanged)
         where T : notnull {
-        public IDisposable SyncTo(ObservableCollection<T> observableCollection) {
-            return observableCollectionChanged
-                .Subscribe(observableCollection.ReplaceWith);
-        }
+        public IDisposable SyncTo(ObservableCollection<T> observableCollection) => observableCollectionChanged
+            .SubscribePrimitives(observableCollection.ReplaceWith);
     }
 
     extension(INotifyCollectionChanged source) {
@@ -75,7 +74,7 @@ public static class ObservableExtension {
             return source
                 .WhenCollectionChanges()
                 .Select(_ => selector())
-                .Switch();
+                .SwitchTo();
         }
     }
 
@@ -87,23 +86,23 @@ public static class ObservableExtension {
         where TKey : notnull {
         public ReadOnlyObservableCollection<TObj> ToObservableCollectionSync(
             IEnumerable<TObj> initial,
-            IDisposableDropoff disposable) {
+            MultipleDisposable disposable) {
             var collection = new ObservableCollectionExtended<TObj>(initial);
             var adaptor = new ObservableCollectionAdaptor<TObj, TKey>();
 
             observable
-                .Subscribe(changeSet => adaptor.Adapt(changeSet, collection))
+                .SubscribePrimitives(changeSet => adaptor.Adapt(changeSet, collection))
                 .DisposeWith(disposable);
 
             return new ReadOnlyObservableCollection<TObj>(collection);
         }
-        public IObservableCollection<TObj> ToObservableCollection(IDisposableDropoff disposable) {
+        public IObservableCollection<TObj> ToObservableCollection(MultipleDisposable disposable) {
             var destination = new ObservableCollectionExtended<TObj>();
 
             observable
                 .ObserveOnGui()
                 .Bind(destination)
-                .Subscribe()
+                .SubscribePrimitives()
                 .DisposeWith(disposable);
 
             return destination;
@@ -145,11 +144,11 @@ public static class ObservableExtension {
             ArgumentNullException.ThrowIfNull(observable);
             ArgumentNullException.ThrowIfNull(adaptor);
 
-            return Observable.Create<IChangeSet<TTarget>>(observer => {
+            return Signal.Create<IChangeSet<TTarget>>(observer => {
                 var locker = new object();
                 return observable.Synchronize(locker)
                     .Select(adaptor.Adapt)
-                    .SubscribeSafe(observer);
+                    .SubscribeSafePrimitives(observer);
             });
         }
     }
@@ -157,36 +156,36 @@ public static class ObservableExtension {
     extension<TObj, TKey>(IObservable<ISortedChangeSet<TObj, TKey>> changeSet)
         where TObj : notnull
         where TKey : notnull {
-        public IObservableCollection<TObj> ToObservableCollection(IDisposableDropoff disposable) {
+        public IObservableCollection<TObj> ToObservableCollection(MultipleDisposable disposable) {
             var destination = new ObservableCollectionExtended<TObj>();
             changeSet
                 .ObserveOnGui()
                 .Bind(destination)
-                .Subscribe()
+                .SubscribePrimitives()
                 .DisposeWith(disposable);
 
             return destination;
         }
         public ReadOnlyObservableCollection<TTarget> ToObservableCollection<TTarget>(
             Func<TObj, TKey, TTarget> selector,
-            IDisposableDropoff disposable)
+            MultipleDisposable disposable)
             where TTarget : notnull {
             changeSet
                 .ObserveOnGui()
                 .Bind(selector, out var readOnlyObservableCollection)
-                .Subscribe()
+                .SubscribePrimitives()
                 .DisposeWith(disposable);
 
             return readOnlyObservableCollection;
         }
         public ReadOnlyObservableCollection<TObj> ToObservableCollectionSync(
             IEnumerable<TObj> initial,
-            IDisposableDropoff disposable) {
+            MultipleDisposable disposable) {
             var collection = new ObservableCollectionExtended<TObj>(initial);
             var adaptor = new SortedObservableCollectionAdaptor<TObj, TKey>();
 
             changeSet
-                .Subscribe(sortedChangeSet => adaptor.Adapt(sortedChangeSet, collection))
+                .SubscribePrimitives(sortedChangeSet => adaptor.Adapt(sortedChangeSet, collection))
                 .DisposeWith(disposable);
 
             return new ReadOnlyObservableCollection<TObj>(collection);
@@ -197,23 +196,23 @@ public static class ObservableExtension {
     /// <typeparam name="TObj">The type of the item.</typeparam>
     extension<TObj>(IObservable<IChangeSet<TObj>> changeSet)
         where TObj : notnull {
-        public ReadOnlyObservableCollection<TObj> ToObservableCollection(IDisposableDropoff disposable) {
+        public ReadOnlyObservableCollection<TObj> ToObservableCollection(MultipleDisposable disposable) {
             changeSet
                 .ObserveOnGui()
                 .Bind(out var readOnlyObservableCollection)
-                .Subscribe()
+                .SubscribePrimitives()
                 .DisposeWith(disposable);
 
             return readOnlyObservableCollection;
         }
         public ReadOnlyObservableCollection<TTarget> ToObservableCollection<TTarget>(
             Func<TObj, TTarget> selector,
-            IDisposableDropoff disposable)
+            MultipleDisposable disposable)
             where TTarget : notnull {
             changeSet
                 .ObserveOnGui()
                 .Bind(selector, out var readOnlyObservableCollection)
-                .Subscribe()
+                .SubscribePrimitives()
                 .DisposeWith(disposable);
 
             return readOnlyObservableCollection;
@@ -255,21 +254,31 @@ public static class ObservableExtension {
             ArgumentNullException.ThrowIfNull(changeSet);
             ArgumentNullException.ThrowIfNull(adaptor);
 
-            return Observable.Create<IChangeSet<TTarget>>(observer => {
+            return Signal.Create<IChangeSet<TTarget>>(observer => {
                 var locker = new object();
                 return changeSet.Synchronize(locker)
                     .Select(adaptor.Adapt)
-                    .SubscribeSafe(observer);
+                    .SubscribeSafePrimitives(observer);
             });
         }
     }
 
     extension<T>(IObservable<IEnumerable<T>> listObservable)
         where T : notnull {
-        public ReadOnlyObservableCollection<T> ToObservableCollection(IDisposableDropoff disposable) {
+        /// <summary>
+        /// Pairs each emission with the previous one, pairing the first emission with <c>null</c> so it is not
+        /// dropped like <see cref="Pairwise"/> does. Needed to react to replayed/initial values.
+        /// </summary>
+        private IObservable<(IEnumerable<T>? Previous, IEnumerable<T>? Current)> PairwiseWithFirst() {
+            return listObservable.Scan(
+                (Previous: (IEnumerable<T>?) null, Current: (IEnumerable<T>?) null),
+                (acc, current) => (Previous: acc.Current, Current: current));
+        }
+
+        public ReadOnlyObservableCollection<T> ToObservableCollection(MultipleDisposable disposable) {
             return listObservable
                 .ObserveOnGui()
-                .Pairwise()
+                .PairwiseWithFirst()
                 .Select(x => {
                     if (x.Current is null) return [];
                     if (x.Previous is null) return new ChangeSet<T>(x.Current.Select(c => new Change<T>(ListChangeReason.Add, c)));
@@ -289,10 +298,10 @@ public static class ObservableExtension {
         }
         public ReadOnlyObservableCollection<T> ToObservableCollection<TKey>(
             Func<T, TKey> keySelector,
-            IDisposableDropoff disposable) {
+            MultipleDisposable disposable) {
             return listObservable
                 .ObserveOnGui()
-                .Pairwise()
+                .PairwiseWithFirst()
                 .Select(x => {
                     if (x.Current is null) return [];
                     if (x.Previous is null) return new ChangeSet<T>(x.Current.Select(c => new Change<T>(ListChangeReason.Add, c)));
@@ -313,11 +322,11 @@ public static class ObservableExtension {
         public ReadOnlyObservableCollection<TTarget> ToObservableCollection<TKey, TTarget>(
             Func<T, TKey> keySelector,
             Func<T, TTarget> selector,
-            IDisposableDropoff disposable)
+            MultipleDisposable disposable)
             where TTarget : notnull {
             return listObservable
                 .ObserveOnGui()
-                .Pairwise()
+                .PairwiseWithFirst()
                 .Select(x => {
                     if (x.Current is null) return [];
                     if (x.Previous is null) return new ChangeSet<T>(x.Current.Select(c => new Change<T>(ListChangeReason.Add, c)));

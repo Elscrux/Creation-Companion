@@ -7,7 +7,6 @@ using Avalonia.VisualTree;
 using CreationEditor.Avalonia.Services.Actions;
 using CreationEditor.Services.DataSource;
 using CreationEditor.Services.Environment;
-using Noggog;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Reference;
 

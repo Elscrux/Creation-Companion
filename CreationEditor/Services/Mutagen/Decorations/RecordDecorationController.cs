@@ -1,10 +1,10 @@
-﻿using System.Reactive.Linq;
-using Autofac;
+﻿using Autofac;
 using CreationEditor.Services.State;
 using DynamicData;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Services.Mutagen.Decorations;
 
 public sealed class RecordDecorationController(ILifetimeScope lifetimeScope) : IRecordDecorationController {

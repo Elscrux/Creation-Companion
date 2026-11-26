@@ -1,7 +1,7 @@
-﻿using CsvHelper.Configuration.Attributes;
+﻿using CsvHelper;
 namespace DialogueExporter.Services.VaSynth;
 
 public class VoiceTypeMappingRecord {
-    [Name("VoiceType")] public string VoiceType { get; set; } = "";
-    [Name("xVASynth model")] public string Model { get; set; } = "";
+    [field: CsvEnumName("VoiceType")] public string VoiceType { get; set; } = "";
+    [field: CsvEnumName("xVASynth model")] public string Model { get; set; } = "";
 }

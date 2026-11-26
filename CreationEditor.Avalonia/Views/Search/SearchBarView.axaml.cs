@@ -19,9 +19,9 @@ public partial class SearchBarView : UserControl {
         if (SearchVM is null) return;
 
         SearchVM.OpenRequested
-            .Subscribe(_ => OpenSearch());
+            .SubscribePrimitives(OpenSearch);
         SearchVM.CloseRequested
-            .Subscribe(_ => CloseSearch());
+            .SubscribePrimitives(CloseSearch);
     }
 
     private void OpenSearch() {

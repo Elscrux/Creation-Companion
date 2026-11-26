@@ -1,9 +1,7 @@
-﻿using System.Reactive;
-using System.Reactive.Linq;
-using CreationEditor.Services.Filter;
+﻿using CreationEditor.Services.Filter;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Record.Browser;
 
@@ -16,7 +14,7 @@ public sealed partial class RecordBrowserSettings : ViewModel, IRecordBrowserSet
     [Reactive] public partial string SearchTerm { get; set; }
     [Reactive] public partial Func<IMajorRecordGetter, bool>? CustomFilter { get; set; }
 
-    public IObservable<Unit> SettingsChanged { get; }
+    public IObservable<RxVoid> SettingsChanged { get; }
 
     public RecordBrowserSettings(
         ISearchFilter searchFilter,
@@ -25,10 +23,10 @@ public sealed partial class RecordBrowserSettings : ViewModel, IRecordBrowserSet
         SearchFilter = searchFilter;
 
         SearchTerm = string.Empty;
-        SettingsChanged = Observable.Merge(
-            ModScopeProviderVM.ScopeChanged.Unit(),
-            this.WhenAnyValue(x => x.CustomFilter).Unit(),
-            this.WhenAnyValue(x => x.SearchTerm).Unit());
+        SettingsChanged = Signal.Merge(
+            ModScopeProviderVM.ScopeChanged.Void(),
+            this.WhenAnyValue(x => x.CustomFilter).Void(),
+            this.WhenAnyValue(x => x.SearchTerm).Void());
     }
 
     public bool Filter(IMajorRecordGetter record) {

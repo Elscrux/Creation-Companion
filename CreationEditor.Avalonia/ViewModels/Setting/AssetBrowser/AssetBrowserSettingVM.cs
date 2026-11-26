@@ -5,8 +5,7 @@ using CreationEditor.Services.Integrations.Textures;
 using CreationEditor.Services.Lifecycle;
 using CreationEditor.Services.Settings;
 using DynamicData.Binding;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Setting.AssetBrowser;
 
@@ -39,12 +38,12 @@ public sealed partial class AssetBrowserSettingVM : ViewModel, ISettingNode, ILi
          ?? TextureInfoIntegrations.FirstOrDefault();
 
         this.WhenAnyValue(x => x.SelectedTextureInfoIntegration)
-            .Subscribe(integration => Setting.TextureInfoIntegrationId = integration?.Descriptor.Id)
-            .DisposeWith(this);
+            .SubscribePrimitives(integration => Setting.TextureInfoIntegrationId = integration?.Descriptor.Id)
+            .DisposeWith(Disposables);
 
         _integrationRegistry.IntegrationsChanged
-            .Subscribe(_ => RefreshIntegrations())
-            .DisposeWith(this);
+            .SubscribePrimitives(RefreshIntegrations)
+            .DisposeWith(Disposables);
     }
 
     private void RefreshIntegrations() {

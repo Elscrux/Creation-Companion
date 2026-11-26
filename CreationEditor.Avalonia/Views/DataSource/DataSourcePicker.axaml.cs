@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.ViewModels.DataSource;
+﻿using CreationEditor.Avalonia.ViewModels.DataSource;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.DataSource;
 
 public partial class DataSourcePicker : ReactiveUserControl<IDataSourcePickerVM> {
@@ -7,7 +7,5 @@ public partial class DataSourcePicker : ReactiveUserControl<IDataSourcePickerVM>
         InitializeComponent();
     }
 
-    public DataSourcePicker(IDataSourcePickerVM vm) : this() {
-        DataContext = vm;
-    }
+    public DataSourcePicker(IDataSourcePickerVM vm) : this() => DataContext = vm;
 }

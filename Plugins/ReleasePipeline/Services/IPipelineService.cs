@@ -1,4 +1,4 @@
-﻿using System.Reactive;
+﻿using ReactiveUI.Primitives;
 using ReleasePipeline.Models;
 namespace ReleasePipeline.Services;
 
@@ -9,7 +9,7 @@ namespace ReleasePipeline.Services;
 public interface IPipelineService {
     IReadOnlyList<Pipeline> Pipelines { get; }
 
-    IObservable<Unit> PipelinesChanged { get; }
+    IObservable<RxVoid> PipelinesChanged { get; }
 
     Pipeline? GetPipeline(string name);
     Pipeline CreatePipeline(string? name = null);

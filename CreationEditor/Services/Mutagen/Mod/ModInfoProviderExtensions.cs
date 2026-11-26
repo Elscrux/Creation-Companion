@@ -1,6 +1,5 @@
 ﻿using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
-using Noggog;
 namespace CreationEditor.Services.Mutagen.Mod;
 
 public static class ModInfoProviderExtensions {

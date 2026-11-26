@@ -1,12 +1,11 @@
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using CreationEditor.Avalonia.Models.Docking;
 using FluentAvalonia.UI.Controls;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Docking;
 
@@ -27,12 +26,12 @@ public sealed partial class DockedItemVM : ViewModel, IDockedItem {
     private IObservable<bool> CanCloseObservable => this.WhenAnyValue(x => x.CanClose);
 
     public string? DockableType { get; }
-    public ReactiveCommand<Unit, IObservable<IDockedItem>> CloseCommand { get; }
+    public ReactiveCommand<RxVoid, IObservable<IDockedItem>> CloseCommand { get; }
 
     public DisposableCounterLock RemovalLock { get; }
 
 
-    private readonly Subject<IDockedItem> _closed = new();
+    private readonly Signal<IDockedItem> _closed = new();
     public IObservable<IDockedItem> Closed => _closed;
 
     public DockedItemVM(Control control, DockInfo info) {

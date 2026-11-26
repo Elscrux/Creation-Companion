@@ -1,9 +1,10 @@
-﻿using System.Reactive.Disposables;
-using CreationEditor.Services.Asset;
+﻿using CreationEditor.Services.Asset;
 using CreationEditor.Services.DataSource;
 using CreationEditor.Services.Mutagen.References.Cache;
 using Mutagen.Bethesda.Assets;
 using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using Serilog;
 namespace CreationEditor.Services.Mutagen.References;
 
@@ -16,16 +17,16 @@ public sealed class DataSourceReferenceUpdateTrigger<TCache, TLink, TSubscriber>
     where TLink : notnull
     where TSubscriber : IReferenced {
     private CancellationTokenSource _tokenSource = new();
-    private readonly CompositeDisposable _dataSourceUpdatedDisposables = new();
+    private readonly MultipleDisposable _dataSourceUpdatedDisposables = new();
     public DataRelativePath ToReference(DataSourceFileLink element) => element.DataRelativePath;
     public IDataSource GetSourceFor(DataSourceFileLink reference) => reference.DataSource;
     public void SetupSubscriptions(
         ReferenceController<IDataSource, DataSourceFileLink, TCache, TLink, DataRelativePath, TSubscriber> referenceController,
-        CompositeDisposable disposables) {
+        MultipleDisposable disposables) {
 
         dataSourceService.DataSourcesChanged
             .ObserveOnTaskpool()
-            .Subscribe(dataSources => {
+            .SubscribePrimitives(dataSources => {
                 _tokenSource.Cancel();
 
                 _dataSourceUpdatedDisposables.Clear();
@@ -47,30 +48,30 @@ public sealed class DataSourceReferenceUpdateTrigger<TCache, TLink, TSubscriber>
                 foreach (var dataSource in dataSources.OfType<FileSystemDataSource>()) {
                     var watcher = dataSourceWatcherProvider.GetWatcher(dataSource);
                     watcher.CreatedFile
-                        .Subscribe(referenceController.RegisterCreation)
-                        .DisposeWithComposite(_dataSourceUpdatedDisposables);
+                        .SubscribePrimitives(referenceController.RegisterCreation)
+                        .DisposeWith(_dataSourceUpdatedDisposables);
 
                     watcher.DeletedFile
-                        .Subscribe(referenceController.RegisterDeletion)
-                        .DisposeWithComposite(_dataSourceUpdatedDisposables);
+                        .SubscribePrimitives(referenceController.RegisterDeletion)
+                        .DisposeWith(_dataSourceUpdatedDisposables);
 
                     watcher.RenamedFile
-                        .Subscribe(x => {
+                        .SubscribePrimitives(x => {
                             referenceController.RegisterDeletion(x.Old);
                             referenceController.RegisterCreation(x.New);
                         })
-                        .DisposeWithComposite(_dataSourceUpdatedDisposables);
+                        .DisposeWith(_dataSourceUpdatedDisposables);
 
                     watcher.ChangedFile
-                        .Subscribe(link => {
+                        .SubscribePrimitives(link => {
                             var registerUpdate = referenceController.RegisterUpdate(link);
                             registerUpdate(link);
                         })
-                        .DisposeWithComposite(_dataSourceUpdatedDisposables);
+                        .DisposeWith(_dataSourceUpdatedDisposables);
 
                 }
             })
-            .DisposeWithComposite(disposables);
+            .DisposeWith(disposables);
     }
 
     public void Dispose() => _tokenSource.Dispose();

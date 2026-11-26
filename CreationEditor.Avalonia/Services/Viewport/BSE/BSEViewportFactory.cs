@@ -1,10 +1,10 @@
-﻿using System.Reactive;
-using System.Reactive.Subjects;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using CreationEditor.Avalonia.Views.Viewport;
 using CreationEditor.Services.Archive;
 using Mutagen.Bethesda.Environments.DI;
 using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Serilog;
 using static ProjectBSE.Interop.Interop;
 namespace CreationEditor.Avalonia.Services.Viewport.BSE;
@@ -17,8 +17,8 @@ public sealed class BSEViewportFactory(
 
     public bool IsMultiInstanceCapable => false;
 
-    private readonly Subject<Unit> _viewportInitialized = new();
-    public IObservable<Unit> ViewportInitialized => _viewportInitialized;
+    private readonly Signal<RxVoid> _viewportInitialized = new();
+    public IObservable<RxVoid> ViewportInitialized => _viewportInitialized;
 
     public Task<Func<Control>> CreateViewport() {
         // Run startup logic
@@ -33,7 +33,7 @@ public sealed class BSEViewportFactory(
 
         return Task.FromResult<Func<Control>>(() => {
             var viewportHost = new ViewportHost(mainWindowHandle, "Viewport");
-            _viewportInitialized.OnNext(Unit.Default);
+            _viewportInitialized.OnNext(RxVoid.Default);
             return viewportHost;
         });
     }

@@ -9,7 +9,7 @@ using Avalonia.Media;
 namespace CreationEditor.Avalonia.Views.Basic;
 
 [TemplatePart(LabelPart, typeof(ContentControl))]
-public class LabeledContentControl : HeaderedContentControl {
+public partial class LabeledContentControl : HeaderedContentControl {
     public const string LabelPart = "PART_Label";
 
     private static readonly FuncDataTemplate DefaultHeaderTemplate = new(
@@ -20,13 +20,7 @@ public class LabeledContentControl : HeaderedContentControl {
             FontWeight = FontWeight.SemiBold,
         });
 
-    public static readonly StyledProperty<object?> HeaderToolTipProperty
-        = AvaloniaProperty.Register<LabeledContentControl, object?>(nameof(HeaderToolTip));
-
-    public object? HeaderToolTip {
-        get => GetValue(HeaderToolTipProperty);
-        set => SetValue(HeaderToolTipProperty, value);
-    }
+    [GeneratedStyledProperty] public partial object? HeaderToolTip { get; set; }
 
     public LabeledContentControl() => HeaderTemplate = DefaultHeaderTemplate;
 

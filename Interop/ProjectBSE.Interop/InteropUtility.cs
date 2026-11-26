@@ -1,6 +1,6 @@
-﻿using System.Reactive.Disposables;
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Mutagen.Bethesda.Plugins;
+using ReactiveUI.Primitives.Disposables;
 namespace ProjectBSE.Interop;
 
 public static class InteropUtility {
@@ -87,7 +87,7 @@ public static class InteropUtility {
             }
 
             var clearPointer = pointer;
-            return Disposable.Create(() => Marshal.FreeCoTaskMem(clearPointer));
+            return new ActionDisposable(() => Marshal.FreeCoTaskMem(clearPointer));
         }
     }
 

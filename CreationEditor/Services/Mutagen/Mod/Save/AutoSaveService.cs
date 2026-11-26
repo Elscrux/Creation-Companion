@@ -1,8 +1,8 @@
-﻿using System.Reactive.Linq;
-using CreationEditor.Services.Environment;
+﻿using CreationEditor.Services.Environment;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
 using ReactiveMarbles.ObservableEvents;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.Mutagen.Mod.Save;
 
 public sealed class AutoSaveService(
@@ -17,16 +17,16 @@ public sealed class AutoSaveService(
 
     private void OnInterval(double minutes) {
         _onIntervalDisposable?.Dispose();
-        _onIntervalDisposable = Observable
+        _onIntervalDisposable = Signal
             .Interval(TimeSpan.FromMinutes(minutes))
-            .Subscribe(SaveMods);
+            .SubscribePrimitives(SaveMods);
     }
 
     private void OnShutdown() {
         _onShutdownDisposable?.Dispose();
-        _onShutdownDisposable = AppDomain.CurrentDomain.Events().ProcessExit.Unit()
-            .Merge(AppDomain.CurrentDomain.Events().UnhandledException.Unit())
-            .Subscribe(SaveMods);
+        _onShutdownDisposable = AppDomain.CurrentDomain.Events().ProcessExit.Void()
+            .Merge(AppDomain.CurrentDomain.Events().UnhandledException.Void())
+            .SubscribePrimitives(SaveMods);
     }
 
     private void SaveMods() {

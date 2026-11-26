@@ -68,7 +68,7 @@
                             </Button>
 
                             <Button Content="Exclude" FontSize="12" Padding="6,4"
-                                    Command="{Binding #Control.ViewModel.ExcludeRecordCommand}"
+                                    Command="{Binding #Control.((viewModels:BuildStripperVM)ViewModel).ExcludeRecordCommand}"
                                     CommandParameter="{Binding}"/>
 
                             <StackPanel>
@@ -94,7 +94,7 @@
                             <Button
                                 Content="Search"
                                 FontSize="12" Padding="6,4"
-                                Command="{Binding #Control.ViewModel.SearchForRecordsCommand}">
+                                Command="{Binding #Control.((viewModels:BuildStripperVM)ViewModel).SearchForRecordsCommand}">
                                 <Button.CommandParameter>
                                     <MultiBinding>
                                         <Binding/>
@@ -196,7 +196,7 @@
                                                         Converter="{x:Static converter:ObjectConverters.EqualsTwoBindings}">
                                                         <Binding Path="FeatureFlag.ModKey"/>
                                                         <Binding
-                                                            Path="#Control.ViewModel.CleaningModPickerVM.SelectedMod.ModKey"/>
+                                                            Path="#Control.((viewModels:BuildStripperVM)ViewModel).CleaningModPickerVM.SelectedMod.ModKey"/>
                                                     </MultiBinding>
                                                 </CheckBox.IsEnabled>
                                             </CheckBox>
@@ -219,7 +219,7 @@
                                             <Button Content="Edit"
                                                     FontSize="12"
                                                     Padding="8,4"
-                                                    Command="{Binding #Control.ViewModel.EditFeatureFlagCommand}"
+                                                    Command="{Binding #Control.((viewModels:BuildStripperVM)ViewModel).EditFeatureFlagCommand}"
                                                     CommandParameter="{Binding FeatureFlag}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn>
@@ -651,7 +651,7 @@
                                                     <Button Content="Retain"
                                                             FontSize="12"
                                                             Padding="8,4"
-                                                            Command="{Binding #Control.ViewModel.RetainRecordCommand}"
+                                                            Command="{Binding #Control.((viewModels:BuildStripperVM)ViewModel).RetainRecordCommand}"
                                                             CommandParameter="{Binding}"
                                                             ToolTip.Tip="Remove from exclusion list"/>
 

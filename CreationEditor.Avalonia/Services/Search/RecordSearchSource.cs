@@ -1,5 +1,3 @@
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using Avalonia.Threading;
 using CreationEditor.Avalonia.Services.Actions;
 using CreationEditor.Services.Filter;
@@ -13,6 +11,8 @@ using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.Search;
@@ -27,7 +27,7 @@ public sealed partial class RecordSearchSource : ReactiveObject, ISearchItemSour
     private readonly IGenericContextActionsProvider _genericContextActionsProvider;
     private readonly IReferenceService _referenceService;
     private readonly ILogger _logger;
-    private readonly CompositeDisposable _disposables = [];
+    private readonly MultipleDisposable _disposables = [];
 
     [Reactive] public partial bool IsBusy { get; set; }
 
@@ -50,13 +50,13 @@ public sealed partial class RecordSearchSource : ReactiveObject, ISearchItemSour
         modScopeProvider.LinkCacheChanged
             .ObserveOnTaskpool()
             .WrapInProgressMarker(x => x.Do(UpdateItems), out var isBusy)
-            .Subscribe()
+            .SubscribePrimitives()
             .DisposeWith(_disposables);
 
         this.WhenAnyValue(x => x.IsBusy)
-            .Subscribe()
+            .SubscribePrimitives()
             .DisposeWith(_disposables);
-        isBusy.Subscribe(x => Dispatcher.UIThread.Post(() => IsBusy = x)).DisposeWith(_disposables);
+        isBusy.SubscribePrimitives(x => Dispatcher.UIThread.Post(() => IsBusy = x)).DisposeWith(_disposables);
     }
 
     private void UpdateItems(ILinkCache linkCache) {

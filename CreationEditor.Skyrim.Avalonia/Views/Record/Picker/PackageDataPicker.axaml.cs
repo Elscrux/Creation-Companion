@@ -1,61 +1,18 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using CreationEditor.Avalonia.Views;
 using CreationEditor.Skyrim.Avalonia.Resources.Constants;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Picker;
 
 public partial class PackageDataPicker : ActivatableUserControl {
-    public static readonly StyledProperty<IPackageGetter?> PackageProperty
-        = AvaloniaProperty.Register<PackageDataPicker, IPackageGetter?>(nameof(Package));
-
-    public static readonly StyledProperty<sbyte> PackageDataIndexProperty
-        = AvaloniaProperty.Register<PackageDataPicker, sbyte>(nameof(PackageDataIndex));
-
-    public static readonly StyledProperty<List<PackageData>?> DataProperty
-        = AvaloniaProperty.Register<PackageDataPicker, List<PackageData>?>(nameof(Data));
-
-    public static readonly StyledProperty<PackageData?> SelectedDataProperty
-        = AvaloniaProperty.Register<PackageDataPicker, PackageData?>(nameof(SelectedData));
-
-    public static readonly StyledProperty<ILinkCache?> LinkCacheProperty
-        = AvaloniaProperty.Register<PackageDataPicker, ILinkCache?>(nameof(LinkCache));
-
-    public static readonly StyledProperty<IEnumerable<Type>?> ScopedTypesProperty
-        = AvaloniaProperty.Register<PackageDataPicker, IEnumerable<Type>?>(nameof(ScopedTypes));
-
-    public sbyte PackageDataIndex {
-        get => GetValue(PackageDataIndexProperty);
-        set => SetValue(PackageDataIndexProperty, value);
-    }
-
-    public IPackageGetter? Package {
-        get => GetValue(PackageProperty);
-        set => SetValue(PackageProperty, value);
-    }
-
-    public PackageData? SelectedData {
-        get => GetValue(SelectedDataProperty);
-        set => SetValue(SelectedDataProperty, value);
-    }
-
-    public List<PackageData>? Data {
-        get => GetValue(DataProperty);
-        set => SetValue(DataProperty, value);
-    }
-
-    public ILinkCache? LinkCache {
-        get => GetValue(LinkCacheProperty);
-        set => SetValue(LinkCacheProperty, value);
-    }
-
-    public IEnumerable<Type>? ScopedTypes {
-        get => GetValue(ScopedTypesProperty);
-        set => SetValue(ScopedTypesProperty, value);
-    }
+    [GeneratedStyledProperty] public partial sbyte PackageDataIndex { get; set; }
+    [GeneratedStyledProperty] public partial IPackageGetter? Package { get; set; }
+    [GeneratedStyledProperty] public partial PackageData? SelectedData { get; set; }
+    [GeneratedStyledProperty] public partial List<PackageData>? Data { get; set; }
+    [GeneratedStyledProperty] public partial ILinkCache? LinkCache { get; set; }
+    [GeneratedStyledProperty] public partial IEnumerable<Type>? ScopedTypes { get; set; }
 
     public PackageDataPicker() {
         InitializeComponent();
@@ -124,9 +81,9 @@ public partial class PackageDataPicker : ActivatableUserControl {
                         };
                     }).ToList();
             })
-            .NotNull()
+            .WhereNotNull()
             .ObserveOnGui()
-            .Subscribe(list => {
+            .SubscribePrimitives(list => {
                 // Force keep data index which is reset when the items change
                 var c = PackageDataIndex;
                 PackageDataIndex = -1;
@@ -141,7 +98,7 @@ public partial class PackageDataPicker : ActivatableUserControl {
                 x => x.Data,
                 (index, data) => (Index: index, Data: data))
             .Where(x => x.Data is not null && x.Data.Count != 0)
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 if (x.Data is null) {
                     SelectedData = null;
                 } else {

@@ -3,8 +3,7 @@ using CreationEditor.Avalonia.ViewModels.Search;
 using CreationEditor.Services.Lifecycle;
 using CreationEditor.Services.Search;
 using CreationEditor.Services.Settings;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.ViewModels.Setting.Search;
 
 public sealed class SearchSettingVM : ViewModel, ISettingNode, ILifecycleTask {
@@ -35,8 +34,8 @@ public sealed class SearchSettingVM : ViewModel, ISettingNode, ILifecycleTask {
 
         foreach (var scope in Scopes) {
             scope.WhenAnyValue(x => x.IsSelected)
-                .Subscribe(_ => UpdateDefaultScopes())
-                .DisposeWith(this);
+                .SubscribePrimitives(UpdateDefaultScopes)
+                .DisposeWith(Disposables);
         }
     }
 
@@ -57,7 +56,6 @@ public sealed class SearchSettingVM : ViewModel, ISettingNode, ILifecycleTask {
 
     public void Apply() {
         _searchVM.MaxResultsPerCategory = Setting.MaxResultsPerCategory;
-        _searchVM.SearchDelayInMilliseconds = Setting.SearchDelayInMilliseconds;
 
         var defaults = Setting.DefaultScopes.ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var scope in _searchVM.Scopes) {

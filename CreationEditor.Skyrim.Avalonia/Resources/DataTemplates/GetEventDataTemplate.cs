@@ -1,6 +1,4 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -12,11 +10,12 @@ using CreationEditor.Skyrim.Definitions;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Skyrim.Avalonia.Resources.DataTemplates;
 
 public class GetEventDataTemplate : CustomConditionDataTemplate<GetEventDataConditionData> {
-    private readonly CompositeDisposable _disposable = new();
+    private readonly MultipleDisposable _disposable = new();
 
     protected override void Apply(
         IObservable<IMajorRecordGetter?> context,
@@ -28,7 +27,7 @@ public class GetEventDataTemplate : CustomConditionDataTemplate<GetEventDataCond
 
         var functionChanged = functionBox.GetObservable(SelectingItemsControl.SelectedItemProperty);
         functionChanged
-            .Subscribe(selected => {
+            .SubscribePrimitives(selected => {
                 if (selected is not GetEventDataConditionData.EventFunction eventFunction) return;
 
                 // Clear the form key picker
@@ -37,25 +36,25 @@ public class GetEventDataTemplate : CustomConditionDataTemplate<GetEventDataCond
                 // Update the the scoped types depending on the selected function
                 switch (eventFunction) {
                     case GetEventDataConditionData.EventFunction.GetIsID:
-                        formKeyPicker.ScopedTypes = typeof(IReferenceableObjectGetter).AsEnumerable();
+                        formKeyPicker.ScopedTypes = (List<Type>) [typeof(IReferenceableObjectGetter)];
                         break;
                     case GetEventDataConditionData.EventFunction.IsInList:
                         formKeyPicker.IsVisible = true;
-                        formKeyPicker.ScopedTypes = typeof(IFormListGetter).AsEnumerable();
+                        formKeyPicker.ScopedTypes = (List<Type>) [typeof(IFormListGetter)];
                         break;
                     case GetEventDataConditionData.EventFunction.HasKeyword:
                         formKeyPicker.IsVisible = true;
-                        formKeyPicker.ScopedTypes = typeof(IKeywordGetter).AsEnumerable();
+                        formKeyPicker.ScopedTypes = (List<Type>) [typeof(IKeywordGetter)];
                         break;
                     default:
                         formKeyPicker.IsVisible = false;
                         break;
                 }
             })
-            .DisposeWithComposite(_disposable);
+            .DisposeWith(_disposable);
 
         questContext
-            .Subscribe(quest => {
+            .SubscribePrimitives(quest => {
                 if (quest?.Event is null) return;
 
                 // Get the event definition
@@ -71,12 +70,11 @@ public class GetEventDataTemplate : CustomConditionDataTemplate<GetEventDataCond
                     data.Member = (GetEventDataConditionData.EventMember) firstValue;
                 }
 
-                var enumToEventMember = new Func<Enum?, GetEventDataConditionData.EventMember>(
-                    e => (GetEventDataConditionData.EventMember) Enum.ToObject(
-                        typeof(GetEventDataConditionData.EventMember),
-                        e is null
-                            ? -1
-                            : Convert.ToUInt16(e)));
+                var enumToEventMember = new Func<Enum?, GetEventDataConditionData.EventMember>(e => (GetEventDataConditionData.EventMember) Enum.ToObject(
+                    typeof(GetEventDataConditionData.EventMember),
+                    e is null
+                        ? -1
+                        : Convert.ToUInt16(e)));
 
                 // Update the member picker
                 const string path = "Member";
@@ -100,35 +98,35 @@ public class GetEventDataTemplate : CustomConditionDataTemplate<GetEventDataCond
                 // Update the form key picker's scope when the member or function changes
                 box.GetObservable(SelectingItemsControl.SelectedItemProperty)
                     .CombineLatest(functionChanged, (member, function) => (Member: member, Function: function))
-                    .Subscribe(x => {
+                    .SubscribePrimitives(x => {
                         if (x.Function is not GetEventDataConditionData.EventFunction eventFunction) return;
                         if (eventFunction is not GetEventDataConditionData.EventFunction.GetIsID) return;
 
                         switch (enumToEventMember(x.Member as Enum)) {
                             case GetEventDataConditionData.EventMember.CreatedObject:
                                 formKeyPicker.IsVisible = true;
-                                formKeyPicker.ScopedTypes = typeof(IConstructibleGetter).AsEnumerable();
+                                formKeyPicker.ScopedTypes = (List<Type>) [typeof(IConstructibleGetter)];
                                 break;
                             case GetEventDataConditionData.EventMember.OldLocation:
                             case GetEventDataConditionData.EventMember.NewLocation:
                                 formKeyPicker.IsVisible = true;
-                                formKeyPicker.ScopedTypes = typeof(ILocationGetter).AsEnumerable();
+                                formKeyPicker.ScopedTypes = (List<Type>) [typeof(ILocationGetter)];
                                 break;
                             case GetEventDataConditionData.EventMember.Keyword:
                                 formKeyPicker.IsVisible = true;
-                                formKeyPicker.ScopedTypes = typeof(IKeywordGetter).AsEnumerable();
+                                formKeyPicker.ScopedTypes = (List<Type>) [typeof(IKeywordGetter)];
                                 break;
                             case GetEventDataConditionData.EventMember.Form:
                                 formKeyPicker.IsVisible = true;
-                                formKeyPicker.ScopedTypes = typeof(IReferenceableObjectGetter).AsEnumerable();
+                                formKeyPicker.ScopedTypes = (List<Type>) [typeof(IReferenceableObjectGetter)];
                                 break;
                             default:
                                 formKeyPicker.IsVisible = false;
                                 break;
                         }
                     })
-                    .DisposeWithComposite(_disposable);
+                    .DisposeWith(_disposable);
             })
-            .DisposeWithComposite(_disposable);
+            .DisposeWith(_disposable);
     }
 }

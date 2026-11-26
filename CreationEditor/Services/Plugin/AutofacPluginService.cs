@@ -1,9 +1,11 @@
-﻿using System.Reactive.Subjects;
-using System.Reflection;
+﻿using System.Reflection;
 using Autofac;
 using CreationEditor.Services.Environment;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using Serilog;
 namespace CreationEditor.Services.Plugin;
 
@@ -15,19 +17,20 @@ public sealed class AutofacPluginService<TMod, TModGetter> : IPluginService, IDi
     private readonly ILogger _logger;
     private readonly ILifetimeScope _lifetimeScope;
 
-    private readonly IDisposableDropoff _disposables = new DisposableBucket();
+    private readonly MultipleDisposable _disposables = new();
     private readonly List<ILifetimeScope> _pluginScopes = [];
     private readonly PluginContext _pluginContext = new(new Version(1, 0));
     private readonly List<IPlugin> _registeredPlugins = [];
     private List<IPlugin> _loadedPlugins = [];
 
-    private readonly Subject<IReadOnlyList<IPluginDefinition>> _pluginsRegistered = new();
+    private readonly Signal<IReadOnlyList<IPluginDefinition>> _pluginsRegistered = new();
     public IObservable<IReadOnlyList<IPluginDefinition>> PluginsRegistered => _pluginsRegistered;
 
-    private readonly Subject<IReadOnlyList<IPluginDefinition>> _pluginsUnregistered = new();
+    private readonly Signal<IReadOnlyList<IPluginDefinition>> _pluginsUnregistered = new();
     public IObservable<IReadOnlyList<IPluginDefinition>> PluginsUnregistered => _pluginsUnregistered;
 
-    public AutofacPluginService(IPluginAssemblyProvider pluginAssemblyProvider,
+    public AutofacPluginService(
+        IPluginAssemblyProvider pluginAssemblyProvider,
         IEditorEnvironment editorEnvironment,
         ILogger logger,
         ILifetimeScope lifetimeScope) {
@@ -36,7 +39,7 @@ public sealed class AutofacPluginService<TMod, TModGetter> : IPluginService, IDi
         _lifetimeScope = lifetimeScope;
 
         editorEnvironment.LoadOrderChanged
-            .Subscribe(_ => UpdatePluginRegistration())
+            .SubscribePrimitives(UpdatePluginRegistration)
             .DisposeWith(_disposables);
     }
 

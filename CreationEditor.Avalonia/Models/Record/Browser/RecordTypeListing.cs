@@ -1,11 +1,11 @@
-﻿using System.Reactive.Linq;
-using System.Reactive.Subjects;
-using CreationEditor.Avalonia.Services.Record.Browser.Filter;
+﻿using CreationEditor.Avalonia.Services.Record.Browser.Filter;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Services.Environment;
 using DynamicData;
 using DynamicData.Binding;
 using Loqui;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.Models.Record.Browser;
 
 public sealed class RecordTypeListing : ViewModel, IRecordFilterContainer {
@@ -14,7 +14,7 @@ public sealed class RecordTypeListing : ViewModel, IRecordFilterContainer {
     public string DisplayName { get; }
     public IObservableCollection<RecordFilterListing> RecordFilters { get; }
 
-    private readonly BehaviorSubject<bool> _activated = new(false);
+    private readonly BehaviorSignal<bool> _activated = new(false);
 
     public RecordTypeListing(
         Func<IRecordFilterBuilder> recordFilterBuilderFactory,
@@ -38,7 +38,7 @@ public sealed class RecordTypeListing : ViewModel, IRecordFilterContainer {
             .Switch()
             .AddKey(listing => listing.DisplayName)
             .SortBy(x => x)
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
     }
 
     public void Activate() => _activated.OnNext(true);

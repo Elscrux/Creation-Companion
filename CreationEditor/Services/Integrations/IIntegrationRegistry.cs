@@ -1,4 +1,4 @@
-﻿using System.Reactive;
+﻿using ReactiveUI.Primitives;
 namespace CreationEditor.Services.Integrations;
 
 /// <summary>
@@ -14,7 +14,7 @@ public interface IIntegrationRegistry {
     IReadOnlyList<IIntegration> Integrations { get; }
 
     /// <summary>Emits whenever the registered integrations change</summary>
-    IObservable<Unit> IntegrationsChanged { get; }
+    IObservable<RxVoid> IntegrationsChanged { get; }
 
     /// <summary>Adds or updates a registered integration</summary>
     void Register(IntegrationRegistration integrationRegistration);

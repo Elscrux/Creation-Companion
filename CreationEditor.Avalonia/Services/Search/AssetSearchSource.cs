@@ -1,5 +1,3 @@
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using Avalonia.Threading;
 using CreationEditor.Avalonia.Services.Actions;
 using CreationEditor.Avalonia.Services.Docking;
@@ -7,7 +5,8 @@ using CreationEditor.Services.DataSource;
 using CreationEditor.Services.Search;
 using DynamicData;
 using FluentAvalonia.UI.Controls;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.Search;
 
@@ -19,7 +18,7 @@ public sealed class AssetSearchSource : ISearchItemSource {
     private readonly IDockFactory _dockFactory;
     private readonly IDockableDefinition? _assetBrowser;
     private readonly ILogger _logger;
-    private readonly CompositeDisposable _disposables = [];
+    private readonly MultipleDisposable _disposables = [];
     private readonly SourceCache<SearchItem, string> _items = new(x => x.Id);
 
     public IObservable<IChangeSet<SearchItem, string>> Items => _items.Connect();
@@ -37,7 +36,7 @@ public sealed class AssetSearchSource : ISearchItemSource {
         dataSourceService.DataSourcesChanged
             .ObserveOnTaskpool()
             .StartWith(dataSourceService.PriorityOrder)
-            .Subscribe(_ => UpdateItems())
+            .SubscribePrimitives(UpdateItems)
             .DisposeWith(_disposables);
     }
 

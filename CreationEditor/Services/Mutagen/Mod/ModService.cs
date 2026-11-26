@@ -1,11 +1,12 @@
 ﻿using System.Collections.Concurrent;
 using CreationEditor.Services.Environment;
 using Mutagen.Bethesda.Plugins;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Services.Mutagen.Mod;
 
 public sealed class ModService : IModService, IDisposable {
-    private readonly DisposableBucket _disposableBucket = new();
+    private readonly MultipleDisposable _multipleDisposable = new();
     private readonly ConcurrentDictionary<ModKey, HashSet<ModKey>> _mastersCache = new();
 
     private readonly IEditorEnvironment _editorEnvironment;
@@ -18,8 +19,8 @@ public sealed class ModService : IModService, IDisposable {
         _modInfoProvider = modInfoProvider;
 
         _editorEnvironment.LinkCacheChanged
-            .Subscribe(_ => _mastersCache.Clear())
-            .DisposeWith(_disposableBucket);
+            .SubscribePrimitives(_ => _mastersCache.Clear())
+            .DisposeWith(_multipleDisposable);
     }
 
     public bool HasMasterTransitive(ModKey modKey, ModKey master) {
@@ -36,9 +37,7 @@ public sealed class ModService : IModService, IDisposable {
         return false;
     }
 
-    public bool IsModOrHasMasterTransitive(ModKey modKey, ModKey master) {
-        return modKey.Equals(master) || HasMasterTransitive(modKey, master);
-    }
+    public bool IsModOrHasMasterTransitive(ModKey modKey, ModKey master) => modKey.Equals(master) || HasMasterTransitive(modKey, master);
 
     public bool TryGetMastersTransitive(ModKey modKey, out HashSet<ModKey> masters) {
         if (_mastersCache.TryGetValue(modKey, out var cachedMasters)) {
@@ -58,6 +57,6 @@ public sealed class ModService : IModService, IDisposable {
     }
 
     public void Dispose() {
-        _disposableBucket.Dispose();
+        _multipleDisposable.Dispose();
     }
 }

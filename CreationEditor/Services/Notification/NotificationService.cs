@@ -1,8 +1,8 @@
-﻿using System.Reactive.Subjects;
+﻿using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.Notification;
 
 public sealed class NotificationService : INotificationService {
-    private readonly Subject<NotificationItem> _notifications = new();
+    private readonly Signal<NotificationItem> _notifications = new();
     public IObservable<NotificationItem> Notifications => _notifications;
 
     public void Notify(Guid id, string message, float? progress = null) {

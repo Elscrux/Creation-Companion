@@ -1,8 +1,8 @@
-﻿using System.Reactive.Linq;
-using System.Reactive.Subjects;
-using CreationEditor.Services.DataSource;
-using Noggog;
+﻿using CreationEditor.Services.DataSource;
 using ReactiveMarbles.ObservableEvents;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.Asset;
 
 public interface IUpdate<out T> {
@@ -13,7 +13,7 @@ public interface IUpdate<out T> {
 public record struct Update<T>(T Old, T New) : IUpdate<T>;
 
 public sealed class FileSystemDataSourceWatcher : IDataSourceWatcher {
-    private readonly DisposableBucket _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     private readonly IIgnoredDirectoriesProvider _ignoredDirectoriesProvider;
 
@@ -22,26 +22,26 @@ public sealed class FileSystemDataSourceWatcher : IDataSourceWatcher {
     public IObservable<IDataSourceLink> Created => CreatedFile.Merge<IDataSourceLink>(CreatedDirectory);
     public IObservable<DataSourceFileLink> CreatedFile => _createdFile;
     public IObservable<DataSourceDirectoryLink> CreatedDirectory => _createdDirectory;
-    private readonly Subject<DataSourceFileLink> _createdFile = new();
-    private readonly Subject<DataSourceDirectoryLink> _createdDirectory = new();
+    private readonly Signal<DataSourceFileLink> _createdFile = new();
+    private readonly Signal<DataSourceDirectoryLink> _createdDirectory = new();
 
     public IObservable<IDataSourceLink> Deleted => _deletedFile.Merge<IDataSourceLink>(_deletedDirectory);
     public IObservable<DataSourceFileLink> DeletedFile => _deletedFile;
     public IObservable<DataSourceDirectoryLink> DeletedDirectory => _deletedDirectory;
-    private readonly Subject<DataSourceFileLink> _deletedFile = new();
-    private readonly Subject<DataSourceDirectoryLink> _deletedDirectory = new();
+    private readonly Signal<DataSourceFileLink> _deletedFile = new();
+    private readonly Signal<DataSourceDirectoryLink> _deletedDirectory = new();
 
     public IObservable<IDataSourceLink> Changed => _changedFile.Merge<IDataSourceLink>(_changedDirectory);
     public IObservable<DataSourceFileLink> ChangedFile => _changedFile;
     public IObservable<DataSourceDirectoryLink> ChangedDirectory => _changedDirectory;
-    private readonly Subject<DataSourceFileLink> _changedFile = new();
-    private readonly Subject<DataSourceDirectoryLink> _changedDirectory = new();
+    private readonly Signal<DataSourceFileLink> _changedFile = new();
+    private readonly Signal<DataSourceDirectoryLink> _changedDirectory = new();
 
     public IObservable<IUpdate<IDataSourceLink>> Renamed => RenamedFile.Merge<IUpdate<IDataSourceLink>>(RenamedDirectory);
     public IObservable<IUpdate<DataSourceFileLink>> RenamedFile => _renamedFile;
     public IObservable<IUpdate<DataSourceDirectoryLink>> RenamedDirectory => _renamedDirectory;
-    private readonly Subject<IUpdate<DataSourceFileLink>> _renamedFile = new();
-    private readonly Subject<IUpdate<DataSourceDirectoryLink>> _renamedDirectory = new();
+    private readonly Signal<IUpdate<DataSourceFileLink>> _renamedFile = new();
+    private readonly Signal<IUpdate<DataSourceDirectoryLink>> _renamedDirectory = new();
 
     public FileSystemDataSourceWatcher(
         IDataSource dataSource,
@@ -98,14 +98,14 @@ public sealed class FileSystemDataSourceWatcher : IDataSourceWatcher {
 
     private void HandleFileSystemEvent<TEvent, TFile, TDirectory>(
         IObservable<TEvent> observable,
-        Subject<TFile> fileObserver,
-        Subject<TDirectory> directoryObserver,
+        Signal<TFile> fileObserver,
+        Signal<TDirectory> directoryObserver,
         Func<TEvent, TFile> selectFile,
         Func<TEvent, TDirectory> selectDir)
         where TEvent : FileSystemEventArgs {
         observable
             .Where(Filter)
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 if (DataSource.FileSystem.Directory.Exists(x.FullPath)) {
                     directoryObserver.OnNext(selectDir(x));
                 } else {

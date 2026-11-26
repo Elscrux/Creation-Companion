@@ -1,5 +1,4 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -7,8 +6,7 @@ using Avalonia.Threading;
 using CreationEditor.Avalonia.Views;
 using CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Book;
 using Mutagen.Bethesda.Strings;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Book.Preview;
 
 public partial class BookPreview : ActivatableUserControl {
@@ -37,9 +35,7 @@ public partial class BookPreview : ActivatableUserControl {
         InitializeComponent();
     }
 
-    public BookPreview(BookEditorVM vm) : this() {
-        DataContext = vm;
-    }
+    public BookPreview(BookEditorVM vm) : this() => DataContext = vm;
 
     private void ScrollDefault() {
         LeftPage.Margin = new Thickness(LeftPage.Margin.Left, 0, LeftPage.Margin.Right, LeftPage.Margin.Bottom);
@@ -50,15 +46,15 @@ public partial class BookPreview : ActivatableUserControl {
         base.WhenActivated();
 
         this.WhenAnyValue(view => view.DataContext)
-            .NotNull()
+            .KeepNotNull()
             .OfType<BookEditorVM>()
-            .Subscribe(vm => {
+            .SubscribePrimitives(vm => {
                 UpdatePreview(vm.Language, vm.BookText);
                 ScrollDefault();
                 _htmlConverterFactory = language => vm.CreateHtmlConverter(new HtmlConverterOptions(language, PageWidth, LineSpacing));
 
                 vm.WhenAnyValue(x => x.BookText)
-                    .Subscribe(text => {
+                    .SubscribePrimitives(text => {
                         vm.BookText = text;
                         UpdatePreview(vm.Language, text);
                     })
@@ -69,7 +65,7 @@ public partial class BookPreview : ActivatableUserControl {
         // Scale the book to fit
         BookBackground.RenderTransform = new ScaleTransform(1, 1);
         Grid.GetObservable(BoundsProperty)
-            .Subscribe(bounds => {
+            .SubscribePrimitives(bounds => {
                 var scaleY = bounds.Height / BookBackground.Bounds.Height;
                 var scaleX = bounds.Width / BookBackground.Bounds.Width;
 

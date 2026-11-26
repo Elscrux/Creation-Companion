@@ -1,8 +1,8 @@
-﻿using System.Reactive;
-using CreationEditor.Services.Mutagen.Mod;
+﻿using CreationEditor.Services.Mutagen.Mod;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Services.Filter;
 
 /// <summary>
@@ -37,7 +37,7 @@ public interface IModScopeProvider {
     /// <summary>
     /// Observable that fires when the scope changes
     /// </summary>
-    IObservable<Unit> ScopeChanged { get; }
+    IObservable<RxVoid> ScopeChanged { get; }
 
     /// <summary>
     /// Observable that fires when the link cache changes

@@ -65,7 +65,7 @@
                                         <basic:LabeledContentControl Header="Worldspace"
                                                                      HeaderToolTip="Define the worldspace that is allowed to be retained.">
                                             <picker:FormKeyPicker
-                                                LinkCache="{Binding #Control.ViewModel.LinkCacheProvider.LinkCache}"
+                                                LinkCache="{Binding #Control.((viewModels:FeatureFlagEditorVM)ViewModel).LinkCacheProvider.LinkCache}"
                                                 FormKey="{Binding Worldspace}"
                                                 ScopedTypes="{x:Static constants:RecordTypeConstants.WorldspaceTypes}"/>
                                         </basic:LabeledContentControl>
@@ -84,7 +84,7 @@
                                                                 Width="*">
                                                             <DataTemplate DataType="viewModels:ReactiveFormKey">
                                                                 <picker:FormKeyPicker
-                                                                    LinkCache="{Binding #Control.ViewModel.LinkCacheProvider.LinkCache}"
+                                                                    LinkCache="{Binding #Control.((viewModels:FeatureFlagEditorVM)ViewModel).LinkCacheProvider.LinkCache}"
                                                                     FormKey="{Binding FormKey}"
                                                                     Filter="{ReflectionBinding $parent[DataGrid].DataContext.Filter}"
                                                                     ScopedTypes="{x:Static constants:RecordTypeConstants.RegionTypes}"/>

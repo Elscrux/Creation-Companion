@@ -1,10 +1,10 @@
-﻿using System.Reactive.Linq;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Input;
 using CreationEditor.Avalonia.Models.DataSource;
 using CreationEditor.Avalonia.ViewModels.DataSource;
 using CreationEditor.Services.DataSource;
 using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.Views.DataSource;
 
 public partial class DataSourceSelection : ReactiveUserControl<IDataSourceSelectionVM> {
@@ -51,7 +51,7 @@ public partial class DataSourceSelection : ReactiveUserControl<IDataSourceSelect
 
         var targetIndex = e.Position switch {
             TreeDataGridRowDropPosition.After => indexOf + 1,
-            _ => indexOf
+            _ => indexOf,
         };
 
         var movingDown = items.Any(x => ViewModel.DataSources.IndexOf(x) < targetIndex);

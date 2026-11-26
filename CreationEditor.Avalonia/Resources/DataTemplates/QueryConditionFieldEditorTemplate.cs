@@ -1,5 +1,4 @@
 ﻿using System.Drawing;
-using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -14,24 +13,12 @@ using FluentAvalonia.UI.Controls;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Noggog;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.DataTemplates;
 
-public sealed class QueryConditionFieldEditorTemplate : AvaloniaObject, IDataTemplate {
-    public static readonly StyledProperty<ILinkCache> LinkCacheProperty
-        = AvaloniaProperty.Register<QueryConditionFieldEditorTemplate, ILinkCache>(nameof(LinkCache));
-
-    public ILinkCache LinkCache {
-        get => GetValue(LinkCacheProperty);
-        set => SetValue(LinkCacheProperty, value);
-    }
-
-    public static readonly StyledProperty<IQueryConditionFactory> ConditionFactoryProperty
-        = AvaloniaProperty.Register<QueryConditionFieldEditorTemplate, IQueryConditionFactory>(nameof(ConditionFactory));
-
-    public IQueryConditionFactory ConditionFactory {
-        get => GetValue(ConditionFactoryProperty);
-        set => SetValue(ConditionFactoryProperty, value);
-    }
+public sealed partial class QueryConditionFieldEditorTemplate : AvaloniaObject, IDataTemplate {
+    [GeneratedStyledProperty] public partial ILinkCache LinkCache { get; set; }
+    [GeneratedStyledProperty] public partial IQueryConditionFactory ConditionFactory { get; set; }
 
     public bool Match(object? data) => data is QueryConditionState;
 

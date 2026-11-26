@@ -1,22 +1,22 @@
 ﻿using System.Collections;
-using System.Reactive.Disposables;
 using System.Runtime.CompilerServices;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Validation.Helpers;
 namespace CreationEditor.Avalonia.ViewModels;
 
 // Adapted from Noggog.WPF
-public abstract class ValidatableViewModel : ReactiveValidationObject, IActivatableViewModel, IDisposableDropoff {
-    protected readonly IDisposableBucket ActivatedDisposable = new DisposableBucket();
-    private readonly Lazy<CompositeDisposable> _compositeDisposable = new();
+public abstract class ValidatableViewModel : ReactiveValidationObject, IActivatableViewModel, IMultipleDisposables {
+    protected readonly MultipleDisposable ActivatedDisposable = new();
+    public MultipleDisposable Disposables => _multipleDisposable.Value;
+    private readonly Lazy<MultipleDisposable> _multipleDisposable = new();
     public ViewModelActivator Activator { get; } = new();
 
     protected ValidatableViewModel() {
         this.WhenActivated(disposable => {
-            Disposable
-                .Create(() => ActivatedDisposable.Clear())
-                .DisposeWithComposite(disposable);
+            new ActionDisposable(() => ActivatedDisposable.Clear())
+                .DisposeWith(disposable);
 
             WhenActivated();
         });
@@ -38,8 +38,9 @@ public abstract class ValidatableViewModel : ReactiveValidationObject, IActivata
         bool newHasBeenSet,
         string name,
         string hasBeenSetName) {
-        if (!newHasBeenSet)
+        if (!newHasBeenSet) {
             RaiseAndSetIfChanged(ref hasBeenSet, newHasBeenSet, hasBeenSetName);
+        }
         RaiseAndSetIfChanged(ref item, newItem, name);
         if (!newHasBeenSet) return;
 
@@ -56,8 +57,9 @@ public abstract class ValidatableViewModel : ReactiveValidationObject, IActivata
         string hasBeenSetName) {
         var hasBeen = hasBeenSet[index];
         var flag = EqualityComparer<T>.Default.Equals(item, newItem);
-        if (hasBeen != newHasBeenSet)
+        if (hasBeen != newHasBeenSet) {
             hasBeenSet[index] = newHasBeenSet;
+        }
         if (!flag) {
             item = newItem;
             this.RaisePropertyChanged(name);
@@ -89,10 +91,10 @@ public abstract class ValidatableViewModel : ReactiveValidationObject, IActivata
         if (!disposing) return;
 
         ActivatedDisposable.Dispose();
-        if (_compositeDisposable.IsValueCreated) {
-            _compositeDisposable.Value.Dispose();
+        if (_multipleDisposable.IsValueCreated) {
+            _multipleDisposable.Value.Dispose();
         }
     }
 
-    public void Add(IDisposable disposable) => _compositeDisposable.Value.Add(disposable);
+    public void Add(IDisposable disposable) => _multipleDisposable.Value.Add(disposable);
 }

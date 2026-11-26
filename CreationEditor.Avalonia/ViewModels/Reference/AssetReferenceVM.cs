@@ -2,7 +2,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Diagnostics.CodeAnalysis;
-using System.Reactive;
 using CreationEditor.Services.Asset;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.References;
@@ -10,11 +9,13 @@ using DynamicData.Binding;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Assets;
-using Noggog;
+using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Avalonia.ViewModels.Reference;
 
 public sealed class AssetReferenceVM : IReferenceVM, IDisposable {
-    private readonly DisposableBucket _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     public IAssetLinkGetter Asset { get; }
 
@@ -61,17 +62,17 @@ public sealed class AssetReferenceVM : IReferenceVM, IDisposable {
         var references = ReferencedAsset.AssetReferences
             .Select(path => new AssetReferenceVM(path, _linkCacheProvider, _assetTypeService, _referenceService))
             .Cast<IReferenceVM>()
-            .Combine(ReferencedAsset.RecordReferences.Select(x => new RecordReferenceVM(x, _linkCacheProvider, _referenceService)));
+            .Concat(ReferencedAsset.RecordReferences.Select(x => new RecordReferenceVM(x, _linkCacheProvider, _referenceService)));
 
         _childrenCollection = new ObservableCollectionExtended<IReferenceVM>(references);
 
-        ReferencedAsset.RecordReferences.ObserveCollectionChanges().Subscribe(RecordReferenceUpdate);
-        ReferencedAsset.AssetReferences.ObserveCollectionChanges().Subscribe(AssetReferenceUpdate);
+        CollectionChangedExtensions.ObserveCollectionChanges(ReferencedAsset.RecordReferences).SubscribePrimitives(RecordReferenceUpdate);
+        CollectionChangedExtensions.ObserveCollectionChanges(ReferencedAsset.AssetReferences).SubscribePrimitives(AssetReferenceUpdate);
 
         return new ReadOnlyObservableCollection<IReferenceVM>(_childrenCollection);
     }
 
-    private void RecordReferenceUpdate(EventPattern<NotifyCollectionChangedEventArgs> e) {
+    private void RecordReferenceUpdate(CollectionChanged e) {
         if (_childrenCollection is null) return;
 
         if (e.EventArgs.Action == NotifyCollectionChangedAction.Reset) {
@@ -90,7 +91,7 @@ public sealed class AssetReferenceVM : IReferenceVM, IDisposable {
         }
     }
 
-    private void AssetReferenceUpdate(EventPattern<NotifyCollectionChangedEventArgs> e) {
+    private void AssetReferenceUpdate(CollectionChanged e) {
         if (_childrenCollection is null) return;
 
         if (e.EventArgs.Action == NotifyCollectionChangedAction.Reset) {
@@ -122,7 +123,7 @@ public sealed class AssetReferenceVM : IReferenceVM, IDisposable {
         return new AssetReferenceVM(assetLink, _linkCacheProvider, _assetTypeService, _referenceService);
     }
 
-    [field: AllowNull, MaybeNull]
+    [field: AllowNull] [field: MaybeNull]
     public IReferencedAsset ReferencedAsset {
         get {
             if (field is null) {

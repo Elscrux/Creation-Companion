@@ -36,22 +36,21 @@ public sealed partial class SaveSettingVM : ViewModel, ISettingNode, ILifecycleT
     private readonly IdenticalToMasterRemoveStep _identicalToMasterRemoveStep = new();
 
     public SaveSettingVM(
+        Func<SingleDataSourcePickerVMOptions, SingleDataSourcePickerVM> dataSourcePickerVMFactory,
         ISettingImporter<SaveSettings> settingsImporter,
         IDataDirectoryProvider dataDirectoryProvider,
         IFileSystem fileSystem,
         ISavePipeline savePipeline,
         IModSaveLocationProvider modSaveLocationProvider,
         IDataSourceService dataSourceService,
-        IMainWindowProvider mainWindowProvider,
-        SingleDataSourcePickerVM dataSourcePicker) {
+        IMainWindowProvider mainWindowProvider) {
         _dataDirectoryProvider = dataDirectoryProvider;
         _fileSystem = fileSystem;
         _savePipeline = savePipeline;
         _modSaveLocationProvider = modSaveLocationProvider;
         _dataSourceService = dataSourceService;
         _mainWindowProvider = mainWindowProvider;
-        DataSourcePicker = dataSourcePicker;
-        DataSourcePicker.Filter = ds => !ds.IsReadOnly;
+        DataSourcePicker = dataSourcePickerVMFactory(new SingleDataSourcePickerVMOptions { Filter = d => !d.IsReadOnly });
         Settings = settingsImporter.Import(this) ?? new SaveSettings();
 
         if (Settings.SaveLocation != SaveLocation.DataFolder) {

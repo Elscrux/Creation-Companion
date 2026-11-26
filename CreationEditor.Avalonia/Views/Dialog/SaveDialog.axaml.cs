@@ -1,41 +1,19 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
-using ReactiveUI.Avalonia;
 using CreationEditor.Avalonia.ViewModels.Dialog;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Dialog;
 
 public partial class SaveDialog : ReactiveUserControl<ISaveDialogVM> {
-    public static readonly StyledProperty<bool> CancelEnabledFromStartProperty
-        = AvaloniaProperty.Register<SaveDialog, bool>(nameof(CancelEnabledFromStart));
-
-    public bool CancelEnabledFromStart {
-        get => GetValue(CancelEnabledFromStartProperty);
-        set => SetValue(CancelEnabledFromStartProperty, value);
-    }
-
-    public static readonly StyledProperty<string> TitleProperty
-        = AvaloniaProperty.Register<SaveDialog, string>(nameof(Title));
-
-    public string Title {
-        get => GetValue(TitleProperty);
-        set => SetValue(TitleProperty, value);
-    }
-
-    public static readonly StyledProperty<Control> DialogProperty
-        = AvaloniaProperty.Register<SaveDialog, Control>(nameof(Dialog));
-
-    public Control Dialog {
-        get => GetValue(DialogProperty);
-        set => SetValue(DialogProperty, value);
-    }
+    [GeneratedStyledProperty] public partial bool CancelEnabledFromStart { get; set; }
+    [GeneratedStyledProperty] public partial string Title { get; set; }
+    [GeneratedStyledProperty] public partial Control Dialog { get; set; }
 
     public SaveDialog() {
         InitializeComponent();
     }
 
-    public SaveDialog(ISaveDialogVM vm) : this() {
-        DataContext = vm;
-    }
+    public SaveDialog(ISaveDialogVM vm) : this() => DataContext = vm;
 
     public void Show() => IsVisible = true;
     public void Hide() {

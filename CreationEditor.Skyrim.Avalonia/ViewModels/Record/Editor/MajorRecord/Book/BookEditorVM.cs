@@ -1,5 +1,4 @@
-﻿using System.Reactive.Linq;
-using CreationEditor.Avalonia.Services.Record.Editor;
+﻿using CreationEditor.Avalonia.Services.Record.Editor;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Record.Editor;
 using CreationEditor.Skyrim.Avalonia.Models.Record.Editor.MajorRecord;
@@ -7,8 +6,7 @@ using CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Book.Previe
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
 using Mutagen.Bethesda.Strings;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Book;
 
@@ -27,14 +25,15 @@ public sealed partial class BookEditorVM : ViewModel, IRecordEditorVM<Mutagen.Be
 
     public BookEditorVM(
         Mutagen.Bethesda.Skyrim.Book book,
-        Func<Mutagen.Bethesda.Skyrim.Book, EditableRecordConverter<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter>, IRecordEditorCore<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter>> coreFactory,
+        Func<Mutagen.Bethesda.Skyrim.Book, EditableRecordConverter<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter>,
+            IRecordEditorCore<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter>> coreFactory,
         Func<HtmlConverterOptions, HtmlConverter> htmlConverterFactory) {
         _htmlConverterFactory = htmlConverterFactory;
 
         var converter = new EditableRecordConverter<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter>(
             b => new EditableBook(b),
             b => b.DeepCopy());
-        Core = coreFactory(book, converter).DisposeWith(this);
+        Core = coreFactory(book, converter).DisposeWith(Disposables);
 
         IsNote = this.WhenAnyValue(x => x.InventoryArt)
             .Select(x => Core.LinkCacheProvider.LinkCache.TryResolveIdentifier<IStaticGetter>(x, out var editorId)
@@ -45,24 +44,24 @@ public sealed partial class BookEditorVM : ViewModel, IRecordEditorVM<Mutagen.Be
                 x => x.Core.EditableRecord,
                 x => x.Language,
                 (record, language) => (Record: record, Language: language))
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 InventoryArt = x.Record.InventoryArt.FormKey;
                 Description = x.Record.Description?.GetLanguageStringOrDefault(x.Language);
                 BookText = x.Record.BookText.GetLanguageStringOrDefault(x.Language);
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.BookText)
-            .Subscribe(text => Core.EditableRecord.BookText.Set(Language, text))
-            .DisposeWith(this);
+            .SubscribePrimitives(text => Core.EditableRecord.BookText.Set(Language, text))
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.Description)
-            .NotNull()
-            .Subscribe(text => {
+            .WhereNotNull()
+            .SubscribePrimitives(text => {
                 Core.EditableRecord.Description ??= new TranslatedString(Language);
                 Core.EditableRecord.Description.Set(Language, text);
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 
     public HtmlConverter CreateHtmlConverter(HtmlConverterOptions options) => _htmlConverterFactory(options);

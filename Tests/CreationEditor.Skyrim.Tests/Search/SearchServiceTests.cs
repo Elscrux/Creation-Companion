@@ -1,5 +1,5 @@
-using System.Reactive.Linq;
 using CreationEditor.Services.Search;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Skyrim.Tests.Search;
 
 public sealed class SearchServiceTests {

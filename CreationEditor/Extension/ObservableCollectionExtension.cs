@@ -3,11 +3,11 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq.Expressions;
-using System.Reactive.Linq;
 using System.Reflection;
 using DynamicData;
 using DynamicData.Binding;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor;
 
 public static class ObservableCollectionExtension {
@@ -15,7 +15,7 @@ public static class ObservableCollectionExtension {
         where TSource : INotifyPropertyChanged {
         public ReadOnlyObservableCollection<TTarget> SelectObservableCollection<TTarget>(
             Expression<Func<TSource, TTarget>> selector,
-            IDisposableDropoff disposable)
+            MultipleDisposable disposable)
             where TTarget : notnull {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(selector);
@@ -30,7 +30,7 @@ public static class ObservableCollectionExtension {
     extension<TSource>(IObservableCollection<TSource> source) where TSource : notnull {
         public ReadOnlyObservableCollection<TTarget> SelectObservableCollectionSync<TTarget>(
             Func<TSource, TTarget> selector,
-            IDisposableDropoff disposable)
+            MultipleDisposable disposable)
             where TTarget : notnull {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(selector);
@@ -38,7 +38,7 @@ public static class ObservableCollectionExtension {
             var internalCollection = new ObservableCollectionExtended<TTarget>(source.Select(selector));
 
             source.ObserveCollectionChanges()
-                .Subscribe(e => {
+                .SubscribePrimitives(e => {
                     foreach (var newArgs in e.EventArgs.Transform(internalCollection, e.Sender as IList, selector)) {
                         internalCollection.Apply(newArgs);
                     }
@@ -52,7 +52,7 @@ public static class ObservableCollectionExtension {
     extension<T>(IObservableCollection<T> lhs)
         where T : notnull {
         public ReadOnlyObservableCollection<T> Combine(
-            IDisposableDropoff disposableDropoff,
+            MultipleDisposable disposableDropoff,
             params IReadOnlyList<IObservableCollection<T>> rhsList) {
             var internalCollection = new ObservableCollectionExtended<T>();
             foreach (var rhs in rhsList) {
@@ -60,7 +60,7 @@ public static class ObservableCollectionExtension {
             }
 
             lhs.ObserveCollectionChanges()
-                .Subscribe(e => {
+                .SubscribePrimitives(e => {
                     if (e.EventArgs.Action == NotifyCollectionChangedAction.Reset) {
                         internalCollection.Clear();
 
@@ -76,7 +76,7 @@ public static class ObservableCollectionExtension {
             rhsList
                 .Select(x => x.ObserveCollectionChanges())
                 .Merge()
-                .Subscribe(e => {
+                .SubscribePrimitives(e => {
                     if (e.EventArgs.Action == NotifyCollectionChangedAction.Reset) {
                         internalCollection.LoadOptimized(lhs);
                         foreach (var rhs in rhsList) {

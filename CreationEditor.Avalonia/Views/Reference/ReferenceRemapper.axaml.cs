@@ -1,5 +1,4 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Xaml.Interactions.DragAndDrop;
@@ -13,9 +12,10 @@ using CreationEditor.Services.Mutagen.Record;
 using CreationEditor.Services.Mutagen.References;
 using FluentAvalonia.UI.Controls;
 using Mutagen.Bethesda.Assets;
-using Noggog;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.Views.Reference;
 
 public partial class ReferenceRemapper : ReactiveUserControl<ReferenceRemapperVM> {
@@ -24,10 +24,10 @@ public partial class ReferenceRemapper : ReactiveUserControl<ReferenceRemapperVM
 
         this.WhenActivated(disposables => {
             this.WhenAnyValue(x => x.ViewModel)
-                .Subscribe(vm => {
+                .SubscribePrimitives(vm => {
                     vm?.ShowReferenceRemapDialog
-                        .Subscribe(_ => Remap(vm))
-                        .DisposeWithComposite(disposables);
+                        .SubscribePrimitives(_ => Remap(vm))
+                        .DisposeWith(disposables);
                 });
         });
     }
@@ -42,21 +42,23 @@ public partial class ReferenceRemapper : ReactiveUserControl<ReferenceRemapperVM
 
     private void RemapAssets(ReferenceRemapperVM vm, IAssetType assetType, DataSourceFileLink dataSourceLink) {
         var filePicker = new TextFilePicker {
-            [AFilePicker.FilterProperty] = new FilePickerFileType(assetType.BaseFolder) {
-                Patterns = assetType.FileExtensions.Select(extension => "*" + extension).ToArray(),
-            }.AsEnumerable().ToArray(),
+            [AFilePicker.FilterProperty] = (FilePickerFileType[]) [
+                new FilePickerFileType(assetType.BaseFolder) {
+                    Patterns = assetType.FileExtensions.Select(extension => "*" + extension).ToArray(),
+                },
+            ],
             [Interaction.BehaviorsProperty] = new BehaviorCollection {
-                new ContextDropBehavior { Handler = new CustomDragDropDataHandler<AssetLinkDragDrop, AssetDataSourceLink>() }
+                new ContextDropBehavior { Handler = new CustomDragDropDataHandler<AssetLinkDragDrop, AssetDataSourceLink>() },
             },
             [DragDropExtended.AllowDropProperty] = true,
             [AssetLinkDragDrop.CanSetAssetLinkProperty]
-                = new Func<AssetDataSourceLink, bool>((link => link.AssetLink.AssetTypeInstance == assetType)),
+                = new Func<AssetDataSourceLink, bool>(link => link.AssetLink.AssetTypeInstance == assetType),
         };
-        filePicker[AssetLinkDragDrop.SetAssetLinkProperty] = new Action<AssetDataSourceLink?>((link => {
+        filePicker[AssetLinkDragDrop.SetAssetLinkProperty] = new Action<AssetDataSourceLink?>(link => {
             if (link is not null) {
                 filePicker.FilePath = link.DataSourceLink.DataRelativePath.Path;
             }
-        }));
+        });
 
         var dialog = new FATaskDialog {
             Header = "Remap References for " + dataSourceLink.Name,
@@ -67,11 +69,10 @@ public partial class ReferenceRemapper : ReactiveUserControl<ReferenceRemapperVM
                     Text = "Remap",
                     DialogResult = "OK",
                     Command = vm.RemapAssetReferencesCommand,
-                    [!FATaskDialogButton.CommandParameterProperty] = filePicker
-                        .GetObservable(AFilePicker.FilePathProperty)
-                        .NotNull()
-                        .Select(path => vm.DataSourceService.GetFileLink(path))
-                        .NotNull()
+                    [!FATaskDialogButton.CommandParameterProperty] = LinqExtensions.WhereNotNull(filePicker
+                            .GetObservable(AFilePicker.FilePathProperty)
+                            .KeepNotNull()
+                            .Select(path => vm.DataSourceService.GetFileLink(path)))
                         .ToBinding(),
                 },
                 FATaskDialogButton.CancelButton,

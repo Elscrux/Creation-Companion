@@ -1,5 +1,3 @@
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using CreationEditor.Avalonia.Services.Record.Provider;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Services.Environment;
@@ -12,12 +10,13 @@ using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Provider;
 
 public sealed partial class ExteriorCellsProvider : ViewModel, IRecordProvider<IReferencedRecord<ICellGetter>> {
-    private readonly CompositeDisposable _referencesDisposable = new();
+    private readonly MultipleDisposable _referencesDisposable = new();
     private readonly ILinkCacheProvider _linkCacheProvider;
     private readonly IReferenceService _referenceService;
 
@@ -41,7 +40,7 @@ public sealed partial class ExteriorCellsProvider : ViewModel, IRecordProvider<I
         RecordBrowserSettings = recordBrowserSettings;
         ShowWildernessCells = true;
         Filter = RecordBrowserSettings.SettingsChanged
-            .Merge(this.WhenAnyValue(x => x.ShowWildernessCells).Unit())
+            .Merge(this.WhenAnyValue(x => x.ShowWildernessCells).Void())
             .Select(_ => new Func<IReferencedRecord, bool>(record =>
                 (ShowWildernessCells || !record.Record.EditorID.IsNullOrEmpty()) && RecordBrowserSettings.Filter(record.Record)))
             .Replay(1)
@@ -56,19 +55,19 @@ public sealed partial class ExteriorCellsProvider : ViewModel, IRecordProvider<I
             .WrapInProgressMarker(
                 x => x.Do(s => UpdateRecordCache(s.linkCache, s.worldspaceFormKey)),
                 out var isBusy)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(_referencesDisposable);
 
         IsBusy = isBusy;
 
         recordController.WinningRecordChanged
             .Merge(recordController.RecordCreated)
-            .Subscribe(x => UpdateRecord(x.Record, x.Mod))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => UpdateRecord(x.Record, x.Mod))
+            .DisposeWith(_referencesDisposable);
 
         recordController.WinningRecordDeleted
-            .Subscribe(x => RemoveRecord(x.Record, x.Mod))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => RemoveRecord(x.Record, x.Mod))
+            .DisposeWith(_referencesDisposable);
     }
 
     private void UpdateRecordCache(ILinkCache linkCache, FormKey worldspaceFormKey) {
@@ -77,7 +76,7 @@ public sealed partial class ExteriorCellsProvider : ViewModel, IRecordProvider<I
         RecordCache.Clear();
         RecordCache.Edit(updater => {
             foreach (var cell in linkCache.EnumerateAllCells(worldspaceFormKey)) {
-                _referenceService.GetReferencedRecord(cell, out var referencedRecord).DisposeWithComposite(_referencesDisposable);
+                _referenceService.GetReferencedRecord(cell, out var referencedRecord).DisposeWith(_referencesDisposable);
 
                 updater.AddOrUpdate(referencedRecord);
             }
@@ -103,7 +102,7 @@ public sealed partial class ExteriorCellsProvider : ViewModel, IRecordProvider<I
         if (worldspace.FormKey != WorldspaceFormKey) return;
 
         // Create new entry
-        _referenceService.GetReferencedRecord(cell, out var outListRecord).DisposeWithComposite(_referencesDisposable);
+        _referenceService.GetReferencedRecord(cell, out var outListRecord).DisposeWith(_referencesDisposable);
         listRecord = outListRecord;
 
         // Force update

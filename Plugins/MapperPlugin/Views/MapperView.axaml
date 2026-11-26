@@ -208,12 +208,12 @@
                                                 <Button
                                                     HorizontalAlignment="Stretch"
                                                     Content="{Binding Name}"
-                                                    Command="{Binding #View.ViewModel.LoadMapCommand}"
+                                                    Command="{Binding #View.((viewModels:MapperVM)ViewModel).LoadMapCommand}"
                                                     CommandParameter="{Binding}"/>
 
                                                 <Button HorizontalAlignment="Right"
                                                         VerticalAlignment="Stretch"
-                                                        Command="{Binding #View.ViewModel.DeleteMapCommand}"
+                                                        Command="{Binding #View.((viewModels:MapperVM)ViewModel).DeleteMapCommand}"
                                                         CommandParameter="{Binding}">
                                                     <controls:FASymbolIcon
                                                         Symbol="Delete"
@@ -304,7 +304,7 @@
                                     VerticalAlignment="Center"
                                     FormLink="{Binding Record}"
                                     ScopedTypes="{x:Static constants:RecordTypeConstants.PlaceableTypes}"
-                                    LinkCache="{Binding #View.ViewModel.LinkCacheProvider.LinkCacheChanged^}"/>
+                                    LinkCache="{Binding #View.((viewModels:MapperVM)ViewModel).LinkCacheProvider.LinkCacheChanged^}"/>
 
                                 <StackPanel Orientation="Horizontal"
                                             IsVisible="{Binding UseQuery}"

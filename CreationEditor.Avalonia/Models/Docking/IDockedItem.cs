@@ -1,8 +1,8 @@
-using System.Reactive;
 using Avalonia.Controls;
 using CreationEditor.Avalonia.ViewModels.Docking;
 using FluentAvalonia.UI.Controls;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Models.Docking;
 
 public interface IDockedItem : IDockObject, IEquatable<IDockedItem> {
@@ -23,7 +23,7 @@ public interface IDockedItem : IDockObject, IEquatable<IDockedItem> {
 
     string? DockableType { get; }
 
-    ReactiveCommand<Unit, IObservable<IDockedItem>> CloseCommand { get; }
+    ReactiveCommand<RxVoid, IObservable<IDockedItem>> CloseCommand { get; }
 
     DisposableCounterLock RemovalLock { get; }
 

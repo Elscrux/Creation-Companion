@@ -1,10 +1,9 @@
 ﻿using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Reactive.Linq;
 using DynamicData.Binding;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Models.GroupCollection;
 
 /// <summary>
@@ -22,9 +21,9 @@ public sealed class GroupCollection<T> : IDisposable {
         _topLevelGroup = new GroupInstance(null!, new ObservableCollectionExtended<object>(source.OfType<object>()));
 
         foreach (var group in groups) {
-            group.WhenAnyValue(x => x.IsGrouped)
+            group.WhenAnyValueUnsafe(x => x.IsGrouped)
                 .DistinctUntilChanged()
-                .Subscribe(grouped => {
+                .SubscribePrimitives(grouped => {
                     if (grouped) {
                         _activeGroups.Add(group);
 
@@ -37,11 +36,11 @@ public sealed class GroupCollection<T> : IDisposable {
                         _topLevelGroup.Ungroup<T>(level);
                     }
                 })
-                .DisposeWith(group);
+                .DisposeWith(group.Disposables);
         }
 
-        _sourceCollectionSubscription = source.ObserveCollectionChanges()
-            .Subscribe(x => {
+        _sourceCollectionSubscription = CollectionChangedExtensions.ObserveCollectionChanges(source)
+            .SubscribePrimitives(x => {
                 switch (x.EventArgs.Action) {
                     case NotifyCollectionChangedAction.Add:
                         if (x.EventArgs.NewItems is null) break;

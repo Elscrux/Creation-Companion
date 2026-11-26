@@ -1,6 +1,5 @@
 ﻿using CreationEditor.Avalonia.ViewModels;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using ReleasePipeline.Models;
 using ReleasePipeline.Models.Check;
@@ -29,17 +28,17 @@ public sealed partial class ReleasePipelineWizardVM : ViewModel {
 
         // Propagate the release context from the data source step to the checks and pipeline steps.
         DataSourceStep.WhenAnyValue(x => x.PipelineContext)
-            .Subscribe(context => {
+            .SubscribePrimitives(context => {
                 PipelineContext = context;
                 ChecksStep.PipelineContext = context;
                 PipelineSelectionStep.PipelineContext = context;
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
 
         // Track the selected pipeline.
         PipelineSelectionStep.WhenAnyValue(x => x.SelectedPipeline)
-            .Subscribe(pipeline => SelectedPipeline = pipeline)
-            .DisposeWith(this);
+            .SubscribePrimitives(pipeline => SelectedPipeline = pipeline)
+            .DisposeWith(Disposables);
     }
 
     // ---- Page navigation (PageHost OnNext commands) ----

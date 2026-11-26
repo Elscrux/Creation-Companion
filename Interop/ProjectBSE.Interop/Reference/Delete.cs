@@ -1,7 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using CreationEditor.Resources;
 using Mutagen.Bethesda.Plugins;
+using ReactiveUI.Primitives.Disposables;
 namespace ProjectBSE.Interop;
 
 public static partial class Interop {

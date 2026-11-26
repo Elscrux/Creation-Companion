@@ -1,10 +1,10 @@
-﻿using System.Reactive.Subjects;
-using Mutagen.Bethesda;
+﻿using Mutagen.Bethesda;
 using Mutagen.Bethesda.Environments;
 using Mutagen.Bethesda.Environments.DI;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
+using ReactiveUI.Primitives.Signals;
 using Serilog;
 namespace CreationEditor.Services.Environment;
 
@@ -31,13 +31,13 @@ public sealed class EditorEnvironment<TMod, TModGetter> : IEditorEnvironment<TMo
     public ILinkCache<TMod, TModGetter> ActiveModLinkCache { get; set; }
     ILinkCache IEditorEnvironment.ActiveModLinkCache => ActiveModLinkCache;
 
-    private readonly ReplaySubject<ModKey> _activeModChanged = new(1);
+    private readonly ReplaySignal<ModKey> _activeModChanged = new(1);
     public IObservable<ModKey> ActiveModChanged => _activeModChanged;
 
-    private readonly ReplaySubject<List<ModKey>> _loadOrderChanged = new(1);
+    private readonly ReplaySignal<List<ModKey>> _loadOrderChanged = new(1);
     public IObservable<List<ModKey>> LoadOrderChanged => _loadOrderChanged;
 
-    private readonly ReplaySubject<ILinkCache> _linkCacheChanged = new(1);
+    private readonly ReplaySignal<ILinkCache> _linkCacheChanged = new(1);
     public IObservable<ILinkCache> LinkCacheChanged => _linkCacheChanged;
 
     public EditorEnvironment(

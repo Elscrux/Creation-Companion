@@ -3,13 +3,7 @@ using Avalonia.Controls;
 namespace CreationEditor.Avalonia.Views.Reference;
 
 public partial class ReferenceList : UserControl {
-    public static readonly StyledProperty<IEnumerable<TabItem>> TabsProperty
-        = AvaloniaProperty.Register<ReferenceList, IEnumerable<TabItem>>(nameof(Tabs));
-
-    public IEnumerable<TabItem> Tabs {
-        get => GetValue(TabsProperty);
-        set => SetValue(TabsProperty, value);
-    }
+    [GeneratedStyledProperty] public partial IEnumerable<TabItem> Tabs { get; set; }
 
     public ReferenceList() {
         InitializeComponent();

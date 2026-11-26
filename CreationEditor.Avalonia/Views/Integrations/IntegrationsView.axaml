@@ -80,7 +80,7 @@
                 <StackPanel Spacing="8">
                     <Button Content="Update All"
                             Classes="accent"
-                            Command="{Binding #Control.ViewModel.UpdateAllCommand}"
+                            Command="{Binding #Control.((integrations:IntegrationsVM)ViewModel).UpdateAllCommand}"
                             IsVisible="{Binding HasUpdates}"
                             HorizontalAlignment="Right"
                             Padding="12,8"
@@ -140,7 +140,7 @@
                                                                            FontSize="14"/>
                                                 </Button>
                                                 <Button ToolTip.Tip="Remove"
-                                                        Command="{Binding #Control.ViewModel.UnregisterIntegrationCommand}"
+                                                        Command="{Binding #Control.((integrations:IntegrationsVM)ViewModel).UnregisterIntegrationCommand}"
                                                         CommandParameter="{Binding}"
                                                         Padding="8"
                                                         Height="32"

@@ -1,6 +1,4 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using CreationEditor.Avalonia.Services.Record.Provider;
+﻿using CreationEditor.Avalonia.Services.Record.Provider;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Services.Filter;
 using CreationEditor.Services.Mutagen.Record;
@@ -11,11 +9,13 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Provider;
 
 public sealed class InteriorCellsProvider : ViewModel, IRecordProvider<IReferencedRecord<ICellGetter>> {
     private readonly IReferenceService _referenceService;
-    private readonly CompositeDisposable _referencesDisposable = new();
+    private readonly MultipleDisposable _referencesDisposable = new();
 
     public IRecordBrowserSettings RecordBrowserSettings { get; }
     public IEnumerable<Type> RecordTypes { get; } = [typeof(ICellGetter)];
@@ -36,14 +36,14 @@ public sealed class InteriorCellsProvider : ViewModel, IRecordProvider<IReferenc
         RecordBrowserSettings.ModScopeProvider.LinkCacheChanged
             .ObserveOnTaskpool()
             .WrapInProgressMarker(x => x.Do(UpdateRecordCache), out var isBusy)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(_referencesDisposable);
 
         IsBusy = isBusy;
 
         recordController.WinningRecordChanged
             .Merge(recordController.RecordCreated)
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 if (x.Record is not ICellGetter cell) return;
 
                 if (RecordCache.TryGetValue(cell.FormKey, out var listRecord)) {
@@ -54,22 +54,22 @@ public sealed class InteriorCellsProvider : ViewModel, IRecordProvider<IReferenc
                     if ((cell.Flags & Cell.Flag.IsInteriorCell) == 0) return;
 
                     // Create new entry
-                    referenceService.GetReferencedRecord(cell, out var outListRecord).DisposeWithComposite(_referencesDisposable);
+                    referenceService.GetReferencedRecord(cell, out var outListRecord).DisposeWith(_referencesDisposable);
                     listRecord = outListRecord;
                 }
 
                 // Force update
                 RecordCache.AddOrUpdate(listRecord);
             })
-            .DisposeWith(this);
+            .DisposeWith(_referencesDisposable);
 
         recordController.WinningRecordDeleted
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 if (x.Record is not ICellGetter cell) return;
 
                 RecordCache.RemoveKey(cell.FormKey);
             })
-            .DisposeWith(this);
+            .DisposeWith(_referencesDisposable);
     }
 
     private void UpdateRecordCache(ILinkCache linkCache) {
@@ -80,7 +80,7 @@ public sealed class InteriorCellsProvider : ViewModel, IRecordProvider<IReferenc
             foreach (var cell in linkCache.PriorityOrder.WinningOverrides<ICellGetter>()) {
                 if ((cell.Flags & Cell.Flag.IsInteriorCell) == 0) continue;
 
-                _referenceService.GetReferencedRecord(cell, out var referencedRecord).DisposeWithComposite(_referencesDisposable);
+                _referenceService.GetReferencedRecord(cell, out var referencedRecord).DisposeWith(_referencesDisposable);
 
                 updater.AddOrUpdate(referencedRecord);
             }

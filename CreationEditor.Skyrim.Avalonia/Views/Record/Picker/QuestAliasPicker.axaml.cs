@@ -1,53 +1,17 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive.Linq;
 using Avalonia;
 using CreationEditor.Avalonia.Views;
 using DynamicData;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Picker;
 
 public partial class QuestAliasPicker : ActivatableUserControl {
-    public static readonly StyledProperty<IQuestGetter?> QuestProperty
-        = AvaloniaProperty.Register<QuestAliasPicker, IQuestGetter?>(nameof(Quest));
-
-    public static readonly StyledProperty<uint> AliasIndexProperty
-        = AvaloniaProperty.Register<QuestAliasPicker, uint>(nameof(AliasIndex));
-
-    public static readonly StyledProperty<ReadOnlyObservableCollection<IQuestAliasGetter>?> AliasesProperty
-        = AvaloniaProperty.Register<QuestAliasPicker, ReadOnlyObservableCollection<IQuestAliasGetter>?>(nameof(Aliases));
-
-    public static readonly StyledProperty<IQuestAliasGetter?> SelectedAliasProperty
-        = AvaloniaProperty.Register<QuestAliasPicker, IQuestAliasGetter?>(nameof(SelectedAlias));
-
-    public static readonly StyledProperty<IEnumerable<QuestAlias.TypeEnum>?> ScopedAliasTypesProperty
-        = AvaloniaProperty.Register<QuestAliasPicker, IEnumerable<QuestAlias.TypeEnum>?>(nameof(ScopedAliasTypes));
-
-    public IQuestGetter? Quest {
-        get => GetValue(QuestProperty);
-        set => SetValue(QuestProperty, value);
-    }
-
-    public uint AliasIndex {
-        get => GetValue(AliasIndexProperty);
-        set => SetValue(AliasIndexProperty, value);
-    }
-
-    public ReadOnlyObservableCollection<IQuestAliasGetter>? Aliases {
-        get => GetValue(AliasesProperty);
-        set => SetValue(AliasesProperty, value);
-    }
-
-    public IQuestAliasGetter? SelectedAlias {
-        get => GetValue(SelectedAliasProperty);
-        set => SetValue(SelectedAliasProperty, value);
-    }
-
-    public IEnumerable<QuestAlias.TypeEnum>? ScopedAliasTypes {
-        get => GetValue(ScopedAliasTypesProperty);
-        set => SetValue(ScopedAliasTypesProperty, value);
-    }
+    [GeneratedStyledProperty] public partial IQuestGetter? Quest { get; set; }
+    [GeneratedStyledProperty] public partial uint AliasIndex { get; set; }
+    [GeneratedStyledProperty] public partial ReadOnlyObservableCollection<IQuestAliasGetter>? Aliases { get; set; }
+    [GeneratedStyledProperty] public partial IQuestAliasGetter? SelectedAlias { get; set; }
+    [GeneratedStyledProperty] public partial IEnumerable<QuestAlias.TypeEnum>? ScopedAliasTypes { get; set; }
 
     public QuestAliasPicker() {
         InitializeComponent();
@@ -59,7 +23,7 @@ public partial class QuestAliasPicker : ActivatableUserControl {
                 x => x.AliasIndex,
                 x => x.Quest,
                 (index, quest) => (Index: index, Quest: quest))
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 var (index, quest) = x;
                 SelectedAlias = quest?.Aliases switch {
                     [] => null,
@@ -81,14 +45,14 @@ public partial class QuestAliasPicker : ActivatableUserControl {
                     .Where(alias => x.ScopedAliasTypes.Contains(alias.Type))
                     .AsObservableChangeSet();
             })
-            .NotNull()
+            .WhereNotNull()
             .Switch()
             .ToObservableCollection(ActivatedDisposable);
 
         // Update the index when the selected alias changes
         this.WhenAnyValue(x => x.SelectedAlias)
-            .NotNull()
-            .Subscribe(alias => AliasIndex = alias.ID)
+            .WhereNotNull()
+            .SubscribePrimitives(alias => AliasIndex = alias.ID)
             .DisposeWith(ActivatedDisposable);
     }
 }

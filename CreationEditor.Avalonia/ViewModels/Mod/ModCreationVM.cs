@@ -4,7 +4,7 @@ using CreationEditor.Services.Environment;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using ReactiveUI.Validation.Extensions;
 using Serilog;
@@ -41,8 +41,8 @@ public sealed partial class ModCreationVM : ValidatableViewModel {
 
         ModNamePlaceholderText = GetNewPlaceholderText(_editorEnvironment.LinkCache.ListedOrder.Select(x => x.ModKey).ToList());
         _editorEnvironment.LoadOrderChanged
-            .Subscribe(loadOrder => ModNamePlaceholderText = GetNewPlaceholderText(loadOrder))
-            .DisposeWith(this);
+            .SubscribePrimitives(loadOrder => ModNamePlaceholderText = GetNewPlaceholderText(loadOrder))
+            .DisposeWith(Disposables);
 
         this.ValidationRule(
             x => x.NewModName,

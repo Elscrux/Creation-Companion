@@ -1,7 +1,5 @@
 ﻿using System.Collections;
 using System.IO.Abstractions;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Primitives;
@@ -20,8 +18,8 @@ using DynamicData.Binding;
 using FluentAvalonia.UI.Controls;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Environments.DI;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.DataSource;
 
@@ -41,7 +39,7 @@ public sealed partial class DataSourceSelectionVM : ViewModel, IDataSourceSelect
 
     [Reactive] public partial string? AddedDataSourcePath { get; set; }
 
-    private readonly Subject<bool> _anyLocalChanges = new();
+    private readonly Signal<bool> _anyLocalChanges = new();
     public IObservable<bool> AnyLocalChanges => _anyLocalChanges;
 
     public IObservable<bool> CanSave { get; }
@@ -68,7 +66,7 @@ public sealed partial class DataSourceSelectionVM : ViewModel, IDataSourceSelect
                             return new CheckBox {
                                 [!ToggleButton.IsCheckedProperty] = new Binding(nameof(DataSourceItem.IsSelected)) { Mode = BindingMode.TwoWay },
                                 VerticalAlignment = VerticalAlignment.Center,
-                                IsEnabled = !item.DataSource.IsReadOnly
+                                IsEnabled = !item.DataSource.IsReadOnly,
                             };
                         })),
                     dataSourceItem => dataSourceItem.Children
@@ -103,34 +101,34 @@ public sealed partial class DataSourceSelectionVM : ViewModel, IDataSourceSelect
                             VerticalAlignment = VerticalAlignment.Center,
                         };
                     })),
-            }
+            },
         };
 
         _dataSourceTreeSource.RowSelection!.SingleSelect = false;
 
         _dataSourceService.DataSourcesChanged
-            .Subscribe(ResetDataSources)
-            .DisposeWith(this);
+            .SubscribePrimitives(ResetDataSources)
+            .DisposeWith(Disposables);
 
         DataSources
             .ObserveCollectionChanges()
-            .Subscribe(_ => _anyLocalChanges.OnNext(true))
-            .DisposeWith(this);
+            .SubscribePrimitives(_ => _anyLocalChanges.OnNext(true))
+            .DisposeWith(Disposables);
 
         DataSources
             .ToObservableChangeSet()
             .AutoRefresh(x => x.IsSelected)
             .ToCollection()
-            .Subscribe(UpdateSelectionState)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateSelectionState)
+            .DisposeWith(Disposables);
 
         var dataSourceActivated = DataSources
             .ToObservableChangeSet()
             .AutoRefresh(x => x.IsActive);
 
         dataSourceActivated
-            .Subscribe(UpdateActiveDataSource)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateActiveDataSource)
+            .DisposeWith(Disposables);
 
         var anyDataSourceActive = dataSourceActivated
             .Select(_ => ActiveDataSource is not null);
@@ -140,9 +138,9 @@ public sealed partial class DataSourceSelectionVM : ViewModel, IDataSourceSelect
         CanSave = anyDataSourceSelected.CombineLatest(anyDataSourceActive, (anySelected, anyActive) => anySelected && anyActive);
 
         this.WhenAnyValue(x => x.AddedDataSourcePath)
-            .NotNull()
-            .Subscribe(AddNewDataSource)
-            .DisposeWith(this);
+            .WhereNotNull()
+            .SubscribePrimitives(AddNewDataSource)
+            .DisposeWith(Disposables);
     }
 
     private void UpdateSelectionState(IReadOnlyCollection<DataSourceItem> updatedItems) {
@@ -193,9 +191,7 @@ public sealed partial class DataSourceSelectionVM : ViewModel, IDataSourceSelect
     }
 
     [ReactiveCommand]
-    private Task ApplyDataSourcesChanges() {
-        return Save();
-    }
+    private Task ApplyDataSourcesChanges() => Save();
 
     [ReactiveCommand]
     private void RefreshDataSources() {
@@ -212,7 +208,7 @@ public sealed partial class DataSourceSelectionVM : ViewModel, IDataSourceSelect
         var archiveDataSources = _dataSourceService.GetNestedArchiveDataSources(removeDataSources.Select(x => x.DataSource))
             .Order(_dataSourceService.DataSourceComparer);
         foreach (var archiveDataSource in archiveDataSources) {
-            DataSources.RemoveWhere(x => x.DataSource.Equals(archiveDataSource));
+            DataSources.Remove(DataSources.Where(x => x.DataSource.Equals(archiveDataSource)));
         }
 
         _anyLocalChanges.OnNext(true);
@@ -223,7 +219,7 @@ public sealed partial class DataSourceSelectionVM : ViewModel, IDataSourceSelect
             .Where(d => d.IsSelected)
             .Select(d => d.DataSource)
             .ToList();
-        
+
         var activeDataSource = ActiveDataSource;
         if (activeDataSource is null) return Task.FromResult(false);
 

@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
-using System.Reactive.Concurrency;
 using ReactiveUI;
+using ReactiveUI.Primitives.Concurrency;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.Exceptions;
 

@@ -1,7 +1,4 @@
-﻿using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
-using Avalonia.Media;
+﻿using Avalonia.Media;
 using CreationEditor;
 using CreationEditor.Avalonia.ViewModels.Query;
 using CreationEditor.Core;
@@ -9,12 +6,14 @@ using MapperPlugin.Model;
 using Mutagen.Bethesda.Plugins;
 using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace MapperPlugin.ViewModels;
 
 public sealed partial class MarkingMapping : ReactiveObject, IMementoProvider<MarkingMappingMemento>, IMementoReceiver<MarkingMappingMemento> {
     private const uint MaxAutomaticUpdateSize = 10;
-    private readonly Subject<Unit> _forceUpdates = new();
+    private readonly Signal<RxVoid> _forceUpdates = new();
 
     [Reactive] public partial bool NeedsForceUpdate { get; set; }
     [Reactive] public partial bool Enable { get; set; }
@@ -25,8 +24,8 @@ public sealed partial class MarkingMapping : ReactiveObject, IMementoProvider<Ma
     [Reactive] public partial Color Color { get; set; }
     [Reactive] public partial float Size { get; set; }
 
-    public IObservable<Unit> LogicalUpdates { get; }
-    public IObservable<Unit> VisualUpdates { get; }
+    public IObservable<RxVoid> LogicalUpdates { get; }
+    public IObservable<RxVoid> VisualUpdates { get; }
 
     public MarkingMapping(QueryVM queryVM) {
         Enable = true;
@@ -48,25 +47,25 @@ public sealed partial class MarkingMapping : ReactiveObject, IMementoProvider<Ma
                     .Do(needsForceUpdate => NeedsForceUpdate = needsForceUpdate)
                     .ObserveOnTaskpool()
                     .WhereFalse()
-                    .Unit()
+                    .Void()
                     .Merge(_forceUpdates)
                 : this.WhenAnyValue(marking => marking.Record)
                     .Where(record => !record.IsNull)
-                    .Unit())
-            .Switch()
-            .StartWith(Unit.Default);
+                    .Void())
+            .SwitchTo()
+            .StartWith(RxVoid.Default);
 
         VisualUpdates = this.WhenAnyValue(
                 x => x.Enable,
                 x => x.Color,
                 x => x.UseRandomColorsInQuery,
                 x => x.Size)
-            .Unit();
+            .Void();
     }
 
     public void ForceUpdate() {
         NeedsForceUpdate = false;
-        _forceUpdates.OnNext(Unit.Default);
+        _forceUpdates.OnNext(RxVoid.Default);
     }
 
     public IEnumerable<IFormLinkIdentifier> CurrentRecords => UseQuery
@@ -75,16 +74,14 @@ public sealed partial class MarkingMapping : ReactiveObject, IMementoProvider<Ma
             .OfType<IFormLinkIdentifier>()
         : [Record];
 
-    public MarkingMappingMemento CreateMemento() {
-        return new MarkingMappingMemento(
-            Enable,
-            UseQuery,
-            UseRandomColorsInQuery,
-            new FormLinkInformation(Record.FormKey, Record.Type),
-            QueryVM.QueryRunner.CreateMemento(),
-            Color,
-            Size);
-    }
+    public MarkingMappingMemento CreateMemento() => new(
+        Enable,
+        UseQuery,
+        UseRandomColorsInQuery,
+        new FormLinkInformation(Record.FormKey, Record.Type),
+        QueryVM.QueryRunner.CreateMemento(),
+        Color,
+        Size);
 
     public void RestoreMemento(MarkingMappingMemento memento) {
         Enable = memento.Enable;

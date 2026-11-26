@@ -1,5 +1,4 @@
-﻿using System.IO.Abstractions;
-using CreationEditor.Services.DataSource;
+﻿using CreationEditor.Services.DataSource;
 using CreationEditor.Services.Mutagen.References.Parser;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins.Exceptions;
@@ -10,7 +9,6 @@ namespace CreationEditor.Services.Asset;
 
 public sealed class NifService(
     ILogger logger,
-    IFileSystem fileSystem,
     NifTextureParser nifTextureParser) : IModelService {
     public bool HasCollision(DataSourceFileLink fileLink) {
         if (!fileLink.Exists()) return false;

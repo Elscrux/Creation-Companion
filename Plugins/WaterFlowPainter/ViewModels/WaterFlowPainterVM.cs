@@ -1,6 +1,3 @@
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CreationEditor;
@@ -14,8 +11,9 @@ using CreationEditor.Services.Integrations.Textures;
 using DynamicData;
 using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 using SkiaSharp;
@@ -42,7 +40,7 @@ public sealed partial class WaterFlowPainterVM : ViewModel {
     private readonly FlowmapPainter _flowmapPainter;
     private readonly ILogger _logger;
     private readonly IIntegrationRegistry _integrationRegistry;
-    private readonly Subject<Unit> _flowPreviewRefresh = new();
+    private readonly Signal<RxVoid> _flowPreviewRefresh = new();
 
     public FlowParticleSimulator ParticleSimulator { get; }
 
@@ -100,7 +98,7 @@ public sealed partial class WaterFlowPainterVM : ViewModel {
         LinkCacheProvider = linkCacheProvider;
 
         ConfigVM = configVMFactory.Create(new WaterFlowPainterConfig());
-        ConfigVM.DisposeWith(this);
+        ConfigVM.DisposeWith(Disposables);
 
         LeftCell = -2;
         RightCell = 2;
@@ -120,7 +118,7 @@ public sealed partial class WaterFlowPainterVM : ViewModel {
             .ObserveOnGui();
 
         this.WhenAnyValue(x => x.BusyTasks)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(IsBusy)));
+            .SubscribePrimitives(_ => this.RaisePropertyChanged(nameof(IsBusy)));
 
         // Load all flowmap cells of the selected worldspace
         this.WhenAnyValue(x => x.WorldspaceFormKey)
@@ -148,14 +146,14 @@ public sealed partial class WaterFlowPainterVM : ViewModel {
                     : $"Found {cells.Count} water cells, {flowmapCells} with flowmap enabled.";
                 BusyTasks--;
             })
-            .Subscribe(
+            .SubscribePrimitives(
                 _ => {},
                 e => {
                     BusyTasks--;
                     StatusText = "Failed to load the cells of the worldspace, see log.";
                     _logger.Here().Error(e, "Failed to load flowmap cells: {Message}", e.Message);
                 })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
 
         var gridUpdates = this.WhenAnyValue(
                 x => x.LeftCell,
@@ -166,9 +164,9 @@ public sealed partial class WaterFlowPainterVM : ViewModel {
             .ThrottleMedium();
 
         // Flow preview: rebuilt on grid, arrow toggle and flowmap changes
-        var flowPreviewTrigger = Observable.Merge(
-            gridUpdates.Select(_ => Unit.Default),
-            this.WhenAnyValue(x => x.ShowArrows).Select(_ => Unit.Default),
+        var flowPreviewTrigger = Signal.Merge(
+            gridUpdates.Select(_ => RxVoid.Default),
+            this.WhenAnyValue(x => x.ShowArrows).Select(_ => RxVoid.Default),
             _flowPreviewRefresh);
 
         flowPreviewTrigger
@@ -189,14 +187,14 @@ public sealed partial class WaterFlowPainterVM : ViewModel {
                 CompositeHeight = height;
                 BusyTasks--;
             })
-            .Subscribe(
+            .SubscribePrimitives(
                 _ => {},
                 e => {
                     BusyTasks--;
                     StatusText = "Failed to build the flow preview, see log.";
                     _logger.Here().Error(e, "Failed to build flow preview: {Message}", e.Message);
                 })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 
     /// <summary>Sets the visible cell range and derives the overview resolution from its extent.</summary>
@@ -268,7 +266,7 @@ public sealed partial class WaterFlowPainterVM : ViewModel {
 
     /// <summary>Refreshes the overview preview after a stroke ended.</summary>
     public void EndStroke() {
-        _flowPreviewRefresh.OnNext(Unit.Default);
+        _flowPreviewRefresh.OnNext(RxVoid.Default);
     }
 
     [ReactiveCommand]
@@ -278,7 +276,7 @@ public sealed partial class WaterFlowPainterVM : ViewModel {
         var snapshot = LastPaintedCell.UndoStack.Pop();
         LastPaintedCell.Flowmap.SetFrom(snapshot);
         EditInvalidated?.Invoke(this, LastPaintedCell);
-        _flowPreviewRefresh.OnNext(Unit.Default);
+        _flowPreviewRefresh.OnNext(RxVoid.Default);
     }
 
     [ReactiveCommand]

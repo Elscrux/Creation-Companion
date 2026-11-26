@@ -1,7 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using Avalonia.Controls;
 using Avalonia.Data;
 using CreationEditor.Avalonia.Models.Mod;
@@ -18,10 +15,11 @@ using MsBox.Avalonia;
 using MsBox.Avalonia.Enums;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Order.DI;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using ReactiveUI.Validation.Extensions;
+using RxVoid = ReactiveUI.Primitives.RxVoid;
 namespace CreationEditor.Avalonia.ViewModels.Mod;
 
 public sealed partial class ModSelectionVM : ViewModel, IModSelectionVM {
@@ -49,15 +47,15 @@ public sealed partial class ModSelectionVM : ViewModel, IModSelectionVM {
     public IObservable<bool> CanSave { get; }
     public IObservable<string> SaveButtonContent => AnyModsActive
         .Select(anyModActive => anyModActive
-            ? Observable.Return("Load " + ActiveMod?.FileName)
+            ? Signal.Return("Load " + ActiveMod?.FileName)
             : ModCreationVM
                 .WhenAnyValue(x => x.NewModName, x => x.NewModType)
                 .Select(_ => "Create " + ModCreationVM.NewModKey?.FileName))
-        .Switch();
+        .SwitchTo();
     public IObservable<bool> AnyModsLoaded { get; }
     public IObservable<bool> AnyModsActive { get; }
 
-    private readonly Subject<Unit> _refreshListings = new();
+    private readonly Signal<RxVoid> _refreshListings = new();
 
     public BindingBase LoadOrderItemIsEnabled { get; } = new Binding(nameof(LoadOrderModItem.MastersValid));
     public Func<IReactiveSelectable, bool> CanSelect { get; } = selectable => selectable is LoadOrderModItem { MastersValid: true };
@@ -133,11 +131,11 @@ public sealed partial class ModSelectionVM : ViewModel, IModSelectionVM {
                     .WhereNotNull()
                     .ToList();
             })
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         _editorEnvironment.ActiveModChanged
-            .Subscribe(UpdateActiveModState)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateActiveModState)
+            .DisposeWith(Disposables);
 
         var connectedMods = _mods.ToObservableChangeSet();
 
@@ -145,11 +143,11 @@ public sealed partial class ModSelectionVM : ViewModel, IModSelectionVM {
             .Filter(this.WhenAnyValue(x => x.ModSearchText)
                 .ThrottleMedium()
                 .Select(searchText => new Func<LoadOrderModItem, bool>(mod =>
-                    searchText.IsNullOrWhitespace()
+                    string.IsNullOrWhiteSpace(searchText)
                  || mod.ModKey.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase))))
             .AddKey(item => item.ModKey)
             .SortBy(item => item.LoadOrderIndex)
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         AnyModsLoaded = connectedMods
             .AutoRefresh(modItem => modItem.IsSelected)
@@ -169,18 +167,18 @@ public sealed partial class ModSelectionVM : ViewModel, IModSelectionVM {
             .CombineLatest(
                 _mods.ObserveCollectionChanges().Select(_ => _mods),
                 (changedMods, allMods) => (ChangedMods: changedMods, AllMods: allMods))
-            .Subscribe(x => SyncActiveModSelection(x.ChangedMods, x.AllMods))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => SyncActiveModSelection(x.ChangedMods, x.AllMods))
+            .DisposeWith(Disposables);
 
         SelectedModValid = this
             .WhenAnyValue(x => x.SelectedMod)
-            .NotNull()
+            .WhereNotNull()
             .Select(CanSelect);
 
         this.WhenAnyValue(x => x.SelectedMod)
-            .NotNull()
-            .Subscribe(UpdateSelectedModDetails)
-            .DisposeWith(this);
+            .WhereNotNull()
+            .SubscribePrimitives(UpdateSelectedModDetails)
+            .DisposeWith(Disposables);
 
         CanSave = ModCreationVM.IsValid().CombineLatest(
             AnyModsLoaded,
@@ -228,7 +226,7 @@ public sealed partial class ModSelectionVM : ViewModel, IModSelectionVM {
                 "*" + modType.ToFileExtension()));
     }
 
-    public void RefreshListings() => _refreshListings.OnNext(Unit.Default);
+    public void RefreshListings() => _refreshListings.OnNext(RxVoid.Default);
 
     public async Task<bool> Save() {
         // Prompt to save the active mod when changing to another mod

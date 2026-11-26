@@ -1,16 +1,18 @@
-﻿using System.Reactive;
-using CreationEditor.Core;
+﻿using CreationEditor.Core;
 using DynamicData.Binding;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Services.Query.Select;
 
 public sealed record QueryFieldSelectorCollectionMemento(IReadOnlyList<QueryFieldSelectorMemento> Selectors);
 
-public interface IQueryFieldSelectorCollection : IReactiveObject, IMementoProvider<QueryFieldSelectorCollectionMemento>, IMementoReceiver<QueryFieldSelectorCollectionMemento> {
+public interface IQueryFieldSelectorCollection : IReactiveObject,
+    IMementoProvider<QueryFieldSelectorCollectionMemento>,
+    IMementoReceiver<QueryFieldSelectorCollectionMemento> {
     IObservableCollection<IQueryFieldSelector> Selectors { get; }
-    IObservable<Unit> SelectionChanged { get; }
+    IObservable<RxVoid> SelectionChanged { get; }
 
-    ReactiveCommand<Unit, Unit> AddNextSelectorCommand { get; }
+    ReactiveCommand<RxVoid, RxVoid> AddNextSelectorCommand { get; }
 
     void SetRootType(Type type);
 

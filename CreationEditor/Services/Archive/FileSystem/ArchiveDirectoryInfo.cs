@@ -1,5 +1,4 @@
 using System.IO.Abstractions;
-using Noggog;
 namespace CreationEditor.Services.Archive.FileSystem;
 
 /// <summary>

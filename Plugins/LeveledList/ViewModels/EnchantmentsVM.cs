@@ -1,6 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive;
-using System.Reactive.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Templates;
@@ -17,8 +15,8 @@ using DynamicData.Binding;
 using LeveledList.Model;
 using LeveledList.Model.Enchantments;
 using LeveledList.Services.Enchantments;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 namespace LeveledList.ViewModels;
@@ -39,7 +37,6 @@ public sealed partial class EnchantmentsVM : ValidatableViewModel {
     [Reactive] public partial IReadOnlyList<ExtendedEnchantmentItem>? SelectedDefinitions { get; set; }
 
     public FlatTreeDataGridSource<EnchantedItem> EnchantmentsSource { get; }
-    public ReactiveCommand<Unit, Unit> GenerateEnchantmentsCommand { get; }
 
     public EnchantmentsVM(
         IStateRepositoryFactory<LeveledListMemento, LeveledListMemento, Guid> stateRepositoryFactory,
@@ -63,7 +60,7 @@ public sealed partial class EnchantmentsVM : ValidatableViewModel {
         GenerationConfig.DefinitionsFolderPath = enchantmentsMemento.Value?.EnchantmentsFolderPath;
 
         var filter = GenerationConfig.WhenAnyValue(x => x.FilterText)
-            .NotNull()
+            .WhereNotNull()
             .Select<string, Func<EnchantedItem, bool>>(filter =>
                 node => searchFilter.Filter(node.EditorID, filter))
             .StartWith(_ => true);
@@ -71,11 +68,9 @@ public sealed partial class EnchantmentsVM : ValidatableViewModel {
         EnchantedItems = _enchantedItems
             .ObserveCollectionChanges()
             .Select(_ => _enchantedItems.AsObservableChangeSet())
-            .Switch()
+            .SwitchTo()
             .Filter(filter)
-            .ToObservableCollection(this);
-
-        GenerateEnchantmentsCommand = ReactiveCommand.CreateRunInBackground(GenerateEnchantments);
+            .ToObservableCollection(Disposables);
 
         EnchantmentsSource = new FlatTreeDataGridSource<EnchantedItem>(EnchantedItems) {
             Columns = {
@@ -83,7 +78,7 @@ public sealed partial class EnchantmentsVM : ValidatableViewModel {
                     "Exists",
                     new FuncDataTemplate<EnchantedItem>((x, _) => new TextBlock {
                         VerticalAlignment = VerticalAlignment.Center,
-                        Text = x?.ExistingEnchanted is not null ? "✅" : string.Empty
+                        Text = x?.ExistingEnchanted is not null ? "✅" : string.Empty,
                     }),
                     options: new TemplateColumnOptions<EnchantedItem> {
                         CompareAscending = (x, y) => {
@@ -103,14 +98,14 @@ public sealed partial class EnchantmentsVM : ValidatableViewModel {
                             var xExists = x.ExistingEnchanted is not null;
                             var yExists = y.ExistingEnchanted is not null;
                             return yExists.CompareTo(xExists);
-                        }
+                        },
                     }
                 ),
                 new TemplateColumn<EnchantedItem>(
                     "EditorID",
                     new FuncDataTemplate<EnchantedItem>((r, _) => new TextBlock {
                         VerticalAlignment = VerticalAlignment.Center,
-                        Text = r?.EditorID
+                        Text = r?.EditorID,
                     }),
                     options: new TemplateColumnOptions<EnchantedItem> {
                         CompareAscending = (x, y) => x?.EditorID.CompareTo(y?.EditorID, StringComparison.OrdinalIgnoreCase) ?? 0,
@@ -121,7 +116,7 @@ public sealed partial class EnchantmentsVM : ValidatableViewModel {
                     "Enchantment",
                     new FuncDataTemplate<EnchantedItem>((x, _) => new TextBlock {
                         VerticalAlignment = VerticalAlignment.Center,
-                        Text = x?.Enchantment.EditorID
+                        Text = x?.Enchantment.EditorID,
                     }),
                     options: new TemplateColumnOptions<EnchantedItem> {
                         CompareAscending = (x, y) => x?.Enchantment.EditorID.CompareTo(y?.Enchantment.EditorID, StringComparison.OrdinalIgnoreCase) ?? 0,
@@ -132,7 +127,7 @@ public sealed partial class EnchantmentsVM : ValidatableViewModel {
                     "Name",
                     new FuncDataTemplate<EnchantedItem>((x, _) => new TextBlock {
                         VerticalAlignment = VerticalAlignment.Center,
-                        Text = x?.Name
+                        Text = x?.Name,
                     }),
                     options: new TemplateColumnOptions<EnchantedItem> {
                         CompareAscending = (x, y) => x?.Name.CompareTo(y?.Name, StringComparison.OrdinalIgnoreCase) ?? 0,
@@ -143,38 +138,39 @@ public sealed partial class EnchantmentsVM : ValidatableViewModel {
                     "Level",
                     new FuncDataTemplate<EnchantedItem>((x, _) => new TextBlock {
                         VerticalAlignment = VerticalAlignment.Center,
-                        Text = x?.EnchantmentLevel.ToString()
+                        Text = x?.EnchantmentLevel.ToString(),
                     }),
                     options: new TemplateColumnOptions<EnchantedItem> {
                         CompareAscending = (x, y) => x?.EnchantmentLevel.CompareTo(y?.EnchantmentLevel) ?? 0,
                         CompareDescending = (x, y) => y?.EnchantmentLevel.CompareTo(x?.EnchantmentLevel) ?? 0,
                     }
                 ),
-            }
+            },
         };
 
         GenerationConfig.WhenAnyValue(x => x.DefinitionsFolderPath)
-            .NotNull()
-            .Subscribe(UpdateDefinitionsFolder)
-            .DisposeWith(this);
+            .WhereNotNull()
+            .SubscribePrimitives(UpdateDefinitionsFolder)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.SelectedDefinitions)
             .CombineLatest(
                 GenerationConfig.ModPicker.SelectedMods,
                 GenerationConfig.RecordPrefixContent.RecordPrefixService.PrefixChanged.ThrottleMedium(),
                 GenerationConfig.EditorIdReplacement.WhenAnyValue(x => x.Pattern, x => x.Replacement).ThrottleMedium(),
-                GenerationConfig.NameReplacement.WhenAnyValue(x => x.Pattern, x => x.Replacement).ThrottleMedium(),
+                GenerationConfig.NameReplacement?.WhenAnyValueUnsafe(x => x.Pattern, x => x.Replacement).Void().ThrottleMedium() ?? Signal.Return(RxVoid.Default),
                 (def, mods, _, _, _) => (Definitions: def, SelectedMods: mods))
             .ThrottleShort()
             .ObserveOnTaskpool()
-            .Subscribe(x => UpdateEnchantmentsShowcase(x.Definitions, x.SelectedMods))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => UpdateEnchantmentsShowcase(x.Definitions, x.SelectedMods))
+            .DisposeWith(Disposables);
     }
 
     private void LoadDefinitions(string directoryPath) {
         EnchantmentsDefinitions.LoadOptimized(GetDefinitions(directoryPath));
     }
 
+    [ReactiveCommand(RunInBackground = true)]
     private void GenerateEnchantments() {
         if (SelectedDefinitions is null) return;
 

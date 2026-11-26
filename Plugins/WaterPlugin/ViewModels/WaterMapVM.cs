@@ -1,6 +1,4 @@
-﻿using System.Reactive;
-using System.Reactive.Linq;
-using Avalonia.Media;
+﻿using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CreationEditor;
 using CreationEditor.Avalonia;
@@ -12,6 +10,7 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 using WaterPlugin.Services;
@@ -36,7 +35,7 @@ public sealed partial class WaterMapVM : ViewModel {
 
     public ObservableCollectionExtended<PresetVM> Presets { get; } = [];
 
-    public ReactiveCommand<Unit, Unit> GenerateWaterMapCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> GenerateWaterMapCommand { get; }
     [Reactive] public partial float ReflectivityAmount { get; set; }
     [Reactive] public partial float ReflectionMagnitude { get; set; }
     public IObservable<bool> CanGenerate { get; set; }
@@ -64,7 +63,7 @@ public sealed partial class WaterMapVM : ViewModel {
                 x => x.DeepWaterMap.Source,
                 x => x.ReflectionMap.Source,
                 x => x.PresetMap.Source)
-            .Select(x => x.Item1 is not null && x.Item2 is not null && x.Item3 is not null && x.Item4 is not null);
+            .Select(x => x.Property1 is not null && x.Property2 is not null && x.Property3 is not null && x.Property4 is not null);
 
         var presetsValid = Presets.ToObservableChangeSet()
             .AutoRefresh(x => x.Color)
@@ -111,9 +110,7 @@ public sealed partial class PresetVM : ViewModel {
     [Reactive] public partial Color Color { get; set; }
     [Reactive] public partial FormKey WaterType { get; set; }
 
-    public PresetVM() {
-        Color = Colors.White;
-    }
+    public PresetVM() => Color = Colors.White;
 }
 
 public sealed partial class ImageSelectionVM : ViewModel {
@@ -122,7 +119,7 @@ public sealed partial class ImageSelectionVM : ViewModel {
 
     public ImageSelectionVM() {
         this.WhenAnyValue(x => x.FilePath)
-            .Subscribe(_ => UpdateImage());
+            .SubscribePrimitives(UpdateImage);
     }
 
     private void UpdateImage() {

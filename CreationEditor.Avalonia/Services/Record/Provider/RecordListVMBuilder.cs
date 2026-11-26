@@ -3,7 +3,7 @@ using CreationEditor.Avalonia.Services.Record.List.ExtraColumns;
 using CreationEditor.Avalonia.ViewModels.Record.List;
 using CreationEditor.Services.Filter;
 using Mutagen.Bethesda.Plugins;
-using Noggog;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Services.Record.Provider;
 
 public sealed class RecordListVMBuilder(
@@ -36,7 +36,7 @@ public sealed class RecordListVMBuilder(
 
     public IRecordListVM BuildWithSource(IRecordProvider recordProvider) {
         var recordListVM = recordListVMFactory(recordProvider);
-        recordProvider.DisposeWith(recordListVM);
+        recordProvider.DisposeWith(recordListVM.Disposables);
 
         if (_extraColumnsBuilder is not null) {
             recordListVM.Columns.AddRange(_extraColumnsBuilder.Build());

@@ -1,34 +1,14 @@
-using System.Reactive;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Views.Asset.Picker.Folder;
 
-public class AFolderPicker : ActivatableTemplatedControl {
-    public static readonly StyledProperty<string> TitleProperty
-        = AvaloniaProperty.Register<AFolderPicker, string>(nameof(Title), "Pick");
-
-    public string Title {
-        get => GetValue(TitleProperty);
-        set => SetValue(TitleProperty, value);
-    }
-
-    public static readonly StyledProperty<string?> FolderPathProperty
-        = AvaloniaProperty.Register<AFolderPicker, string?>(nameof(FolderPath));
-
-    public string? FolderPath {
-        get => GetValue(FolderPathProperty);
-        set => SetValue(FolderPathProperty, value);
-    }
-
-    public static readonly StyledProperty<ReactiveCommand<Unit, Unit>> PickProperty
-        = AvaloniaProperty.Register<AFolderPicker, ReactiveCommand<Unit, Unit>>(nameof(Pick));
-
-    public ReactiveCommand<Unit, Unit> Pick {
-        get => GetValue(PickProperty);
-        set => SetValue(PickProperty, value);
-    }
+public partial class AFolderPicker : ActivatableTemplatedControl {
+    [GeneratedStyledProperty(DefaultValue = "Pick")] public partial string Title { get; set; }
+    [GeneratedStyledProperty] public partial string? FolderPath { get; set; }
+    [GeneratedStyledProperty] public partial ReactiveCommand<RxVoid, RxVoid> Pick { get; set; }
 
     private IStorageFolder? _startFolder;
 

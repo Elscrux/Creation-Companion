@@ -5,13 +5,7 @@ using Mutagen.Bethesda.Plugins.Records;
 namespace CreationEditor.Avalonia.Views.Reference;
 
 public partial class ReferenceWindow : FAAppWindow {
-    public static readonly StyledProperty<ReferenceBrowserVM?> RecordReferenceBrowserVMProperty
-        = AvaloniaProperty.Register<ReferenceWindow, ReferenceBrowserVM?>(nameof(ReferenceBrowserVM));
-
-    public ReferenceBrowserVM? ReferenceBrowserVM {
-        get => GetValue(RecordReferenceBrowserVMProperty);
-        set => SetValue(RecordReferenceBrowserVMProperty, value);
-    }
+    [GeneratedStyledProperty] public partial ReferenceBrowserVM? ReferenceBrowserVM { get; set; }
 
     public ReferenceWindow() {
         InitializeComponent();

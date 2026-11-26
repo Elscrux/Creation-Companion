@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Reactive;
-using System.Reactive.Disposables;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.PanAndZoom;
@@ -10,11 +8,13 @@ using Avalonia.Media.Imaging;
 using Avalonia.Rendering;
 using Avalonia.Threading;
 using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using SkiaSharp;
 using WaterFlowPainter.Model;
 using WaterFlowPainter.Services;
 using WaterFlowPainter.ViewModels;
+using RxVoid = ReactiveUI.Primitives.RxVoid;
 namespace WaterFlowPainter.Views;
 
 /// <summary>
@@ -31,7 +31,7 @@ public sealed class WaterFlowCanvasOverlay : Control, ICustomHitTest, IDisposabl
     private static readonly TimeSpan FrameTime = TimeSpan.FromMilliseconds(33);
     private static readonly FlowmapRenderer Renderer = new();
 
-    private readonly CompositeDisposable _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
     private readonly DispatcherTimer _timer;
     private WaterFlowPainterVM? _viewModel;
     private ZoomBorder? _zoomBorder;
@@ -61,7 +61,7 @@ public sealed class WaterFlowCanvasOverlay : Control, ICustomHitTest, IDisposabl
         InvalidateVisual();
 
         _viewModel.EditInvalidated += OnEditInvalidated;
-        _disposables.Add(Disposable.Create(() => _viewModel.EditInvalidated -= OnEditInvalidated));
+        _disposables.Add(new ActionDisposable(() => _viewModel.EditInvalidated -= OnEditInvalidated));
 
         _disposables.Add(_viewModel.WhenAnyValue(
                 x => x.CompositeWidth,
@@ -69,8 +69,8 @@ public sealed class WaterFlowCanvasOverlay : Control, ICustomHitTest, IDisposabl
                 x => x.OverviewCellSize,
                 x => x.LeftCell,
                 x => x.TopCell,
-                (_, _, _, _, _) => Unit.Default)
-            .Subscribe(_ => {
+                (_, _, _, _, _) => RxVoid.Default)
+            .SubscribePrimitives(_ => {
                 UpdateSimulations();
                 InvalidateVisual();
             }));

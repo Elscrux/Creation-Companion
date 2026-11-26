@@ -3,14 +3,13 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using CreationEditor.Avalonia.Models.Record.List.ExtraColumns;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
 namespace CreationEditor.Avalonia.Services.Record.List.ExtraColumns;
 
 public sealed class ExtraColumnsBuilder(IExtraColumnProvider provider) : IExtraColumnsBuilder {
     private readonly ConcurrentDictionary<IUntypedExtraColumns, byte> _extraColumns = [];
 
     public IExtraColumnsBuilder AddRecordType(Type recordType) {
-        foreach (var @interface in recordType.AsEnumerable().Concat(recordType.GetInterfaces())) {
+        foreach (var @interface in recordType.GetInterfaces().Append(recordType)) {
             if (!provider.ExtraColumnsCache.TryGetValue(@interface, out var extraColumns)) continue;
 
             foreach (var extraColumn in extraColumns) {
@@ -27,9 +26,7 @@ public sealed class ExtraColumnsBuilder(IExtraColumnProvider provider) : IExtraC
     }
 
     public IExtraColumnsBuilder AddRecordType<TRecord>()
-        where TRecord : IMajorRecordQueryableGetter {
-        return AddRecordType(typeof(TRecord));
-    }
+        where TRecord : IMajorRecordQueryableGetter => AddRecordType(typeof(TRecord));
 
     public IExtraColumnsBuilder AddColumnType(Type columnType) {
         if (Activator.CreateInstance(columnType) is IUntypedExtraColumns extraColumns) {
@@ -40,9 +37,7 @@ public sealed class ExtraColumnsBuilder(IExtraColumnProvider provider) : IExtraC
     }
 
     public IExtraColumnsBuilder AddColumnType<TExtraColumns>()
-        where TExtraColumns : IUntypedExtraColumns {
-        return AddColumnType(typeof(TExtraColumns));
-    }
+        where TExtraColumns : IUntypedExtraColumns => AddColumnType(typeof(TExtraColumns));
 
     public IEnumerable<DataGridColumn> Build() {
         var finalColumns = _extraColumns

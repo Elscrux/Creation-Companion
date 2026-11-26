@@ -1,15 +1,13 @@
 ﻿using System.ComponentModel;
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using CreationEditor.Avalonia.Models.Mod.Editor;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.Record;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
 using ReactiveMarbles.ObservableEvents;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Services.Record.Editor;
 
@@ -31,10 +29,10 @@ public enum RecordUpdateReason {
 public sealed record RecordUpdate<TMajorRecord>(TMajorRecord Record, RecordUpdateReason Reason)
     where TMajorRecord : class, IMajorRecordGetter;
 
-public interface IRecordEditorCore : IDisposableDropoff {
-    ReactiveCommand<Unit, Unit> SaveCommand { get; }
-    ReactiveCommand<Unit, Unit> UndoCommand { get; }
-    ReactiveCommand<Unit, Unit> RedoCommand { get; }
+public interface IRecordEditorCore : IMultipleDisposables {
+    ReactiveCommand<RxVoid, RxVoid> SaveCommand { get; }
+    ReactiveCommand<RxVoid, RxVoid> UndoCommand { get; }
+    ReactiveCommand<RxVoid, RxVoid> RedoCommand { get; }
 
     ILinkCacheProvider LinkCacheProvider { get; }
 }
@@ -75,16 +73,17 @@ public sealed partial class RecordEditorCore<TEditableRecord, TMajorRecord, TMaj
     public TMajorRecord Record { get; set; }
     [Reactive] public partial TEditableRecord EditableRecord { get; set; }
 
-    private readonly Subject<RecordUpdate<TMajorRecordGetter>> _recordChanged = new();
+    private readonly Signal<RecordUpdate<TMajorRecordGetter>> _recordChanged = new();
     public IObservable<RecordUpdate<TMajorRecordGetter>> RecordChanged => _recordChanged;
 
-    public ReactiveCommand<Unit, Unit> UndoCommand => RecordEditorHistory.UndoCommand;
-    public ReactiveCommand<Unit, Unit> RedoCommand => RecordEditorHistory.RedoCommand;
-    public ReactiveCommand<IDatedItem<TMajorRecordGetter>, Unit> ApplyRecordHistory => RecordEditorHistory.SetToStateCommand;
+    public ReactiveCommand<RxVoid, RxVoid> UndoCommand => RecordEditorHistory.UndoCommand;
+    public ReactiveCommand<RxVoid, RxVoid> RedoCommand => RecordEditorHistory.RedoCommand;
+    public ReactiveCommand<IDatedItem<TMajorRecordGetter>, RxVoid> ApplyRecordHistory => RecordEditorHistory.SetToStateCommand;
 
     public RecordEditorCore(
         TMajorRecord record,
-        Func<IRecordEditorCore<TEditableRecord, TMajorRecord, TMajorRecordGetter>, RecordEditorValidator<TEditableRecord, TMajorRecord, TMajorRecordGetter>> recordEditorValidatorFactory,
+        Func<IRecordEditorCore<TEditableRecord, TMajorRecord, TMajorRecordGetter>, RecordEditorValidator<TEditableRecord, TMajorRecord, TMajorRecordGetter>>
+            recordEditorValidatorFactory,
         EditableRecordConverter<TEditableRecord, TMajorRecord, TMajorRecordGetter> convertEditableRecord,
         IRecordController recordController,
         IRecordEditorController recordEditorController,
@@ -104,22 +103,22 @@ public sealed partial class RecordEditorCore<TEditableRecord, TMajorRecord, TMaj
                 UpdateRecord(RecordUpdateReason.History);
             });
 
-        this.WhenAnyValue(x => x.EditableRecord)
-            .Subscribe(editableRecord => {
+        this.WhenAnyValueUnsafe(x => x.EditableRecord)
+            .SubscribePrimitives(editableRecord => {
                 (editableRecord as INotifyPropertyChanged).Events().PropertyChanged
-                    .Subscribe(_ => UpdateRecord(RecordUpdateReason.Edit));
+                    .SubscribePrimitives(_ => UpdateRecord(RecordUpdateReason.Edit));
                 // todo, merge all nested fields (or forward them via the EditableRecord implementation?) .Merge((editableRecord.NestedRecord as INotifyPropertyChanged).Events().PropertyChanged)
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
 
         recordController.RecordInActiveModChanged
             .OfType<TMajorRecordGetter>()
             .Where(r => r.FormKey == Record.FormKey)
-            .Subscribe(r => {
+            .SubscribePrimitives(r => {
                 EditableRecord = convertEditableRecord.ConvertToEditable(r);
-                UpdateRecord( RecordUpdateReason.External);
+                UpdateRecord(RecordUpdateReason.External);
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 
     [ReactiveCommand]

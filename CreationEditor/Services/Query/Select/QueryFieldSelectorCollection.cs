@@ -1,29 +1,29 @@
 ﻿using System.Numerics;
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins;
 using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Services.Query.Select;
 
 public sealed partial class QueryFieldSelectorCollection : ReactiveObject, IQueryFieldSelectorCollection, IDisposable {
-    private readonly DisposableBucket _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
     private readonly ObservableCollectionExtended<IQueryFieldSelector> _selectors = [];
     public IObservableCollection<IQueryFieldSelector> Selectors => _selectors;
 
-    private readonly Subject<Unit> _selectionChanged = new();
-    public IObservable<Unit> SelectionChanged => _selectionChanged;
+    private readonly Signal<RxVoid> _selectionChanged = new();
+    public IObservable<RxVoid> SelectionChanged => _selectionChanged;
     public IObservable<bool> CanAddNextSelector { get; }
     public Func<IQueryField, bool>? SelectorFilter { get; set; }
 
     public QueryFieldSelectorCollection() {
         var selectionChanges = _selectors.ToObservableChangeSet()
             .AutoRefresh(x => x.SelectedField)
-            .Unit()
+            .Void()
             .Merge(_selectors.WhenCollectionChanges());
 
         CanAddNextSelector = selectionChanges.Select(_ => {
@@ -40,9 +40,9 @@ public sealed partial class QueryFieldSelectorCollection : ReactiveObject, IQuer
         });
 
         selectionChanges
-            .Subscribe(_ => {
+            .SubscribePrimitives(_ => {
                 UpdateSelectors();
-                _selectionChanged.OnNext(Unit.Default);
+                _selectionChanged.OnNext(RxVoid.Default);
             })
             .DisposeWith(_disposables);
     }

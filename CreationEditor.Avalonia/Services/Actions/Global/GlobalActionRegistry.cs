@@ -1,12 +1,11 @@
-using System.Reactive;
-using System.Reactive.Disposables;
 using Avalonia.Threading;
 using CreationEditor.Avalonia.Services.HotKey;
 using CreationEditor.Avalonia.Services.Plugin;
 using CreationEditor.Services.Plugin;
 using DynamicData;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Avalonia.Services.Actions.Global;
 
 /// <summary>
@@ -15,7 +14,7 @@ namespace CreationEditor.Avalonia.Services.Actions.Global;
 public sealed class GlobalActionRegistry : IDisposable {
     private readonly IHotkeyService _hotkeyService;
     private readonly IDockFactory _dockFactory;
-    private readonly CompositeDisposable _disposables = [];
+    private readonly MultipleDisposable _disposables = [];
 
     public SourceCache<GlobalAction, string> Actions { get; } = new(x => x.Id);
 
@@ -32,7 +31,7 @@ public sealed class GlobalActionRegistry : IDisposable {
         if (pluginService is not null) {
             pluginService.PluginsRegistered
                 .ObserveOnGui()
-                .Subscribe(plugins => {
+                .SubscribePrimitives(plugins => {
                     foreach (var plugin in plugins.OfType<IMenuPluginDefinition>()) {
                         Register(CreatePluginAction(plugin));
                     }
@@ -41,7 +40,7 @@ public sealed class GlobalActionRegistry : IDisposable {
 
             pluginService.PluginsUnregistered
                 .ObserveOnGui()
-                .Subscribe(plugins => Unregister(plugins.OfType<IMenuPluginDefinition>().Select(x => x.Name)))
+                .SubscribePrimitives(plugins => Unregister(plugins.OfType<IMenuPluginDefinition>().Select(x => x.Name)))
                 .DisposeWith(_disposables);
         }
     }
@@ -56,7 +55,7 @@ public sealed class GlobalActionRegistry : IDisposable {
 
         foreach (var newAction in newActions) {
             if (newAction.HotKey is not null) {
-                _hotkeyService.Register(newAction.HotKey, () => newAction.Command?.Execute().Subscribe());
+                _hotkeyService.Register(newAction.HotKey, () => newAction.Command?.Execute().SubscribePrimitives());
             }
         }
     }
@@ -85,7 +84,7 @@ public sealed class GlobalActionRegistry : IDisposable {
         Dispatcher.UIThread.Invoke(() => plugin.Icon),
         50);
 
-    private ReactiveCommand<Unit, Unit> CreateOpenPluginCommand(IMenuPluginDefinition plugin) {
+    private ReactiveCommand<RxVoid, RxVoid> CreateOpenPluginCommand(IMenuPluginDefinition plugin) {
         return ReactiveCommand.Create(() => _dockFactory.OpenFireAndForget(plugin));
     }
 

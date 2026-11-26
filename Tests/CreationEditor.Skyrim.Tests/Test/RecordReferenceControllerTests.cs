@@ -1,4 +1,3 @@
-using System.Reactive.Linq;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.Record;
 using CreationEditor.Services.Mutagen.References;
@@ -6,6 +5,7 @@ using CreationEditor.Skyrim.Tests.AutoData;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Tests.Test;
 
 public sealed class RecordReferenceControllerTests {
@@ -17,7 +17,7 @@ public sealed class RecordReferenceControllerTests {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = referenceService.IsLoading
             .Where(loading => !loading)
-            .Subscribe(_ => completion.TrySetResult());
+            .SubscribePrimitives(_ => completion.TrySetResult());
 
         if (!referenceService.IsLoadingCurrently) {
             completion.TrySetResult();
@@ -33,7 +33,7 @@ public sealed class RecordReferenceControllerTests {
     private static async Task ApplyAndWaitForReload(IReferenceService referenceService, Action action) {
         var sawLoading = false;
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = referenceService.IsLoading.Subscribe(loading => {
+        using var subscription = referenceService.IsLoading.SubscribePrimitives(loading => {
             if (loading) {
                 sawLoading = true;
             } else if (sawLoading) {

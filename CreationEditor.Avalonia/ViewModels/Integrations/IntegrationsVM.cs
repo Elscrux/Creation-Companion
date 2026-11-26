@@ -1,10 +1,8 @@
-﻿using System.Reactive.Linq;
-using CreationEditor.Avalonia.ViewModels.Config;
+﻿using CreationEditor.Avalonia.ViewModels.Config;
 using CreationEditor.Services.Integrations;
 using CreationEditor.Services.Integrations.Sources;
 using DynamicData.Binding;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Integrations;
 
@@ -49,12 +47,12 @@ public sealed partial class IntegrationsVM : ViewModel {
         SelectedIntegrationCategory = IntegrationCategories.FirstOrDefault();
 
         this.WhenAnyValue(x => x.SelectedIntegrationCategory)
-            .Subscribe(_ => Refresh())
-            .DisposeWith(this);
+            .SubscribePrimitives(Refresh)
+            .DisposeWith(Disposables);
 
         registry.IntegrationsChanged
-            .Subscribe(_ => Refresh())
-            .DisposeWith(this);
+            .SubscribePrimitives(Refresh)
+            .DisposeWith(Disposables);
 
         Refresh();
     }
@@ -89,7 +87,7 @@ public sealed partial class IntegrationsVM : ViewModel {
             var item = new IntegrationItemVM(descriptor, registration, _registry, _sourceManager);
             _itemSubscriptions.Add(item
                 .WhenAnyValue(x => x.UpdateAvailable)
-                .Subscribe(_ => UpdateHasUpdates()));
+                .SubscribePrimitives(UpdateHasUpdates));
             RegisteredIntegrations.Add(item);
         }
 

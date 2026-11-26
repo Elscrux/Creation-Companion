@@ -1,14 +1,13 @@
-﻿using System.Collections.ObjectModel;
-using System.Reactive;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using CreationEditor.Avalonia.Services.Actions;
 using CreationEditor.Avalonia.Services.Asset;
+using CreationEditor.Avalonia.ViewModels.DataSource;
 using CreationEditor.Services.Asset;
 using CreationEditor.Services.DataSource;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins.Assets;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.ViewModels.Asset.Browser;
 
 public enum TextureFormatFilter {
@@ -22,7 +21,7 @@ public enum TextureFormatFilter {
     Other,
 }
 
-public interface IAssetBrowserVM : IDisposableDropoff {
+public interface IAssetBrowserVM : IReactiveObject {
     string SearchText { get; set; }
     bool ShowEmptyDirectories { get; set; }
     bool ShowIgnoredDirectories { get; set; }
@@ -50,19 +49,18 @@ public interface IAssetBrowserVM : IDisposableDropoff {
     bool ShowSeq { get; set; }
     bool ShowTranslations { get; set; }
 
-    ReactiveCommand<Unit, Unit> ClearTextureFiltersCommand { get; }
-    ReactiveCommand<Unit, Unit> UndoCommand { get; }
-    ReactiveCommand<Unit, Unit> RedoCommand { get; }
+    ReactiveCommand<RxVoid, RxVoid> ClearTextureFiltersCommand { get; }
+    ReactiveCommand<RxVoid, RxVoid> UndoCommand { get; }
+    ReactiveCommand<RxVoid, RxVoid> RedoCommand { get; }
 
-    ReactiveCommand<DataRelativePath, Unit> MoveToPathCommand { get; }
+    ReactiveCommand<DataRelativePath, RxVoid> MoveToPathCommand { get; }
 
     bool IsBusyLoadingAssets { get; set; }
     bool IsBusyLoadingReferences { get; set; }
 
     HierarchicalTreeDataGridSource<IDataSourceLink> AssetTreeSource { get; }
-    IDataSource DataSource { get; set; }
-    ReadOnlyObservableCollection<IDataSource> DataSourceSelections { get; }
 
+    SingleDataSourcePickerVM DataSourcePickerVM { get; }
     IAssetContextActionsProvider AssetContextActionsProvider { get; }
     IGenericContextActionsProvider GenericContextActionsProvider { get; }
     IAssetTypeService AssetTypeService { get; }

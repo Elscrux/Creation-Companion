@@ -13,14 +13,13 @@ using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Mutagen.Bethesda.Skyrim.Assets;
 using Mutagen.Bethesda.Skyrim.Records.Assets.VoiceType;
-using Noggog;
 using Serilog;
 namespace DialogueExporter.Services.VoiceSheets;
 
 public enum InclusionMode {
     All,
     OnlyVoiced,
-    OnlyUnvoiced
+    OnlyUnvoiced,
 }
 
 public sealed class ExportVoiceSheets(
@@ -215,7 +214,7 @@ public sealed class ExportVoiceSheets(
             DialogTopic.SubtypeEnum.VoicePowerStartLong => "You start using a voice power and will continue to say more words",
             DialogTopic.SubtypeEnum.VoicePowerEndShort => "You finish saying the voice power, just saying word two",
             DialogTopic.SubtypeEnum.VoicePowerEndLong => "You finish saying the voice power, saying word two and three",
-            _ => null
+            _ => null,
         };
 
         if (type is not null) return (type, null, null, false);
@@ -277,9 +276,9 @@ public sealed class ExportVoiceSheets(
                                     lastAction = a;
                                     return a.Topic.TryResolve(LinkCache);
                                 })
-                                .NotNull()
+                                .WhereNotNull()
                                 .Select(t => t.Responses.FirstOrDefault())
-                                .NotNull()
+                                .WhereNotNull()
                                 .FirstOrDefault(t => t.Responses.Count > 0 || !t.ResponseData.IsNull);
 
                             var speakers = string.Join(", ", aliases);
@@ -627,7 +626,7 @@ public sealed class ExportVoiceSheets(
             ILeveledNpcGetter { Entries: {} entries } => entries.Select(entry => entry.Data)
                 .WhereNotNull()
                 .SelectMany(entry => GetNpcTemplateVoiceTypes(entry.Reference)),
-            _ => []
+            _ => [],
         };
     }
 
@@ -642,7 +641,7 @@ public sealed class ExportVoiceSheets(
                 return npcSpawn switch {
                     ILeveledNpcGetter leveled => GetNpcsDefiningVoiceType(leveled),
                     INpcGetter npc => [npc],
-                    _ => []
+                    _ => [],
                 };
             });
     }
@@ -660,5 +659,5 @@ public enum SpeakerType {
     Faction,
     Race,
     VoiceType,
-    Anyone
+    Anyone,
 }

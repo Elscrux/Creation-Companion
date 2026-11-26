@@ -2,7 +2,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO.Abstractions;
-using System.Reactive.Linq;
 using System.Text;
 using AnalyzerPlugin.Services;
 using Avalonia;
@@ -34,8 +33,10 @@ using Mutagen.Bethesda.Analyzers.Reporting.Handlers;
 using Mutagen.Bethesda.Analyzers.SDK.Analyzers;
 using Mutagen.Bethesda.Analyzers.SDK.Topics;
 using Mutagen.Bethesda.Plugins;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 namespace AnalyzerPlugin.ViewModels;
@@ -131,8 +132,8 @@ public sealed partial class AnalyzerVM : ViewModel {
         this.WhenAnyValue(x => x.MinimumSeverity)
             .Skip(1)
             .ThrottleLong()
-            .Subscribe(UpdateMinimumSeverity)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateMinimumSeverity)
+            .DisposeWith(Disposables);
 
         var topics = analyzers
             .SelectMany(analyzer => {
@@ -153,25 +154,25 @@ public sealed partial class AnalyzerVM : ViewModel {
         FilteredTopics = Topics.ToObservableChangeSet<IObservableCollection<TopicItem>, TopicItem>()
             .Filter(this.WhenAnyValue(x => x.TopicSearchText)
                 .Select(searchText => new Func<TopicItem, bool>(topic =>
-                    searchText.IsNullOrWhitespace()
+                    searchText.IsNullOrWhiteSpace()
                  || topic.TopicDefinition.Title.Contains(searchText, StringComparison.OrdinalIgnoreCase))))
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         TopicsSeverityGroup = new Group<TopicItem>(t => t.TopicDefinition.Severity, IsTopicsGroupedBySeverity);
         TopicsRecordTypeGroup = new Group<TopicItem>(t => t.RecordTypeName, IsTopicsGroupedByRecordType);
 
         this.WhenAnyValue(x => x.IsTopicsGroupedBySeverity)
-            .Subscribe(x => TopicsSeverityGroup.IsGrouped = TopicSearchText.IsNullOrEmpty() && x)
-            .DisposeWith(this);
+            .SubscribePrimitives(x => TopicsSeverityGroup.IsGrouped = TopicSearchText.IsNullOrEmpty() && x)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.IsTopicsGroupedByRecordType)
-            .Subscribe(x => TopicsRecordTypeGroup.IsGrouped = TopicSearchText.IsNullOrEmpty() && x)
-            .DisposeWith(this);
+            .SubscribePrimitives(x => TopicsRecordTypeGroup.IsGrouped = TopicSearchText.IsNullOrEmpty() && x)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.TopicSearchText)
             .CombineLatest(FilteredTopics.WhenCollectionChanges(), (searchText, _) => searchText)
-            .Subscribe(SearchTopics)
-            .DisposeWith(this);
+            .SubscribePrimitives(SearchTopics)
+            .DisposeWith(Disposables);
 
         AnyModsSelected = ModPickerVM.SelectedMods.Any();
 
@@ -188,18 +189,18 @@ public sealed partial class AnalyzerVM : ViewModel {
 
         activeTopicsChanged
             .Skip(1)
-            .Subscribe(SaveTopics)
-            .DisposeWith(this);
+            .SubscribePrimitives(SaveTopics)
+            .DisposeWith(Disposables);
 
         GroupedTopics = new GroupCollection<TopicItem>(FilteredTopics, TopicsSeverityGroup, TopicsRecordTypeGroup);
 
         FilteredResults = Results.ToObservableChangeSet<IObservableCollection<AnalyzerResult>, AnalyzerResult>()
             .Filter(this.WhenAnyValue(x => x.ResultsSearchText)
                 .Select(searchText => new Func<AnalyzerResult, bool>(result =>
-                    searchText.IsNullOrWhitespace()
+                    searchText.IsNullOrWhiteSpace()
                  || result.Topic.FormattedTopic.TopicDefinition.Title.Contains(searchText, StringComparison.OrdinalIgnoreCase)
                  || result.Topic.FormattedTopic.FormattedMessage.Contains(searchText, StringComparison.OrdinalIgnoreCase))))
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         ResultsRecordTypeGroup = new Group<AnalyzerResult>(result => GetRecordTypeName(result.Record?.Type), IsResultsGroupedByRecordType);
         ResultsRecordGroup = new Group<AnalyzerResult>(result => result.Record, IsResultsGroupedByRecord);
@@ -207,24 +208,24 @@ public sealed partial class AnalyzerVM : ViewModel {
         ResultsTopicGroup = new Group<AnalyzerResult>(result => result.Topic.TopicDefinition, IsResultsGroupedByTopic);
 
         this.WhenAnyValue(x => x.IsResultsGroupedByRecordType)
-            .Subscribe(x => ResultsRecordTypeGroup.IsGrouped = ResultsSearchText.IsNullOrEmpty() && x)
-            .DisposeWith(this);
+            .SubscribePrimitives(x => ResultsRecordTypeGroup.IsGrouped = ResultsSearchText.IsNullOrEmpty() && x)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.IsResultsGroupedByRecord)
-            .Subscribe(x => ResultsRecordGroup.IsGrouped = ResultsSearchText.IsNullOrEmpty() && x)
-            .DisposeWith(this);
+            .SubscribePrimitives(x => ResultsRecordGroup.IsGrouped = ResultsSearchText.IsNullOrEmpty() && x)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.IsResultsGroupedBySeverity)
-            .Subscribe(x => ResultsSeverityGroup.IsGrouped = ResultsSearchText.IsNullOrEmpty() && x)
-            .DisposeWith(this);
+            .SubscribePrimitives(x => ResultsSeverityGroup.IsGrouped = ResultsSearchText.IsNullOrEmpty() && x)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.IsResultsGroupedByTopic)
-            .Subscribe(x => ResultsTopicGroup.IsGrouped = ResultsSearchText.IsNullOrEmpty() && x)
-            .DisposeWith(this);
+            .SubscribePrimitives(x => ResultsTopicGroup.IsGrouped = ResultsSearchText.IsNullOrEmpty() && x)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.ResultsSearchText)
             .CombineLatest(FilteredResults.WhenCollectionChanges(), (searchText, _) => searchText)
-            .Subscribe(UpdateResultsGrouping);
+            .SubscribePrimitives(UpdateResultsGrouping);
 
         GroupedResults = new GroupCollection<AnalyzerResult>(FilteredResults, ResultsRecordTypeGroup, ResultsRecordGroup, ResultsSeverityGroup, ResultsTopicGroup);
 
@@ -377,20 +378,20 @@ public sealed partial class AnalyzerVM : ViewModel {
                 .Publish()
                 .RefCount();
 
-            var disposableBucket = new DisposableBucket();
+            var multipleDisposable = new MultipleDisposable();
 
             Dispatcher.UIThread.Post(void () => {
                 Results.Clear();
 
                 // Add results in batches to avoid UI freezing
                 resultsObservable.Where(result => selectedTopicIds.Contains(result.Topic.TopicDefinition.Id))
-                    .Subscribe(result => Results.Add(result))
+                    .SubscribePrimitives(result => Results.Add(result))
                     // ReSharper disable once AccessToDisposedClosure - dispose called after await
-                    .DisposeWith(disposableBucket);
+                    .DisposeWith(multipleDisposable);
             });
 
             await resultsObservable;
-            disposableBucket.Dispose();
+            multipleDisposable.Dispose();
         });
     }
 

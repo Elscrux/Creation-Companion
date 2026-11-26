@@ -1,5 +1,4 @@
 ﻿using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
 namespace CreationEditor;
 
 public static class GenderedItemExtension {
@@ -8,15 +7,15 @@ public static class GenderedItemExtension {
             var maleString = stringSelector(genderedItem.Male);
             var femaleString = stringSelector(genderedItem.Female);
 
-            if (maleString.IsNullOrWhitespace()) {
-                if (femaleString.IsNullOrWhitespace()) {
+            if (maleString.IsNullOrWhiteSpace()) {
+                if (femaleString.IsNullOrWhiteSpace()) {
                     return string.Empty;
                 }
 
                 return femaleString;
             }
 
-            if (femaleString.IsNullOrWhitespace()) return maleString;
+            if (femaleString.IsNullOrWhiteSpace()) return maleString;
 
             return string.Equals(maleString, femaleString)
                 ? maleString

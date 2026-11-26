@@ -1,8 +1,6 @@
-﻿using System.Reactive.Linq;
-using CreationEditor.Avalonia.Views;
-using Noggog;
+﻿using CreationEditor.Avalonia.Views;
 using PromoteToMaster.ViewModels;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace PromoteToMaster.Views;
 
 public partial class PromotionWindow : ActivatableAppWindow {
@@ -14,9 +12,9 @@ public partial class PromotionWindow : ActivatableAppWindow {
         base.WhenActivated();
 
         this.WhenAnyValue(x => x.DataContext)
-            .NotNull()
+            .WhereNotNull()
             .OfType<PromoteToMasterVM>()
-            .Subscribe(UpdateTitleFromRecords)
+            .SubscribePrimitives(UpdateTitleFromRecords)
             .DisposeWith(ActivatedDisposable);
     }
 
@@ -26,7 +24,7 @@ public partial class PromotionWindow : ActivatableAppWindow {
             : $"Promote {vm.RecordsToPromote[0].Record.EditorID ?? vm.RecordsToPromote[0].Record.FormKey.ToString()}";
 
         vm.PromoteCommand
-            .Subscribe(_ => Close())
+            .SubscribePrimitives(_ => Close())
             .DisposeWith(ActivatedDisposable);
     }
 }

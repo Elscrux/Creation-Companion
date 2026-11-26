@@ -1,6 +1,4 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using CreationEditor.Services.Asset;
+﻿using CreationEditor.Services.Asset;
 using CreationEditor.Services.DataSource;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.FormLink;
@@ -16,11 +14,13 @@ using Mutagen.Bethesda.Plugins.Assets;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ScriptFileParser = CreationEditor.Services.Mutagen.References.Parser.ScriptFileParser;
 namespace CreationEditor.Services.Mutagen.References;
 
 public sealed class ReferenceService : ReactiveObject, IReferenceService {
-    private readonly DisposableBucket _disposableBucket = new();
+    private readonly MultipleDisposable _multipleDisposable = new();
     private readonly IEditorEnvironment _editorEnvironment;
     private readonly IMutagenCommonAspectsProvider _mutagenCommonAspectsProvider;
 
@@ -259,15 +259,15 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
 
         IsLoading
             .ToProperty(this, x => x.IsLoadingCurrently)
-            .DisposeWith(_disposableBucket);
+            .DisposeWith(_multipleDisposable);
 
         IsLoadingAssetReferences
             .ToProperty(this, x => x.IsLoadingAssetReferencesCurrently)
-            .DisposeWith(_disposableBucket);
+            .DisposeWith(_multipleDisposable);
 
         IsLoadingRecordReferences
             .ToProperty(this, x => x.IsLoadingRecordReferencesCurrently)
-            .DisposeWith(_disposableBucket);
+            .DisposeWith(_multipleDisposable);
     }
 
     public IDisposable GetReferencedAsset(IAssetLinkGetter asset, out IReferencedAsset referencedAsset) {
@@ -286,8 +286,8 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
         var recordDisposable = _recordAssetReferenceSubscriptionManager.Register(referencedAsset);
         var assetDisposable = _assetReferenceSubscriptionManager.Register(referencedAsset);
 
-        var disposables = new[] { recordDisposable, assetDisposable }.NotNull().ToArray();
-        return new CompositeDisposable(disposables);
+        var disposables = new[] { recordDisposable, assetDisposable }.WhereNotNull().ToArray();
+        return new MultipleDisposable(disposables);
     }
 
     public IDisposable GetReferencedRecord<TMajorRecordGetter>(
@@ -321,8 +321,8 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
         var recordDisposable = _recordReferenceSubscriptionManager.Register(outReferencedRecord);
         var globalVariableDisposable = _recordGlobalVariableReferenceSubscriptionManager.Register(outReferencedRecord);
 
-        var disposables = new[] { nifAddonNodeDisposable, assetRecordDisposable, recordDisposable, globalVariableDisposable }.NotNull().ToArray();
-        return new CompositeDisposable(disposables);
+        var disposables = new[] { nifAddonNodeDisposable, assetRecordDisposable, recordDisposable, globalVariableDisposable }.WhereNotNull().ToArray();
+        return new MultipleDisposable(disposables);
     }
 
     public IEnumerable<IFormLinkIdentifier> GetRecordReferences(IFormLinkIdentifier formLink) {
@@ -450,7 +450,7 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
 
                     return null;
                 })
-                .NotNull();
+                .WhereNotNull();
 
             recordLinks = recordLinks.Concat(soundRecords);
         }
@@ -469,7 +469,7 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
 
                     return null;
                 })
-                .NotNull();
+                .WhereNotNull();
 
             recordLinks = recordLinks.Concat(animObjectRecords);
         }
@@ -489,7 +489,7 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
 
                     return null;
                 })
-                .NotNull();
+                .WhereNotNull();
 
             recordLinks = recordLinks.Concat(addonNodes);
         }
@@ -502,7 +502,7 @@ public sealed class ReferenceService : ReactiveObject, IReferenceService {
 
         var referencedGlobals = _recordGlobalVariableReferenceController.GetLinks((record, mod))
             .Select(editorId => _editorEnvironment.LinkCache.TryResolve(editorId, _mutagenCommonAspectsProvider.GlobalVariableType, out var global) ? global : null)
-            .NotNull();
+            .WhereNotNull();
 
         return _recordReferenceController.GetLinks((record, mod))
             .Concat(referencedGlobals);

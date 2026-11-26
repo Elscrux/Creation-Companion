@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.ViewModels.Setting;
+﻿using CreationEditor.Avalonia.ViewModels.Setting;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Setting;
 
 public partial class SettingsView : ReactiveUserControl<ISettingsVM> {
@@ -7,7 +7,5 @@ public partial class SettingsView : ReactiveUserControl<ISettingsVM> {
         InitializeComponent();
     }
 
-    public SettingsView(ISettingsVM settingsVM) : this() {
-        DataContext = settingsVM;
-    }
+    public SettingsView(ISettingsVM settingsVM) : this() => DataContext = settingsVM;
 }

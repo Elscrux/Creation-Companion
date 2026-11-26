@@ -1,5 +1,5 @@
-﻿using System.Reactive;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Services.Viewport;
 
 public interface IViewportFactory {
@@ -17,5 +17,5 @@ public interface IViewportFactory {
     /// <summary>
     /// Emits an event when a viewport is fully initialized
     /// </summary>
-    IObservable<Unit> ViewportInitialized { get; }
+    IObservable<RxVoid> ViewportInitialized { get; }
 }

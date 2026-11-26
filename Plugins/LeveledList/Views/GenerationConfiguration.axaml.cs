@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using LeveledList.ViewModels;
+﻿using LeveledList.ViewModels;
+using ReactiveUI.Avalonia;
 namespace LeveledList.Views;
 
 public partial class WorkflowConfiguration : ReactiveUserControl<GenerationConfigurationVM> {

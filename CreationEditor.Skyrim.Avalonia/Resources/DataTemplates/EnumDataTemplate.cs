@@ -1,6 +1,4 @@
-﻿using System.Reactive;
-using System.Reactive.Linq;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Layout;
@@ -9,6 +7,8 @@ using CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord;
 using CreationEditor.Skyrim.Definitions;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Skyrim;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Skyrim.Avalonia.Resources.DataTemplates;
 
 public sealed class EnumDataTemplate : ICustomConditionValueDataTemplate {
@@ -18,9 +18,9 @@ public sealed class EnumDataTemplate : ICustomConditionValueDataTemplate {
         ILinkCache linkCache,
         EditableCondition editableCondition,
         IConditionDataGetter data,
-        IObservable<Unit>? conditionDataChanged) {
+        IObservable<RxVoid>? conditionDataChanged) {
         var conditionValueEnum = SkyrimDefinitions.ConditionValueEnums.FirstOrDefault(condition => condition.Match(editableCondition.Function));
-        if (conditionValueEnum is null) return Observable.Empty<Control?>();
+        if (conditionValueEnum is null) return Signal.Empty<Control?>();
 
         var enumType = conditionValueEnum.Enums[0].GetType();
         var comboBox = new ComboBox {
@@ -35,6 +35,6 @@ public sealed class EnumDataTemplate : ICustomConditionValueDataTemplate {
             },
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        return Observable.Return(comboBox);
+        return Signal.Return(comboBox);
     }
 }

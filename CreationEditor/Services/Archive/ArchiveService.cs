@@ -5,7 +5,6 @@ using Mutagen.Bethesda.Archives;
 using Mutagen.Bethesda.Archives.DI;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
 namespace CreationEditor.Services.Archive;
 
 public sealed class ArchiveService(

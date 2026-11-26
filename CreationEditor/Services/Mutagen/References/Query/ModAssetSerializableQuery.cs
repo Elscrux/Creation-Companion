@@ -4,13 +4,14 @@ using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Assets;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using Serilog;
 namespace CreationEditor.Services.Mutagen.References.Query;
 
 public sealed class ModAssetSerializableQuery
     : IReferenceQuery<IModGetter, AssetReferenceCache<IFormLinkIdentifier>, IAssetLinkGetter, IFormLinkIdentifier>, IDisposable {
-    private readonly DisposableBucket _disposableDropoff = new();
+    private readonly MultipleDisposable _disposableDropoff = new();
     private readonly ILogger _logger;
     private IAssetLinkCache _assetLinkCache;
 
@@ -23,7 +24,7 @@ public sealed class ModAssetSerializableQuery
         _assetLinkCache = linkCacheProvider.LinkCache.CreateImmutableAssetLinkCache();
 
         linkCacheProvider.LinkCacheChanged
-            .Subscribe(linkCache => {
+            .SubscribePrimitives(linkCache => {
                 _assetLinkCache.Dispose();
                 _assetLinkCache = linkCache.CreateImmutableAssetLinkCache();
             })

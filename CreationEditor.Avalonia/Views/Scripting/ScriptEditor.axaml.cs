@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Reactive.Disposables;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -7,6 +6,8 @@ using AvaloniaEdit.Document;
 using AvaloniaEdit.TextMate;
 using CreationEditor.Avalonia.ViewModels.Scripting;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using TextMateSharp.Grammars;
 namespace CreationEditor.Avalonia.Views.Scripting;
 
@@ -39,7 +40,7 @@ public partial class ScriptEditor : ActivatableUserControl {
         Editor.TextArea.RightClickMovesCaret = true;
         this.WhenActivated(d => {
             Editor.TextArea.Caret.PositionChanged += UpdateCaretPosition;
-            d.Add(Disposable.Create(() => Editor.TextArea.Caret.PositionChanged -= UpdateCaretPosition));
+            d.Add(new ActionDisposable(() => Editor.TextArea.Caret.PositionChanged -= UpdateCaretPosition));
         });
 
         // Setup syntax highlighting
@@ -70,10 +71,10 @@ public partial class ScriptEditor : ActivatableUserControl {
             		x = 2 / 2
             		x = 2 + 2
             	endif
-            
+
             	int i = 0
             	int s = 123
-            
+
             	if (i < 0)
             		tesat(asdf, asdf)
             		asdfklj(sadf, 0)
@@ -164,13 +165,11 @@ public partial class ScriptEditor : ActivatableUserControl {
             true);
     }
 
-    public ScriptEditor(IScriptVM scriptVM) : this() {
-        DataContext = scriptVM;
-    }
+    public ScriptEditor(IScriptVM scriptVM) : this() => DataContext = scriptVM;
 
     protected override void WhenActivated() {
         this.WhenAnyValue(x => x.CurrentTheme)
-            .Subscribe(theme => _textMateInstallation.SetTheme(_textMateRegistryOptions.LoadTheme(theme)));
+            .SubscribePrimitives(theme => _textMateInstallation.SetTheme(_textMateRegistryOptions.LoadTheme(theme)));
     }
 
     private void UpdateCaretPosition(object? o, EventArgs eventArgs) {

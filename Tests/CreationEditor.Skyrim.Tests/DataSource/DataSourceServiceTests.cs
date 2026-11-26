@@ -7,6 +7,7 @@ using CreationEditor.Skyrim.Tests.AutoData;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Environments.DI;
 using Noggog.Testing.IO;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Tests.DataSource;
 
 public sealed class DataSourceServiceTests {
@@ -82,7 +83,7 @@ public sealed class DataSourceServiceTests {
         fileSystem.Directory.CreateDirectory(ExtraSource);
         var extraSource = new FileSystemDataSource(fileSystem, ExtraSource);
         var received = new List<IReadOnlyList<IDataSource>>();
-        using var subscription = dataSourceService.DataSourcesChanged.Subscribe(received.Add);
+        using var subscription = dataSourceService.DataSourcesChanged.SubscribePrimitives(received.Add);
 
         dataSourceService.UpdateDataSources(
             [dataSourceService.DataDirectoryDataSource, extraSource],

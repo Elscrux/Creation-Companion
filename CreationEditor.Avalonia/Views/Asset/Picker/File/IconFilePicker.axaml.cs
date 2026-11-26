@@ -9,16 +9,11 @@ using CreationEditor.Avalonia.Constants;
 namespace CreationEditor.Avalonia.Views.Asset.Picker.File;
 
 [TemplatePart(DropButton, typeof(Button))]
-public class IconFilePicker : AFilePicker {
+public partial class IconFilePicker : AFilePicker {
     public const string DropButton = "PART_DropButton";
 
-    public static readonly StyledProperty<bool> ShowIconProperty
-        = AvaloniaProperty.Register<IconFilePicker, bool>(nameof(ShowIcon), true);
-
-    public bool ShowIcon {
-        get => GetValue(ShowIconProperty);
-        set => SetValue(ShowIconProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = true)]
+    public partial bool ShowIcon { get; set; }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e) {
         base.OnApplyTemplate(e);

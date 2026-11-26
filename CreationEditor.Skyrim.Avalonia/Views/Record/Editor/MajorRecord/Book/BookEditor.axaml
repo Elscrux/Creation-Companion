@@ -64,7 +64,7 @@
                     <picker:FormKeyPicker
                         FormKey="{Binding Core.EditableRecord.BookSpell.Spell.FormKey}"
                         ScopedTypes="{x:Static constants:RecordTypeConstants.SpellTypes}"
-                        LinkCache="{Binding #Editor.ViewModel.Core.LinkCacheProvider.LinkCacheChanged^}"
+                        LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"
                         IsVisible="{Binding Core.EditableRecord.TeachesOption, Converter={x:Static converter:EnumConverters.Equals}, ConverterParameter={x:Static majorRecord:BookTeaches.Spell}}"/>
                 </StackPanel>
             </HeaderedContentControl>
@@ -80,7 +80,7 @@
                 <picker:FormKeyPicker
                     FormKey="{Binding InventoryArt}"
                     ScopedTypes="{x:Static constants:RecordTypeConstants.StaticTypes}"
-                    LinkCache="{Binding #Editor.ViewModel.Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                    LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"/>
             </HeaderedContentControl>
 
             <HeaderedContentControl Margin="5"
@@ -88,7 +88,7 @@
                 <picker:FormKeyPicker
                     FormKey="{Binding Core.EditableRecord.PickUpSound.FormKey}"
                     ScopedTypes="{x:Static constants:RecordTypeConstants.SoundDescriptorTypes}"
-                    LinkCache="{Binding #Editor.ViewModel.Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                    LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"/>
             </HeaderedContentControl>
 
             <HeaderedContentControl Margin="5"
@@ -96,7 +96,7 @@
                 <picker:FormKeyPicker
                     FormKey="{Binding Core.EditableRecord.PutDownSound.FormKey}"
                     ScopedTypes="{x:Static constants:RecordTypeConstants.SoundDescriptorTypes}"
-                    LinkCache="{Binding #Editor.ViewModel.Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                    LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"/>
             </HeaderedContentControl>
 
             <CheckBox Content="Can't be Taken"/>

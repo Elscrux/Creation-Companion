@@ -4,7 +4,7 @@ using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Record.List;
 using CreationEditor.Skyrim.Avalonia.ViewModels.Record.Provider;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.List;
 
 public sealed class PlacedListVM : ViewModel {
@@ -16,11 +16,11 @@ public sealed class PlacedListVM : ViewModel {
         IRecordListVMBuilder recordListVMBuilder,
         IExtraColumnsBuilder extraColumnsBuilder,
         PlacedProvider placedProvider) {
-        PlacedProvider = placedProvider.DisposeWith(this);
+        PlacedProvider = placedProvider.DisposeWith(Disposables);
 
         RecordListVM = recordListVMBuilder
             .WithExtraColumns(extraColumnsBuilder.AddRecordType<IPlacedGetter>())
             .BuildWithSource(PlacedProvider)
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 }

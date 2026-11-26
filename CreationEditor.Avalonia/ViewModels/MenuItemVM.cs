@@ -1,6 +1,6 @@
-using System.Reactive;
 using Avalonia.Input;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.ViewModels;
 
 public sealed class MenuItemVM(
@@ -8,11 +8,11 @@ public sealed class MenuItemVM(
     IReadOnlyList<MenuItemVM> children,
     object? icon = null,
     KeyGesture? hotKey = null,
-    ReactiveCommand<Unit, Unit>? openCommand = null) {
+    ReactiveCommand<RxVoid, RxVoid>? openCommand = null) {
     public string Header { get; } = header;
     public IReadOnlyList<MenuItemVM> Children { get; } = children;
     public object? Icon { get; } = icon;
     public KeyGesture? HotKey { get; } = hotKey;
     public string? InputGesture => HotKey?.ToString();
-    public ReactiveCommand<Unit, Unit>? OpenCommand { get; } = openCommand;
+    public ReactiveCommand<RxVoid, RxVoid>? OpenCommand { get; } = openCommand;
 }

@@ -1,6 +1,6 @@
-using System.Reactive.Concurrency;
-using System.Reactive.Subjects;
 using ReactiveUI;
+using ReactiveUI.Primitives.Concurrency;
+using ReactiveUI.Primitives.Signals;
 using Serilog;
 namespace CreationEditor.Services.Lifecycle;
 
@@ -21,7 +21,7 @@ public sealed class LifecycleStartup(
         }
     }
 
-    public void PostStartupAsync(Subject<string> done, CancellationToken cancellationToken = default) {
+    public void PostStartupAsync(Signal<string> done, CancellationToken cancellationToken = default) {
         var logicTasks = LifecycleTasks.Where(task => task.Phase is LifecyclePhase.Logic).ToArray();
         var uiTasks = LifecycleTasks.Where(task => task.Phase is LifecyclePhase.UI).ToArray();
 
@@ -36,7 +36,7 @@ public sealed class LifecycleStartup(
         RunPhase(uiTasks, done, cancellationToken);
     }
 
-    private static void RunPhase(IReadOnlyList<ILifecycleTask> phaseTasks, Subject<string> done, CancellationToken cancellationToken) {
+    private static void RunPhase(IReadOnlyList<ILifecycleTask> phaseTasks, Signal<string> done, CancellationToken cancellationToken) {
         Parallel.ForEach(phaseTasks,
             task => {
                 task.PostStartupAsync(cancellationToken);

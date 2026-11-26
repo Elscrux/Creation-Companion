@@ -5,7 +5,7 @@ using CreationEditor.Avalonia.Services.Record.List.ExtraColumns;
 using CreationEditor.Avalonia.ViewModels.Record.List;
 using CreationEditor.Services.Filter;
 using DynamicData.Binding;
-using Noggog;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Record.Browser;
 
@@ -68,7 +68,7 @@ public sealed partial class RecordBrowserVM : ViewModel, IRecordBrowserVM {
             .WithExtraColumns(_extraColumnsBuilderFactory().AddRecordType(recordType))
             .WithBrowserSettings(RecordBrowserSettings)
             .BuildWithSource(recordType)
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
 
         // Complete setup
         _recordListType = recordType;

@@ -8,7 +8,6 @@ using CreationEditor.Avalonia.Models.Docking;
 using CreationEditor.Avalonia.ViewModels.Docking;
 using CreationEditor.Avalonia.Views.Docking;
 using CreationEditor.Resources.Comparer;
-using Noggog;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.Docking;
 

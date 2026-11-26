@@ -30,8 +30,7 @@ public sealed partial class ChecksStepVM : ViewModel {
         }
     }
 
-    [ReactiveCommand]
-    // TODO [ReactiveCommand(RunInBackground = true)]
+    [ReactiveCommand(RunInBackground = true)]
     private async Task RunChecks(CancellationToken token) {
         if (PipelineContext is null) return;
 

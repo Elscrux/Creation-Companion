@@ -1,6 +1,3 @@
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using Avalonia.Controls;
 using Avalonia.Input;
 using CreationEditor.Avalonia.Services.Actions;
@@ -9,8 +6,10 @@ using CreationEditor.Avalonia.Services.Search;
 using CreationEditor.Services.Search;
 using DynamicData;
 using DynamicData.Binding;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Core;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Search;
 
@@ -44,18 +43,17 @@ public sealed partial class SearchVM : ViewModel {
     [Reactive] public partial string? SearchText { get; set; }
     [Reactive] public partial bool IsBusy { get; set; }
     [Reactive] public partial int MaxResultsPerCategory { get; set; } = 8;
-    [Reactive] public partial int SearchDelayInMilliseconds { get; set; } = 150;
 
     public IObservableCollection<SelectableSearchScopeVM> Scopes { get; } = new ObservableCollectionExtended<SelectableSearchScopeVM>();
     public IObservableCollection<SearchCategoryResult> Results { get; } = new ObservableCollectionExtended<SearchCategoryResult>();
 
     [Reactive] public partial SearchItemVM? SelectedItem { get; private set; }
 
-    private readonly Subject<Unit> _closeRequested = new();
-    public IObservable<Unit> CloseRequested => _closeRequested;
+    private readonly Signal<RxVoid> _closeRequested = new();
+    public IObservable<RxVoid> CloseRequested => _closeRequested;
 
-    private readonly Subject<Unit> _openRequested = new();
-    public IObservable<Unit> OpenRequested => _openRequested;
+    private readonly Signal<RxVoid> _openRequested = new();
+    public IObservable<RxVoid> OpenRequested => _openRequested;
 
     private readonly IDisposable _searchSubscription;
 
@@ -69,7 +67,7 @@ public sealed partial class SearchVM : ViewModel {
         _recentsService = recentsService;
         _contextMenuProvider = contextMenuProvider;
 
-        hotkeyService.Register(new KeyGesture(Key.P, KeyModifiers.Control), () => _openRequested.OnNext(Unit.Default));
+        hotkeyService.Register(new KeyGesture(Key.P, KeyModifiers.Control), () => _openRequested.OnNext(RxVoid.Default));
 
         Scopes.AddRange(Enum.GetValues<SearchScope>()
             .OrderBy(x => x.DisplayOrder())
@@ -78,19 +76,19 @@ public sealed partial class SearchVM : ViewModel {
         foreach (var source in sources) {
             _sources.Add(source);
             source.Items
-                .Subscribe(changes => _items.Edit(updater => updater.Clone(changes)))
-                .DisposeWith(this);
+                .SubscribePrimitives(changes => _items.Edit(updater => updater.Clone(changes)))
+                .DisposeWith(Disposables);
         }
 
         var scopeSelectionChanged = Scopes
             .ToObservable()
             .Select(scope => scope.WhenAnyValue(x => x.IsSelected))
             .Merge()
-            .Select(_ => Unit.Default);
+            .Select(_ => RxVoid.Default);
 
         var textQuery = this.WhenAnyValue(x => x.SearchText)
             .CombineLatest(scopeSelectionChanged, (text, _) => text)
-            .Throttle(_ => this.WhenAnyValue(x => x.SearchDelayInMilliseconds).Select(ms => TimeSpan.FromMilliseconds(ms)));
+            .Throttle(TimeSpan.FromMilliseconds(150));
 
         // Re-run the current query when items arrive while the index is still building
         var itemsChanged = _items.Connect()
@@ -109,34 +107,34 @@ public sealed partial class SearchVM : ViewModel {
                 }
             })
             .Select(text => ComputeResults(text).Materialize())
-            .Switch()
+            .SwitchTo()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(
+            .SubscribePrimitives(
                 notification => {
                     switch (notification.Kind) {
-                        case NotificationKind.OnNext:
+                        case SparkKind.OnNext:
                             OnResultStreamed(notification.Value);
                             break;
 
-                        case NotificationKind.OnCompleted:
-                        case NotificationKind.OnError:
+                        case SparkKind.OnCompleted:
+                        case SparkKind.OnError:
                             // All scopes of the current query are done
                             IsBusy = false;
                             break;
                     }
                 },
                 () => IsBusy = false)
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 
     private IObservable<SearchCategoryResult> ComputeResults(string? text) {
         if (string.IsNullOrWhiteSpace(text)) {
             var recents = GetRecentResults();
-            return recents.Count == 0 ? Observable.Empty<SearchCategoryResult>() : Observable.Return(recents[0]);
+            return recents.Count == 0 ? Signal.Empty<SearchCategoryResult>() : Signal.Return(recents[0]);
         }
 
         var scopes = Scopes.Where(x => x.IsSelected).Select(x => x.Scope).ToHashSet();
-        if (scopes.Count == 0) return Observable.Empty<SearchCategoryResult>();
+        if (scopes.Count == 0) return Signal.Empty<SearchCategoryResult>();
 
         // Results stream in per scope: fast scopes appear first while slow scopes are still computing
         return _searchService

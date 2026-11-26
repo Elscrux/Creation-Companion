@@ -1,6 +1,4 @@
 ﻿using System.IO.Abstractions;
-using System.Reactive;
-using System.Reactive.Linq;
 using CreationEditor;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Mod;
@@ -9,8 +7,8 @@ using CreationEditor.Services.Mutagen.References;
 using DialogueExporter.Services.VaSynth;
 using DialogueExporter.Services.VoiceSheets;
 using DialogueExporter.Services.VoiceSheets.Writer;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace DialogueExporter.ViewModels;
 
@@ -35,8 +33,8 @@ public sealed partial class DialogueExporterVM : ViewModel {
     public IReferenceService ReferenceService { get; }
     public SingleModPickerVM ExportModPickerVM { get; }
 
-    public ReactiveCommand<Unit, Unit> ExportVoiceSheetsCommand { get; }
-    public ReactiveCommand<Unit, Unit> ExportVaSynthCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> ExportVoiceSheetsCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> ExportVaSynthCommand { get; }
     public IObservable<bool> CanExportVoiceSheets { get; set; }
     public IObservable<bool> CanExportVaSynth { get; set; }
 
@@ -58,9 +56,9 @@ public sealed partial class DialogueExporterVM : ViewModel {
         ReferenceService = referenceService;
         ExportModPickerVM = singleModPickerVM;
 
-        var voiceLineOutputValid = this.WhenAnyValue(x => x.VoiceLineOutputFolder).Select(x => !x.IsNullOrWhitespace());
-        var xVaSynthOutputValid = this.WhenAnyValue(x => x.VaSynthOutputFile).Select(x => !x.IsNullOrWhitespace());
-        var voiceTypeMappingCsvValid = this.WhenAnyValue(x => x.VoiceTypeMappingCsvFile).Select(x => !x.IsNullOrWhitespace());
+        var voiceLineOutputValid = this.WhenAnyValue(x => x.VoiceLineOutputFolder).Select(x => !x.IsNullOrWhiteSpace());
+        var xVaSynthOutputValid = this.WhenAnyValue(x => x.VaSynthOutputFile).Select(x => !x.IsNullOrWhiteSpace());
+        var voiceTypeMappingCsvValid = this.WhenAnyValue(x => x.VoiceTypeMappingCsvFile).Select(x => !x.IsNullOrWhiteSpace());
         var referencesLoaded = referenceService.IsLoadingRecordReferences.Negate();
         CanExportVoiceSheets = referencesLoaded
             .CombineLatest(
@@ -88,7 +86,7 @@ public sealed partial class DialogueExporterVM : ViewModel {
         var selectedMod = _editorEnvironment.ResolveMod(ExportModPickerVM.SelectedMod?.ModKey);
         if (selectedMod is null) return;
 
-        if (VoiceLineOutputFolder.IsNullOrWhitespace()) return;
+        if (VoiceLineOutputFolder.IsNullOrWhiteSpace()) return;
 
         if (!_fileSystem.Directory.Exists(VoiceLineOutputFolder)) {
             _fileSystem.Directory.CreateDirectory(VoiceLineOutputFolder);
@@ -106,7 +104,7 @@ public sealed partial class DialogueExporterVM : ViewModel {
 
         if (!_fileSystem.File.Exists(VoiceTypeMappingCsvFile)) return;
 
-        if (VaSynthOutputFile.IsNullOrWhitespace()) return;
+        if (VaSynthOutputFile.IsNullOrWhiteSpace()) return;
 
         var directoryPath = _fileSystem.Path.GetDirectoryName(VaSynthOutputFile);
         if (directoryPath is null) return;

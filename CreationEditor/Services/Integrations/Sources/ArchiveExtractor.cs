@@ -1,6 +1,6 @@
 ﻿using System.IO.Abstractions;
-using SharpCompress.Archives;
 using SharpCompress.Common;
+using static SharpCompress.Archives.ArchiveExtractor;
 namespace CreationEditor.Services.Integrations.Sources;
 
 /// <summary>
@@ -23,7 +23,7 @@ public sealed class ArchiveExtractor(IFileSystem fileSystem) {
     public string? Extract(string archivePath, string destinationFolder) {
         fileSystem.Directory.CreateDirectory(destinationFolder);
 
-        ArchiveFactory.WriteToDirectory(archivePath,
+        WriteToDirectory(archivePath,
             destinationFolder,
             new ExtractionOptions {
                 ExtractFullPath = true,

@@ -1,7 +1,6 @@
-﻿using System.Reactive;
-using System.Reactive.Subjects;
-using CreationEditor.Services.Settings;
-using Noggog;
+﻿using CreationEditor.Services.Settings;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.Integrations;
 
 /// <summary>
@@ -14,10 +13,10 @@ public sealed class IntegrationsRegistry : IIntegrationRegistry, ISetting {
     private readonly List<IntegrationRegistration> _integrationRegistrations;
     private readonly List<IIntegration> _integrations;
 
-    private readonly Subject<Unit> _integrationsChanged = new();
+    private readonly Signal<RxVoid> _integrationsChanged = new();
 
     public IReadOnlyList<IIntegration> Integrations => _integrations;
-    public IObservable<Unit> IntegrationsChanged => _integrationsChanged;
+    public IObservable<RxVoid> IntegrationsChanged => _integrationsChanged;
     public IReadOnlyList<IntegrationRegistration> IntegrationRegistrations => _integrationRegistrations;
 
     public string Name => "Integrations";
@@ -68,15 +67,15 @@ public sealed class IntegrationsRegistry : IIntegrationRegistry, ISetting {
             _integrations.Add(integration);
         }
 
-        _integrationsChanged.OnNext(Unit.Default);
+        _integrationsChanged.OnNext(RxVoid.Default);
 
         _settingExporter.Export(this);
     }
 
     public void Unregister(Guid integrationId) {
-        _integrationRegistrations.RemoveWhere(i => i.IntegrationId == integrationId);
-        _integrations.RemoveWhere(i => i.Descriptor.Id == integrationId);
-        _integrationsChanged.OnNext(Unit.Default);
+        _integrationRegistrations.RemoveAll(i => i.IntegrationId == integrationId);
+        _integrations.RemoveAll(i => i.Descriptor.Id == integrationId);
+        _integrationsChanged.OnNext(RxVoid.Default);
 
         _settingExporter.Export(this);
     }

@@ -1,11 +1,9 @@
-using System.Collections.Specialized;
-using System.ComponentModel;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
 using DynamicData.Binding;
-using Noggog;
+using ReactiveMarbles.ObservableEvents;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Config.Options;
 
@@ -27,8 +25,8 @@ public sealed partial class ListItemVM : ViewModel {
 
         ConfigVM = configVMFactory.Create(Item.ConfigDefinition, Item.ConfigValues);
         ConfigVM.ConfigChanged
-            .Subscribe(_ => WriteToItem())
-            .DisposeWith(this);
+            .SubscribePrimitives(WriteToItem)
+            .DisposeWith(Disposables);
 
         WriteToItem();
     }
@@ -55,7 +53,7 @@ public sealed partial class ListItemVM : ViewModel {
 /// </summary>
 public sealed partial class ListConfigOptionVM : ViewModel, IConfigOptionVM {
     private readonly IConfigVMFactory _configVMFactory;
-    private readonly Subject<object?> _valueChanged = new();
+    private readonly Signal<object?> _valueChanged = new();
     private readonly Dictionary<ListItemVM, IDisposable> _itemSubscriptions = [];
 
     public IConfigOption Option => ListOption;
@@ -67,7 +65,7 @@ public sealed partial class ListConfigOptionVM : ViewModel, IConfigOptionVM {
 
     public IObservable<object?> ValueChanged => _valueChanged;
 
-    public IObservable<ConfigOptionValidationError?> ValidationErrorChanged => Observable.Return<ConfigOptionValidationError?>(null);
+    public IObservable<ConfigOptionValidationError?> ValidationErrorChanged => Signal.Return<ConfigOptionValidationError?>(null);
 
     public object? Value {
         get => ListOption.CreateItemList(Items.Select(item => item.Item));
@@ -86,10 +84,9 @@ public sealed partial class ListConfigOptionVM : ViewModel, IConfigOptionVM {
         _configVMFactory = configVMFactory;
         IsActive = !option.IsOptional;
 
-        Observable
-            .FromEventPattern<NotifyCollectionChangedEventArgs>(Items, nameof(Items.CollectionChanged))
-            .Subscribe(_ => _valueChanged.OnNext(Value))
-            .DisposeWith(this);
+        Items.Events().CollectionChanged
+            .SubscribePrimitives(_ => _valueChanged.OnNext(Value))
+            .DisposeWith(Disposables);
     }
 
     [ReactiveCommand]
@@ -112,9 +109,8 @@ public sealed partial class ListConfigOptionVM : ViewModel, IConfigOptionVM {
 
     private void AddItem(object item) {
         var itemVM = new ListItemVM(item, _configVMFactory);
-        _itemSubscriptions[itemVM] = Observable
-            .FromEventPattern<PropertyChangedEventArgs>(itemVM, nameof(itemVM.PropertyChanged))
-            .Subscribe(_ => _valueChanged.OnNext(Value));
+        _itemSubscriptions[itemVM] = itemVM.Events().PropertyChanged
+            .SubscribePrimitives(_ => _valueChanged.OnNext(Value));
         Items.Add(itemVM);
     }
 }

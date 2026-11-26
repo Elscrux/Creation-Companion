@@ -1,5 +1,5 @@
-﻿using System.Reactive.Linq;
-using ReactiveUI;
+﻿using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace SearchPlugin.Models;
 

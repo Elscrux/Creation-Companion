@@ -1,13 +1,14 @@
 ﻿using CreationEditor.Avalonia.Models.Selectables;
 using CreationEditor.Services.Mutagen.Mod;
 using Mutagen.Bethesda.Plugins;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Models.Mod;
 
-public sealed partial class LoadOrderModItem : ReactiveObject, ISelectableModKey, IReactiveSelectable, IDisposableDropoff {
-    private readonly DisposableBucket _disposables = new();
+public sealed partial class LoadOrderModItem : ReactiveObject, ISelectableModKey, IReactiveSelectable, IDisposable {
+    private readonly MultipleDisposable _disposables = new();
 
     public uint LoadOrderIndex { get; }
     public ModInfo ModInfo { get; }
@@ -24,17 +25,17 @@ public sealed partial class LoadOrderModItem : ReactiveObject, ISelectableModKey
 
         this.WhenAnyValue(x => x.IsSelected)
             .ObserveOnGui()
-            .Subscribe(isSelected => {
+            .SubscribePrimitives(isSelected => {
                 if (!isSelected) IsActive = false;
             })
-            .DisposeWith(this);
+            .DisposeWith(_disposables);
 
         this.WhenAnyValue(x => x.IsActive)
             .ObserveOnGui()
-            .Subscribe(isActive => {
+            .SubscribePrimitives(isActive => {
                 if (isActive) IsSelected = true;
             })
-            .DisposeWith(this);
+            .DisposeWith(_disposables);
     }
 
     public void Dispose() => _disposables.Dispose();

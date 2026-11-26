@@ -1,18 +1,18 @@
-﻿using System.Reactive.Disposables;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using CreationEditor.Avalonia.Models.Docking;
 using CreationEditor.Avalonia.Services.Docking;
 using CreationEditor.Avalonia.ViewModels.Record.Editor;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.Record.Editor;
 
 using EditorControl = (Control Control, IRecordEditorVM EditorVM);
 
 public sealed class RecordEditorController : IRecordEditorController, IDisposable {
-    private readonly CompositeDisposable _disposable = new();
+    private readonly MultipleDisposable _disposable = new();
     private readonly ILogger _logger;
     private readonly IDockingManagerService _dockingManagerService;
     private readonly IRecordEditorFactory _recordEditorFactory;
@@ -28,8 +28,8 @@ public sealed class RecordEditorController : IRecordEditorController, IDisposabl
         _recordEditorFactory = recordEditorFactory;
 
         _dockingManagerService.Closed
-            .Subscribe(OnClosed)
-            .DisposeWithComposite(_disposable);
+            .SubscribePrimitives(OnClosed)
+            .DisposeWith(_disposable);
     }
 
     public bool AnyEditorsOpen() => _openRecordEditors.Count > 0;

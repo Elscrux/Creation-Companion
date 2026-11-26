@@ -1,5 +1,4 @@
-﻿using System.Reactive.Subjects;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -11,6 +10,7 @@ using MapperPlugin.ViewModels;
 using Mutagen.Bethesda;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives.Signals;
 namespace MapperPlugin.Views;
 
 public partial class MapperView : ReactiveUserControl<MapperVM> {
@@ -18,9 +18,7 @@ public partial class MapperView : ReactiveUserControl<MapperVM> {
         InitializeComponent();
     }
 
-    public MapperView(MapperVM vm) : this() {
-        DataContext = vm;
-    }
+    public MapperView(MapperVM vm) : this() => DataContext = vm;
 
     public async Task ExportImage() {
         if (Map?.Source is null) return;
@@ -39,15 +37,15 @@ public partial class MapperView : ReactiveUserControl<MapperVM> {
         var includeVertexColor = vertexColor is not null;
         var includeMappings = drawing is not null;
 
-        var mapImage = new ReplaySubject<IImage?>();
+        var mapImage = new ReplaySignal<IImage?>();
         mapImage.OnNext(Map.Source);
-        var heightmapImage = new ReplaySubject<IImage?>();
+        var heightmapImage = new ReplaySignal<IImage?>();
         heightmapImage.OnNext(heightmap);
-        var regionsImage = new ReplaySubject<IImage?>();
+        var regionsImage = new ReplaySignal<IImage?>();
         regionsImage.OnNext(Regions?.Source);
-        var vertexColorsImage = new ReplaySubject<IImage?>();
+        var vertexColorsImage = new ReplaySignal<IImage?>();
         vertexColorsImage.OnNext(vertexColor);
-        var drawingsImage = new ReplaySubject<IImage?>();
+        var drawingsImage = new ReplaySignal<IImage?>();
         drawingsImage.OnNext(Drawings?.Source);
 
         var dialog = new FATaskDialog {
@@ -66,7 +64,7 @@ public partial class MapperView : ReactiveUserControl<MapperVM> {
                                     new Image { [!Image.SourceProperty] = regionsImage.ToBinding() },
                                     new Image { [!Image.SourceProperty] = vertexColorsImage.ToBinding() },
                                     new Image { [!Image.SourceProperty] = drawingsImage.ToBinding() },
-                                }
+                                },
                             },
                             new CheckBox {
                                 Content = "Include Map",
@@ -112,8 +110,8 @@ public partial class MapperView : ReactiveUserControl<MapperVM> {
                                 IsChecked = includeMappings,
                                 IsEnabled = includeMappings,
                             },
-                        }
-                    }
+                        },
+                    },
                 },
             },
             XamlRoot = this,

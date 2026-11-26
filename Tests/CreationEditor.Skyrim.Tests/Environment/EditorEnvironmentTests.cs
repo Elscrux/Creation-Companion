@@ -3,17 +3,18 @@ using CreationEditor.Skyrim.Tests.AutoData;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Skyrim;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Tests.Environment;
 
 public sealed class EditorEnvironmentTests {
     [Theory] [CreationEditorAutoData]
     public void Update_FiresEnvironmentEvents(IEditorEnvironment editorEnvironment) {
         var loadOrders = new List<List<ModKey>>();
-        using var loadOrderSubscription = editorEnvironment.LoadOrderChanged.Subscribe(loadOrders.Add);
+        using var loadOrderSubscription = editorEnvironment.LoadOrderChanged.SubscribePrimitives(loadOrders.Add);
         var activeMods = new List<ModKey>();
-        using var activeModSubscription = editorEnvironment.ActiveModChanged.Subscribe(activeMods.Add);
+        using var activeModSubscription = editorEnvironment.ActiveModChanged.SubscribePrimitives(activeMods.Add);
         var linkCaches = new List<ILinkCache>();
-        using var linkCacheSubscription = editorEnvironment.LinkCacheChanged.Subscribe(linkCaches.Add);
+        using var linkCacheSubscription = editorEnvironment.LinkCacheChanged.SubscribePrimitives(linkCaches.Add);
 
         var masterMod = new SkyrimMod(ModKey.FromName("MasterMod", ModType.Plugin), SkyrimRelease.SkyrimSE);
         editorEnvironment.Update(updater => updater

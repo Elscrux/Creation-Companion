@@ -1,5 +1,3 @@
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Services.Filter;
 using CreationEditor.Services.Mutagen.Record;
@@ -10,12 +8,14 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Avalonia.Services.Record.Provider;
 
 public sealed class RecordProvider<TMajorRecord, TMajorRecordGetter> : ViewModel, IRecordProvider<IReferencedRecord<TMajorRecordGetter>>
     where TMajorRecord : class, IMajorRecord, TMajorRecordGetter
     where TMajorRecordGetter : class, IMajorRecordGetter {
-    private readonly CompositeDisposable _referencesDisposable = new();
+    private readonly MultipleDisposable _referencesDisposable = new();
     private readonly IReferenceService _referenceService;
 
     public IRecordBrowserSettings RecordBrowserSettings { get; }
@@ -39,20 +39,20 @@ public sealed class RecordProvider<TMajorRecord, TMajorRecordGetter> : ViewModel
             .ObserveOnTaskpool()
             .WrapInProgressMarker(x => x.Do(UpdateRecordCache),
                 out var isBusy)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(_referencesDisposable);
 
         IsBusy = isBusy;
 
         recordController.WinningRecordChanged
             .Merge(recordController.RecordCreated)
             .ObserveOnGui()
-            .Subscribe(x => UpdateRecord(x.Record, x.Mod))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => UpdateRecord(x.Record, x.Mod))
+            .DisposeWith(_referencesDisposable);
 
         recordController.WinningRecordDeleted
-            .Subscribe(x => RemoveRecord(x.Record, x.Mod))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => RemoveRecord(x.Record, x.Mod))
+            .DisposeWith(_referencesDisposable);
     }
 
     private void UpdateRecordCache(ILinkCache linkCache) {
@@ -61,7 +61,7 @@ public sealed class RecordProvider<TMajorRecord, TMajorRecordGetter> : ViewModel
         RecordCache.Clear();
         RecordCache.Edit(updater => {
             foreach (var record in linkCache.PriorityOrder.WinningOverrides<TMajorRecordGetter>()) {
-                _referenceService.GetReferencedRecord(record, out var referencedRecord).DisposeWithComposite(_referencesDisposable);
+                _referenceService.GetReferencedRecord(record, out var referencedRecord).DisposeWith(_referencesDisposable);
 
                 updater.AddOrUpdate(referencedRecord);
             }
@@ -76,7 +76,7 @@ public sealed class RecordProvider<TMajorRecord, TMajorRecordGetter> : ViewModel
             listRecord.Record = r;
         } else {
             // Create new entry
-            _referenceService.GetReferencedRecord(r, out var outListRecord).DisposeWithComposite(_referencesDisposable);
+            _referenceService.GetReferencedRecord(r, out var outListRecord).DisposeWith(_referencesDisposable);
             listRecord = outListRecord;
         }
 

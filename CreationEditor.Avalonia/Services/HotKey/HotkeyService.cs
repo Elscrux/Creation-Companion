@@ -1,7 +1,7 @@
-using System.Reactive.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using CreationEditor.Avalonia.Services.Avalonia;
+using ReactiveUI.Primitives;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.HotKey;
 
@@ -32,7 +32,7 @@ public sealed class HotkeyService(
         if (_attachedWindow is null) {
             mainWindowProvider.MainWindowChanged
                 .Take(1)
-                .Subscribe(window => {
+                .SubscribePrimitives(window => {
                     _attachedWindow = window;
                     AttachToWindow();
                 });

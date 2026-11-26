@@ -1,9 +1,7 @@
-﻿using System.Reactive.Linq;
-using CreationEditor;
+﻿using CreationEditor;
 using CreationEditor.Avalonia.ViewModels;
 using DynamicData.Binding;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using ReleasePipeline.Models;
 using ReleasePipeline.Models.Actions;
@@ -52,24 +50,24 @@ public sealed partial class PipelineEditorVM : ViewModel {
         // Update the pipeline's name as the user types (persisted on Save).
         this.WhenAnyValue(x => x.Name)
             .Where(name => name != Pipeline.Name)
-            .Subscribe(name => Pipeline.Name = name);
+            .SubscribePrimitives(name => Pipeline.Name = name);
 
         // Keep Pipeline.Actions in sync with the (drag-drop reorderable) ActionVMs order.
         ActionVMs.WhenCollectionChanges()
-            .Subscribe(_ => {
+            .SubscribePrimitives(_ => {
                 Pipeline.Actions.Clear();
                 foreach (var vm in ActionVMs) {
                     Pipeline.Actions.Add(vm.Action);
                 }
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 
     private PipelineActionVM CreateActionVM(IPipelineAction action) {
         var vm = _pipelineActionVMFactory(action);
         vm.RemoveRequested
-            .Subscribe(RemoveAction)
-            .DisposeWith(this);
+            .SubscribePrimitives(RemoveAction)
+            .DisposeWith(Disposables);
         return vm;
     }
 

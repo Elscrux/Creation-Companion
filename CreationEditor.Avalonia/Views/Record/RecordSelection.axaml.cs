@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.ViewModels.Record.List;
+﻿using CreationEditor.Avalonia.ViewModels.Record.List;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Record;
 
 public partial class RecordSelection : ReactiveUserControl<RecordSelectionVM> {
@@ -7,7 +7,5 @@ public partial class RecordSelection : ReactiveUserControl<RecordSelectionVM> {
         InitializeComponent();
     }
 
-    public RecordSelection(RecordSelectionVM vm) : this() {
-        DataContext = vm;
-    }
+    public RecordSelection(RecordSelectionVM vm) : this() => DataContext = vm;
 }

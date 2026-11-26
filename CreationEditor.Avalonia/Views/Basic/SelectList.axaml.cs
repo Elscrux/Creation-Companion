@@ -9,25 +9,12 @@ using CreationEditor.Avalonia.Command;
 namespace CreationEditor.Avalonia.Views.Basic;
 
 [TemplatePart(Name = ItemsControlName, Type = typeof(ItemsControl))]
-public class SelectList : TemplatedControl {
+public partial class SelectList : TemplatedControl {
     private const string ItemsControlName = "PART_ItemsControl";
-
-    public static readonly StyledProperty<IEnumerable> ItemsSourceProperty
-        = AvaloniaProperty.Register<SelectList, IEnumerable>(nameof(ItemsSource));
-
-    public IEnumerable ItemsSource {
-        get => GetValue(ItemsSourceProperty);
-        set => SetValue(ItemsSourceProperty, value);
-    }
-
-    public static readonly StyledProperty<IDataTemplate> DataTemplateProperty
-        = AvaloniaProperty.Register<SelectList, IDataTemplate>(nameof(DataTemplate));
+    [GeneratedStyledProperty] public partial IEnumerable ItemsSource { get; set; }
 
     [Content]
-    public IDataTemplate DataTemplate {
-        get => GetValue(DataTemplateProperty);
-        set => SetValue(DataTemplateProperty, value);
-    }
+    [GeneratedStyledProperty] public partial IDataTemplate DataTemplate { get; set; }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e) {
         base.OnApplyTemplate(e);

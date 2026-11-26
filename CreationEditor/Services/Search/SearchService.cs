@@ -1,5 +1,6 @@
-using System.Reactive.Concurrency;
-using System.Reactive.Linq;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.Search;
 
 public sealed record SearchCategoryResult(SearchScope Scope, IReadOnlyList<SearchItem> Items);
@@ -48,21 +49,21 @@ public sealed class SearchService(ISearchRanker ranker) : ISearchService {
     }
 
     public IObservable<SearchCategoryResult> SearchStream(string query, IReadOnlySet<SearchScope> scopes, IEnumerable<SearchItem> items, int maxPerCategory = 8) {
-        if (string.IsNullOrWhiteSpace(query)) return Observable.Empty<SearchCategoryResult>();
+        if (string.IsNullOrWhiteSpace(query)) return Signal.Empty<SearchCategoryResult>();
 
         // Bucket all items in one background pass, then rank each scope independently
         // and emit its results as soon as they are computed.
         // Every selected scope emits a result, even an empty one, so consumers can clear stale results.
-        return Observable
-            .Start(() => BucketItems(scopes, items), TaskPoolScheduler.Default)
+        return Signal
+            .Start(() => BucketItems(scopes, items), Sequencer.Default)
             .SelectMany(buckets => scopes
                 .OrderBy(x => x.DisplayOrder())
-                .Select(scope => Observable
+                .Select(scope => Signal
                     .Start(
                         () => buckets.TryGetValue(scope, out var bucket)
                             ? RankScope(query, scope, bucket, maxPerCategory)
                             : null,
-                        TaskPoolScheduler.Default)
+                        Sequencer.Default)
                     .Select(result => result ?? new SearchCategoryResult(scope, []))))
             .Merge();
     }

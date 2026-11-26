@@ -5,48 +5,13 @@ using Avalonia.Media;
 using Serilog.Events;
 namespace CreationEditor.Avalonia.Converter;
 
-public sealed class LogLevelToBrushConverter : AvaloniaObject, IValueConverter {
-    public static readonly StyledProperty<IBrush?> VerboseBrushProperty =
-        AvaloniaProperty.Register<LogLevelToBrushConverter, IBrush?>(nameof(VerboseBrush));
-    public IBrush? VerboseBrush {
-        get => GetValue(VerboseBrushProperty);
-        set => SetValue(VerboseBrushProperty, value);
-    }
-
-    public static readonly StyledProperty<IBrush?> DebugBrushProperty =
-        AvaloniaProperty.Register<LogLevelToBrushConverter, IBrush?>(nameof(DebugBrush));
-    public IBrush? DebugBrush {
-        get => GetValue(DebugBrushProperty);
-        set => SetValue(DebugBrushProperty, value);
-    }
-
-    public static readonly StyledProperty<IBrush?> MessageBrushProperty
-        = AvaloniaProperty.Register<LogLevelToBrushConverter, IBrush?>(nameof(MessageBrush));
-    public IBrush? MessageBrush {
-        get => GetValue(MessageBrushProperty);
-        set => SetValue(MessageBrushProperty, value);
-    }
-
-    public static readonly StyledProperty<IBrush?> WarningBrushProperty =
-        AvaloniaProperty.Register<LogLevelToBrushConverter, IBrush?>(nameof(WarningBrush));
-    public IBrush? WarningBrush {
-        get => GetValue(WarningBrushProperty);
-        set => SetValue(WarningBrushProperty, value);
-    }
-
-    public static readonly StyledProperty<IBrush?> ErrorBrushProperty =
-        AvaloniaProperty.Register<LogLevelToBrushConverter, IBrush?>(nameof(ErrorBrush));
-    public IBrush? ErrorBrush {
-        get => GetValue(ErrorBrushProperty);
-        set => SetValue(ErrorBrushProperty, value);
-    }
-
-    public static readonly StyledProperty<IBrush?> FatalBrushProperty =
-        AvaloniaProperty.Register<LogLevelToBrushConverter, IBrush?>(nameof(FatalBrush));
-    public IBrush? FatalBrush {
-        get => GetValue(FatalBrushProperty);
-        set => SetValue(FatalBrushProperty, value);
-    }
+public sealed partial class LogLevelToBrushConverter : AvaloniaObject, IValueConverter {
+    [GeneratedStyledProperty] public partial IBrush? VerboseBrush { get; set; }
+    [GeneratedStyledProperty] public partial IBrush? DebugBrush { get; set; }
+    [GeneratedStyledProperty] public partial IBrush? MessageBrush { get; set; }
+    [GeneratedStyledProperty] public partial IBrush? WarningBrush { get; set; }
+    [GeneratedStyledProperty] public partial IBrush? ErrorBrush { get; set; }
+    [GeneratedStyledProperty] public partial IBrush? FatalBrush { get; set; }
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
         if (!EnumExtension.TryParse<LogEventLevel>(value, out var level)) return null;
@@ -62,7 +27,5 @@ public sealed class LogLevelToBrushConverter : AvaloniaObject, IValueConverter {
         };
     }
 
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) {
-        throw new InvalidOperationException();
-    }
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new InvalidOperationException();
 }

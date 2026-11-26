@@ -1,4 +1,4 @@
-﻿using System.Reactive.Subjects;
+﻿using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.Lifecycle;
 
 public interface ILifecycleStartup {
@@ -10,7 +10,7 @@ public interface ILifecycleStartup {
     /// <summary>
     /// Run when the application including UI was loaded. This runs on a separate thread.
     /// </summary>
-    void PostStartupAsync(Subject<string> done, CancellationToken cancellationToken = default);
+    void PostStartupAsync(Signal<string> done, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Run when the application exits. This runs on the main thread.

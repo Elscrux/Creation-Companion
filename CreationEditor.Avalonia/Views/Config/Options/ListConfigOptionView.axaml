@@ -55,7 +55,7 @@
                                 <Button Grid.Column="2"
                                         ToolTip.Tip="Remove item"
                                         VerticalAlignment="Center"
-                                        Command="{Binding #Control.ViewModel.RemoveItemCommand}"
+                                        Command="{Binding #Control.((vm:ListConfigOptionVM)ViewModel).RemoveItemCommand}"
                                         CommandParameter="{Binding}">
                                     <controls:FASymbolIcon Symbol="Clear"/>
                                 </Button>

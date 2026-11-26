@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using System.Reactive.Linq;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CreationEditor;
@@ -20,8 +19,7 @@ using MapperPlugin.Services;
 using Mutagen.Bethesda.Environments.DI;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 namespace MapperPlugin.ViewModels;
@@ -105,14 +103,14 @@ public sealed partial class MapperVM : ViewModel, IMementoProvider<MapperMemento
         var logicalMappingUpdates = Mappings
             .WhenCollectionChanges()
             .Select(_ => Mappings.Select(m => m.LogicalUpdates).CombineLatest())
-            .Switch();
+            .SwitchTo();
 
         var gridUpdates = this.WhenAnyValue(
-            x => x.LeftCell,
-            x => x.TopCell,
-            x => x.RightCell,
-            x => x.BottomCell,
-            (left, top, right, bottom) => (Left: left, Top: top, Right: right, Bottom: bottom))
+                x => x.LeftCell,
+                x => x.TopCell,
+                x => x.RightCell,
+                x => x.BottomCell,
+                (left, top, right, bottom) => (Left: left, Top: top, Right: right, Bottom: bottom))
             .ThrottleMedium();
 
         this.WhenAnyValue(x => x.WorldspaceFormKey)
@@ -125,16 +123,22 @@ public sealed partial class MapperVM : ViewModel, IMementoProvider<MapperMemento
             .ObserveOnGui()
             .Do(_ => BusyTasks++)
             .ObserveOnTaskpool()
-            .DoTask(async worldspace => await HeatmapCreator.CalculateSpots(
-                Mappings,
-                LinkCacheProvider.LinkCache,
-                ReferenceService,
-                worldspace))
+            .Do(async void (worldspace) => {
+                try {
+                    await HeatmapCreator.CalculateSpots(
+                        Mappings,
+                        LinkCacheProvider.LinkCache,
+                        ReferenceService,
+                        worldspace);
+                } catch (Exception e) {
+                    logger.Here().Error(e, "Failed to calculate spots: {Exception}", e);
+                }
+            })
             .ObserveOnGui()
             .Do(_ => DrawingsImage = HeatmapCreator.GetDrawing(ImageSource!.Size, MarkingSize, LeftCell, RightCell, TopCell, BottomCell))
             .Do(_ => BusyTasks--)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(
                 x => x.ShowRegions,
@@ -169,8 +173,8 @@ public sealed partial class MapperVM : ViewModel, IMementoProvider<MapperMemento
                 }
             })
             .Do(_ => BusyTasks--)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(
                 x => x.ShowVertexColor,
@@ -187,11 +191,12 @@ public sealed partial class MapperVM : ViewModel, IMementoProvider<MapperMemento
 
                 return null;
             })
+            .WhereNotNull()
             .ObserveOnGui()
             .Do(newImage => VertexColorImage = newImage)
             .Do(_ => BusyTasks--)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(
                 x => x.ShowHeightmap,
@@ -208,20 +213,21 @@ public sealed partial class MapperVM : ViewModel, IMementoProvider<MapperMemento
 
                 return null;
             })
+            .WhereNotNull()
             .ObserveOnGui()
             .Do(newImage => HeightmapImage = newImage)
             .Do(_ => BusyTasks--)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(Disposables);
 
         // Visual  update
         var visualMappingUpdates = Mappings
             .WhenCollectionChanges()
             .Select(_ => Mappings.Select(m => m.VisualUpdates).CombineLatest())
-            .Switch();
+            .SwitchTo();
 
         this.WhenAnyValue(x => x.ImageSource)
-            .NotNull()
+            .WhereNotNull()
             .CombineLatest(this.WhenAnyValue(x => x.MarkingSize), (image, markingSize) => (Image: image, MarkingSize: markingSize))
             .CombineLatest(gridUpdates, (x, grid) => (x.Image, x.MarkingSize, Grid: grid))
             .CombineLatest(visualMappingUpdates, (x, y) => x)
@@ -230,12 +236,13 @@ public sealed partial class MapperVM : ViewModel, IMementoProvider<MapperMemento
             .Do(_ => BusyTasks++)
             .Do(x => DrawingsImage = HeatmapCreator.GetDrawing(x.Image.Size, x.MarkingSize, x.Grid.Left, x.Grid.Right, x.Grid.Top, x.Grid.Bottom))
             .Do(_ => BusyTasks--)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.ImageFilePath)
-            .Subscribe(LoadImage)
-            .DisposeWith(this);
+            .WhereNotNull()
+            .SubscribePrimitives(LoadImage)
+            .DisposeWith(Disposables);
     }
 
     [ReactiveCommand]
@@ -273,7 +280,7 @@ public sealed partial class MapperVM : ViewModel, IMementoProvider<MapperMemento
     [ReactiveCommand]
     private void DeleteMap(NamedGuid id) {
         _stateRepository.Delete(id);
-        SavedMaps.RemoveWhere(x => x.Id == id.Id);
+        SavedMaps.RemoveRange(SavedMaps.Where(x => x.Id == id.Id));
     }
 
     private MarkingMapping CreateMapping() {

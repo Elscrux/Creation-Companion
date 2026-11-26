@@ -1,12 +1,10 @@
-﻿using System.Reactive.Linq;
-using CreationEditor.Avalonia.Services.Integrations;
+﻿using CreationEditor.Avalonia.Services.Integrations;
 using CreationEditor.Avalonia.ViewModels.Integrations;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
 using CreationEditor.Services.Integrations;
 using DynamicData.Binding;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Config.Options;
 
@@ -62,11 +60,11 @@ public sealed partial class IntegrationConfigOptionVM : ViewModel, IConfigOption
         RefreshIntegrations(selectedIntegrationId);
 
         registry.IntegrationsChanged
-            .Subscribe(_ => RefreshIntegrations(SelectedIntegration?.Descriptor.Id))
-            .DisposeWith(this);
+            .SubscribePrimitives(_ => RefreshIntegrations(SelectedIntegration?.Descriptor.Id))
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.SelectedIntegration)
-            .Subscribe(integration => {
+            .SubscribePrimitives(integration => {
                 UpdateIntegrationConfigVM(integration, Integration?.ConfigValues ?? configValues);
                 Integration = integration is null
                     ? null
@@ -75,7 +73,7 @@ public sealed partial class IntegrationConfigOptionVM : ViewModel, IConfigOption
                         ConfigValues = IntegrationConfigVM?.GetConfigValues() ?? new ConfigValues(),
                     };
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 
     private void RefreshIntegrations(Guid? selectedIntegrationId = null) {
@@ -95,13 +93,13 @@ public sealed partial class IntegrationConfigOptionVM : ViewModel, IConfigOption
 
         IntegrationConfigVM = _configVMFactory.Create(item.Descriptor.RuntimeConfigDefinition, configValues);
         IntegrationConfigVM.ConfigChanged
-            .Subscribe(_ => {
+            .SubscribePrimitives(_ => {
                 Integration = new IntegrationConfiguration {
                     IntegrationId = item.Descriptor.Id,
                     ConfigValues = IntegrationConfigVM?.GetConfigValues() ?? new ConfigValues(),
                 };
             })
-            .DisposeWith(IntegrationConfigVM);
+            .DisposeWith(IntegrationConfigVM.Disposables);
     }
 
     [ReactiveCommand]

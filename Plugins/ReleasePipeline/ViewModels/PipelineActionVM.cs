@@ -1,9 +1,9 @@
-﻿using System.Reactive;
-using System.Reactive.Linq;
-using CreationEditor.Avalonia.ViewModels;
+﻿using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Config;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReleasePipeline.Models.Actions;
+using RxVoid = ReactiveUI.Primitives.RxVoid;
 namespace ReleasePipeline.ViewModels;
 
 /// <summary>
@@ -27,7 +27,7 @@ public sealed partial class PipelineActionVM : ViewModel {
     /// <summary>Emits this VM when the remove command is executed</summary>
     public IObservable<PipelineActionVM> RemoveRequested { get; }
 
-    public ReactiveCommand<Unit, Unit> RemoveCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> RemoveCommand { get; }
 
     public PipelineActionVM(
         IPipelineAction action,

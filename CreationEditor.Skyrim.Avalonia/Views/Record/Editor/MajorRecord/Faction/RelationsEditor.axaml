@@ -11,7 +11,9 @@
              xmlns:subrecord="clr-namespace:CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord"
              xmlns:picker="clr-namespace:CreationEditor.Avalonia.Views.Record.Picker;assembly=CreationEditor.Avalonia"
              xmlns:dragDrop="clr-namespace:CreationEditor.Avalonia.Attached.DragDrop;assembly=CreationEditor.Avalonia"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
              x:Class="CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Faction.RelationsEditor"
              x:DataType="vm:RelationEditorVM">
     <HeaderedContentControl Margin="5"
@@ -38,11 +40,10 @@
                     </DataGridTemplateColumn.Header>
 
                     <DataTemplate DataType="subrecord:EditableRelation">
-                        <ComboBox
-                            ItemsSource="{x:Static constants:EnumConstants.CombatReactions}"
-                            ToolTip.Tip="{Binding Reaction, Converter={x:Static tooltips:ToolTipConverters.CombatReactionToString}}"
-                            HorizontalAlignment="Stretch"
-                            SelectedItem="{Binding Reaction}">
+                        <ComboBox ItemsSource="{x:Static constants:EnumConstants.CombatReactions}"
+                                  ToolTip.Tip="{Binding Reaction, Converter={x:Static tooltips:ToolTipConverters.CombatReactionToString}}"
+                                  HorizontalAlignment="Stretch"
+                                  SelectedItem="{Binding Reaction}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate DataType="skyrim:CombatReaction">
                                     <TextBlock Text="{Binding}"
@@ -61,10 +62,10 @@
 
                     <DataTemplate DataType="subrecord:EditableRelation">
                         <picker:FormKeyPicker
-                            BlacklistFormKeys="{Binding $parent[view:RelationsEditor].ViewModel.BlacklistedFormKeys}"
+                            Filter="{Binding $parent[view:RelationsEditor].((vm:RelationEditorVM)ViewModel).RecordFilter}"
                             FormKey="{Binding TargetFormKey}"
                             ScopedTypes="{x:Static constants:RecordTypeConstants.RelatableTypes}"
-                            LinkCache="{Binding $parent[view:FactionEditor].ViewModel.Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                            LinkCache="{Binding $parent[view:FactionEditor].((vm:FactionEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"/>
                     </DataTemplate>
                 </DataGridTemplateColumn>
             </DataGrid.Columns>

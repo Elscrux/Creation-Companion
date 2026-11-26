@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using System.Reactive.Linq;
 using System.Reflection;
 using System.Windows.Input;
 using Avalonia;
@@ -14,33 +13,22 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.Attached;
 
-public sealed class ListShortcuts : AvaloniaObject {
+public sealed partial class ListShortcuts : AvaloniaObject {
     private const string RemoveColumnTag = "ListShortcuts_RemoveColumn";
 
     private static readonly MethodInfo TreeDataGridAddRemoveButtonMethodInfo =
         typeof(ListShortcuts).GetMethod(nameof(TreeDataGrid_AddRemoveButton), BindingFlags.Static | BindingFlags.NonPublic)!;
 
-    public static readonly AttachedProperty<ICommand> AddProperty =
-        AvaloniaProperty.RegisterAttached<ListShortcuts, Interactive, ICommand>("Add");
-    public static readonly AttachedProperty<object?> AddParameterProperty =
-        AvaloniaProperty.RegisterAttached<ListShortcuts, Interactive, object?>("AddParameter");
-    public static readonly AttachedProperty<ICommand> RemoveProperty =
-        AvaloniaProperty.RegisterAttached<ListShortcuts, Interactive, ICommand>("Remove");
+    [GeneratedAttachedProperty] public static partial ICommand GetAdd(AvaloniaObject element);
+    [GeneratedAttachedProperty] public static partial object? GetAddParameter(AvaloniaObject element);
+    [GeneratedAttachedProperty] public static partial ICommand GetRemove(AvaloniaObject element);
+
     public static readonly AttachedProperty<Func<object, bool>> CanRemoveProperty =
-        AvaloniaProperty.RegisterAttached<ListShortcuts, Interactive, Func<object, bool>>("CanRemove", (_ => true));
-
-    public static ICommand GetAdd(AvaloniaObject element) => element.GetValue(AddProperty);
-    public static void SetAdd(AvaloniaObject element, ICommand addValue) => element.SetValue(AddProperty, addValue);
-
-    public static object? GetAddParameter(AvaloniaObject element) => element.GetValue(AddParameterProperty);
-    public static void SetAddParameter(AvaloniaObject element, object? addParameterValue) => element.SetValue(AddParameterProperty, addParameterValue);
-
-    public static ICommand GetRemove(AvaloniaObject element) => element.GetValue(RemoveProperty);
-    public static void SetRemove(AvaloniaObject element, ICommand parameter) => element.SetValue(RemoveProperty, parameter);
+        AvaloniaProperty.RegisterAttached<ListShortcuts, Interactive, Func<object, bool>>("CanRemove", _ => true);
 
     public static Func<object, bool> GetCanRemove(AvaloniaObject element) => element.GetValue(CanRemoveProperty);
     public static void SetCanRemove(AvaloniaObject element, Func<object, bool> canRemove) => element.SetValue(CanRemoveProperty, canRemove);
@@ -55,7 +43,7 @@ public sealed class ListShortcuts : AvaloniaObject {
     private const FASymbol RemoveSymbol = FASymbol.Remove;
 
     static ListShortcuts() {
-        AddProperty.Changed.Subscribe(args => {
+        AddProperty.Changed.SubscribePrimitives(args => {
             var parameter = GetAddParameter(args.Sender);
             HandleGesture(args, parameter, AddGesture, AddHeader, AddSymbol);
 
@@ -71,7 +59,7 @@ public sealed class ListShortcuts : AvaloniaObject {
             }
         });
 
-        RemoveProperty.Changed.Subscribe(args => {
+        RemoveProperty.Changed.SubscribePrimitives(args => {
             var selectedItems = args.Sender switch {
                 DataGrid dataGrid => dataGrid.SelectedItems,
                 ListBox listBox => listBox.SelectedItems,
@@ -96,8 +84,8 @@ public sealed class ListShortcuts : AvaloniaObject {
                     void OnTreeDataGridLoaded(object? sender, RoutedEventArgs e) {
                         disposable?.Dispose();
                         disposable = treeDataGrid.WhenAnyValue(x => x.Source)
-                            .NotNull()
-                            .Subscribe(source => {
+                            .WhereNotNull()
+                            .SubscribePrimitives(source => {
                                 var t = source.GetType().GetGenericArguments()[0];
 
                                 var genericAddRemoveButtonMethodInfo = TreeDataGridAddRemoveButtonMethodInfo.MakeGenericMethod(t);
@@ -119,8 +107,8 @@ public sealed class ListShortcuts : AvaloniaObject {
         addButton.IsVisible = true;
         addButton.Command = args.NewValue.GetValueOrDefault();
         addButton[!Button.CommandParameterProperty] = c.GetObservable(AddParameterProperty)
-            .Select(x => x as IObservable<object> ?? Observable.Return(x))
-            .Switch()
+            .Select(x => x as IObservable<object> ?? Signal.Return(x))
+            .SwitchTo()
             .ToBinding();
     }
 
@@ -200,7 +188,7 @@ public sealed class ListShortcuts : AvaloniaObject {
             item.Bind(KeyBinding.CommandParameterProperty, parameter);
             control.KeyBindings.Add(item);
         } else {
-            control.KeyBindings.RemoveWhere(keyBinding => ReferenceEquals(keyBinding.Gesture, gesture));
+            control.KeyBindings.RemoveAll(keyBinding => ReferenceEquals(keyBinding.Gesture, gesture));
         }
 
         // Add context menu
@@ -208,7 +196,7 @@ public sealed class ListShortcuts : AvaloniaObject {
         AddCommand();
 
         control.GetPropertyChangedObservable(Control.ContextFlyoutProperty)
-            .Subscribe(_ => {
+            .SubscribePrimitives(_ => {
                 control.ContextFlyout ??= new MenuFlyout();
                 AddCommand();
             });

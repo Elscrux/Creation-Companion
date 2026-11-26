@@ -1,13 +1,12 @@
-﻿using System.Reactive.Linq;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using CreationEditor.Avalonia.ViewModels.Record.List;
 using CreationEditor.Services.Mutagen.References;
-using DynamicData.Binding;
-using Noggog;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.Views.Record;
 
 public partial class RecordList : ReactiveUserControl<IRecordListVM> {
@@ -15,27 +14,25 @@ public partial class RecordList : ReactiveUserControl<IRecordListVM> {
         InitializeComponent();
 
         this.WhenActivated(disposables => {
-            this.WhenAnyValue(list => list.ViewModel!.SelectedRecord)
-                .Subscribe(ScrollToItem)
-                .DisposeWithComposite(disposables);
+            this.WhenAnyValue(list => list.ViewModel?.SelectedRecord)
+                .SubscribePrimitives(ScrollToItem)
+                .DisposeWith(disposables);
 
-            this.WhenAnyValue(list => list.ViewModel!.Records)
-                .Subscribe(records => RecordGrid.SelectedItem = records?.OfType<IReferencedRecord>().FirstOrDefault() ?? RecordGrid.SelectedItem)
-                .DisposeWithComposite(disposables);
+            this.WhenAnyValue(list => list.ViewModel?.Records)
+                .SubscribePrimitives(records => RecordGrid.SelectedItem = records?.OfType<IReferencedRecord>().FirstOrDefault() ?? RecordGrid.SelectedItem)
+                .DisposeWith(disposables);
 
             this.WhenAnyValue(list => list.ViewModel!.Columns)
                 .SyncTo(RecordGrid.Columns)
-                .DisposeWithComposite(disposables);
+                .DisposeWith(disposables);
 
             RecordGrid.Columns.ObserveCollectionChanges()
-                .Subscribe(_ => Sort())
-                .DisposeWithComposite(disposables);
+                .SubscribePrimitives(Sort)
+                .DisposeWith(disposables);
         });
     }
 
-    public RecordList(IRecordListVM vm) : this() {
-        ViewModel = vm;
-    }
+    public RecordList(IRecordListVM vm) : this() => ViewModel = vm;
 
     public object? SearchItems(string search) {
         return ViewModel?.Records?
@@ -59,7 +56,7 @@ public partial class RecordList : ReactiveUserControl<IRecordListVM> {
     }
 
     private void Sort() {
-        if (RecordGrid is not { Columns: [var firstColumn, ..] } ) return;
+        if (RecordGrid is not { Columns: [var firstColumn, ..] }) return;
 
         firstColumn.ClearSort();
         firstColumn.Sort();

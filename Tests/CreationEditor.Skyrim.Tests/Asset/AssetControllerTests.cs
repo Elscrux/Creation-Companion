@@ -1,5 +1,4 @@
 using System.IO.Abstractions;
-using System.Reactive.Linq;
 using CreationEditor.Services.Asset;
 using CreationEditor.Services.DataSource;
 using CreationEditor.Services.Mutagen.Record;
@@ -9,6 +8,7 @@ using Mutagen.Bethesda.Plugins.Assets;
 using Mutagen.Bethesda.Skyrim;
 using Mutagen.Bethesda.Skyrim.Assets;
 using Noggog.Testing.IO;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Tests.Asset;
 
 public sealed class AssetControllerTests {
@@ -25,9 +25,8 @@ public sealed class AssetControllerTests {
         return link;
     }
 
-    private static DataSourceFileLink CreateFileLink(IDataSourceService dataSourceService, string relativePath) {
-        return new DataSourceFileLink(dataSourceService.DataDirectoryDataSource, relativePath);
-    }
+    private static DataSourceFileLink CreateFileLink(IDataSourceService dataSourceService, string relativePath) =>
+        new(dataSourceService.DataDirectoryDataSource, relativePath);
 
     /// <summary>
     /// Waits until the reference service finished loading all references (records and assets),
@@ -37,7 +36,7 @@ public sealed class AssetControllerTests {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = referenceService.IsLoadingRecordReferences
             .Where(loading => !loading)
-            .Subscribe(_ => completion.TrySetResult());
+            .SubscribePrimitives(_ => completion.TrySetResult());
 
         if (!referenceService.IsLoadingRecordReferencesCurrently) {
             completion.TrySetResult();
@@ -83,7 +82,7 @@ public sealed class AssetControllerTests {
         var origin = CreateFile(dataSourceService, fileSystem, "meshes/test.nif", [1, 2, 3]);
         var destination = CreateFileLink(dataSourceService, "textures/test.nif");
 
-        assetController.Copy(origin, destination, overwrite: false);
+        assetController.Copy(origin, destination, false);
 
         Assert.True(fileSystem.File.Exists(origin.FullPath));
         Assert.True(fileSystem.File.Exists(destination.FullPath));
@@ -98,7 +97,7 @@ public sealed class AssetControllerTests {
         var origin = CreateFile(dataSourceService, fileSystem, "meshes/test.nif", [1, 2, 3]);
         var destination = CreateFile(dataSourceService, fileSystem, "textures/test.nif", [9, 9, 9]);
 
-        assetController.Copy(origin, destination, overwrite: false);
+        assetController.Copy(origin, destination, false);
 
         Assert.Equal([9, 9, 9], fileSystem.File.ReadAllBytes(destination.FullPath));
     }
@@ -111,7 +110,7 @@ public sealed class AssetControllerTests {
         var origin = CreateFile(dataSourceService, fileSystem, "meshes/test.nif", [1, 2, 3]);
         var destination = CreateFileLink(dataSourceService, "textures/test.nif");
 
-        assetController.Move(origin, destination, overwrite: false);
+        assetController.Move(origin, destination, false);
 
         Assert.False(fileSystem.File.Exists(origin.FullPath));
         Assert.True(fileSystem.File.Exists(destination.FullPath));
@@ -125,7 +124,7 @@ public sealed class AssetControllerTests {
         IFileSystem fileSystem) {
         var origin = CreateFile(dataSourceService, fileSystem, "meshes/test.nif", [1, 2, 3]);
 
-        assetController.Rename(origin, "renamed.nif", overwrite: false);
+        assetController.Rename(origin, "renamed.nif", false);
 
         Assert.False(fileSystem.File.Exists(origin.FullPath));
         Assert.True(fileSystem.File.Exists(fileSystem.Path.Combine(DataDirectory, "meshes", "renamed.nif")));
@@ -143,9 +142,10 @@ public sealed class AssetControllerTests {
 
         // Create a record referencing the asset
         var staticRecord = recordController.CreateRecord<Static, IStaticGetter>();
-        recordController.RegisterUpdate(staticRecord, () => staticRecord.Model = new Model {
-            File = new AssetLink<SkyrimModelAssetType>("Meshes/test.nif"),
-        });
+        recordController.RegisterUpdate(staticRecord,
+            () => staticRecord.Model = new Model {
+                File = new AssetLink<SkyrimModelAssetType>("Meshes/test.nif"),
+            });
 
         var oldLink = new AssetLink<SkyrimModelAssetType>("Meshes/test.nif");
         Assert.Contains(staticRecord.FormKey, referenceService.GetRecordReferences(oldLink).Select(x => x.FormKey));
@@ -153,14 +153,14 @@ public sealed class AssetControllerTests {
         // Create the referenced file and rename it
         var fileLink = CreateFile(dataSourceService, fileSystem, "Meshes/test.nif", [1, 2, 3]);
 
-        assetController.Rename(fileLink, "renamed.nif", overwrite: false);
+        assetController.Rename(fileLink, "renamed.nif", false);
 
         // File was moved
         Assert.False(fileSystem.File.Exists(fileLink.FullPath));
         Assert.True(fileSystem.File.Exists(fileSystem.Path.Combine(DataDirectory, "Meshes", "renamed.nif")));
 
         // Record asset reference was remapped to the new path
-        Assert.Equal(Path.Combine("Meshes", "renamed.nif"), staticRecord.Model!.File.DataRelativePath.Path, ignoreCase: true);
+        Assert.Equal(Path.Combine("Meshes", "renamed.nif"), staticRecord.Model!.File.DataRelativePath.Path, true);
 
         // Reference tracking reflects the remap
         var newLink = new AssetLink<SkyrimModelAssetType>("Meshes/renamed.nif");
@@ -177,7 +177,7 @@ public sealed class AssetControllerTests {
         CreateFile(dataSourceService, fileSystem, "meshes/testdir/sub/b.nif", [2]);
         var directoryLink = new DataSourceDirectoryLink(dataSourceService.DataDirectoryDataSource, "meshes/testdir");
 
-        assetController.Rename(directoryLink, "renameddir", overwrite: false);
+        assetController.Rename(directoryLink, "renameddir", false);
 
         Assert.False(fileSystem.Directory.Exists(fileSystem.Path.Combine(DataDirectory, "meshes", "testdir")));
         Assert.True(fileSystem.File.Exists(fileSystem.Path.Combine(DataDirectory, "meshes", "renameddir", "a.nif")));
@@ -195,7 +195,7 @@ public sealed class AssetControllerTests {
         CreateFile(dataSourceService, fileSystem, "meshes/renameddir/a.nif", [9]);
         var directoryLink = new DataSourceDirectoryLink(dataSourceService.DataDirectoryDataSource, "meshes/testdir");
 
-        assetController.Rename(directoryLink, "renameddir", overwrite: false);
+        assetController.Rename(directoryLink, "renameddir", false);
 
         // Destination file was not overwritten
         Assert.Equal([9], fileSystem.File.ReadAllBytes(fileSystem.Path.Combine(DataDirectory, "meshes", "renameddir", "a.nif")));
@@ -214,9 +214,10 @@ public sealed class AssetControllerTests {
 
         // Create a record referencing an asset inside the directory
         var staticRecord = recordController.CreateRecord<Static, IStaticGetter>();
-        recordController.RegisterUpdate(staticRecord, () => staticRecord.Model = new Model {
-            File = new AssetLink<SkyrimModelAssetType>("Meshes/testdir/test.nif"),
-        });
+        recordController.RegisterUpdate(staticRecord,
+            () => staticRecord.Model = new Model {
+                File = new AssetLink<SkyrimModelAssetType>("Meshes/testdir/test.nif"),
+            });
 
         var oldLink = new AssetLink<SkyrimModelAssetType>("Meshes/testdir/test.nif");
         Assert.Contains(staticRecord.FormKey, referenceService.GetRecordReferences(oldLink).Select(x => x.FormKey));
@@ -225,14 +226,14 @@ public sealed class AssetControllerTests {
         CreateFile(dataSourceService, fileSystem, "Meshes/testdir/test.nif", [1, 2, 3]);
         var directoryLink = new DataSourceDirectoryLink(dataSourceService.DataDirectoryDataSource, "Meshes/testdir");
 
-        assetController.Rename(directoryLink, "renameddir", overwrite: false);
+        assetController.Rename(directoryLink, "renameddir", false);
 
         // Directory was moved
         Assert.False(fileSystem.Directory.Exists(fileSystem.Path.Combine(DataDirectory, "Meshes", "testdir")));
         Assert.True(fileSystem.File.Exists(fileSystem.Path.Combine(DataDirectory, "Meshes", "renameddir", "test.nif")));
 
         // Record asset reference was remapped to the new path
-        Assert.Equal(Path.Combine("Meshes", "renameddir", "test.nif"), staticRecord.Model!.File.DataRelativePath.Path, ignoreCase: true);
+        Assert.Equal(Path.Combine("Meshes", "renameddir", "test.nif"), staticRecord.Model!.File.DataRelativePath.Path, true);
 
         // Reference tracking reflects the remap
         var newLink = new AssetLink<SkyrimModelAssetType>("Meshes/renameddir/test.nif");

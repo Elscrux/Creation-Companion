@@ -1,9 +1,8 @@
-using System.Reactive.Linq;
 using CreationEditor.Avalonia.ViewModels.Mod;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
 using Mutagen.Bethesda.Plugins;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Config.Options;
 

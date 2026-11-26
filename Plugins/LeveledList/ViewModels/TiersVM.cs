@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using System.Reactive.Linq;
 using Avalonia.Threading;
 using CreationEditor;
 using CreationEditor.Avalonia.Services.Record.List;
@@ -12,8 +11,7 @@ using DynamicData.Binding;
 using LeveledList.Model;
 using LeveledList.Model.Tier;
 using LeveledList.Services;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace LeveledList.ViewModels;
 
@@ -44,14 +42,16 @@ public sealed partial class TiersVM : ValidatableViewModel {
 
         this.WhenAnyValue(x => x.SelectedTierType)
             .Select(tierController.GetTierDefinitions)
+            .WhereNotNull()
             .ObserveOnGui()
-            .Subscribe(UpdateTierDefinitions)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateTierDefinitions)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.SelectedTier)
+            .WhereNotNull()
             .ObserveOnTaskpool()
-            .Subscribe(RefreshRecordList)
-            .DisposeWith(this);
+            .SubscribePrimitives(RefreshRecordList)
+            .DisposeWith(Disposables);
     }
 
     private void UpdateTierDefinitions(TierDefinitions? tierDefinitions) {
@@ -74,7 +74,7 @@ public sealed partial class TiersVM : ValidatableViewModel {
         TierAliases.LoadOptimized(tierAliases ?? []);
     }
 
-    private void RefreshRecordList() {
+    private void RefreshRecordList(TierItem tierItem) {
         var vm = GetRecordListVM();
         Dispatcher.UIThread.Post(() => RecordListVM = vm);
     }
@@ -82,7 +82,7 @@ public sealed partial class TiersVM : ValidatableViewModel {
     [ReactiveCommand]
     private void AddTier(string tierName) {
         var tier = new TierItem {
-            Identifier = tierName
+            Identifier = tierName,
         };
         if (Tiers.Contains(tier)) return;
 
@@ -147,6 +147,6 @@ public sealed partial class TiersVM : ValidatableViewModel {
         return Dispatcher.UIThread.Invoke(() => _recordListVMBuilder
             .WithExtraColumns(_extraColumnsBuilder)
             .BuildWithSource(formLinkInformation)
-            .DisposeWith(this));
+            .DisposeWith(Disposables));
     }
 }

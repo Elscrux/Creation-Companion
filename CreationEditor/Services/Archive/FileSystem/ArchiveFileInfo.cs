@@ -1,6 +1,5 @@
 using System.IO.Abstractions;
 using Mutagen.Bethesda.Archives;
-using Noggog;
 namespace CreationEditor.Services.Archive.FileSystem;
 
 /// <summary>

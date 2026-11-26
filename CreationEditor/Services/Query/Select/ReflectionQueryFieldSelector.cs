@@ -1,18 +1,19 @@
 ﻿using System.Reflection;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Services.Query.Select;
 
 public sealed partial class ReflectionQueryFieldSelector : ReactiveObject, IQueryFieldSelector, IDisposable {
-    private readonly DisposableBucket _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     [Reactive] public partial Type? RecordType { get; set; }
     [Reactive] public partial IQueryField? SelectedField { get; set; }
 
     public ReflectionQueryFieldSelector() {
         this.WhenAnyValue(x => x.RecordType)
-            .Subscribe(_ => {
+            .SubscribePrimitives(_ => {
                 var props = RecordType.GetAllMemberInfos<PropertyInfo>().ToArray();
                 var editorIdProperty = props.FirstOrDefault(x => x.Name == "EditorID");
                 SelectedField = (editorIdProperty ?? props.FirstOrDefault())?.ToQueryField();
@@ -20,11 +21,9 @@ public sealed partial class ReflectionQueryFieldSelector : ReactiveObject, IQuer
             .DisposeWith(_disposables);
     }
 
-    public QueryFieldSelectorMemento CreateMemento() {
-        return new QueryFieldSelectorMemento(
-            SelectedField is null ? null : new QueryFieldMemento(SelectedField.Name),
-            RecordType?.AssemblyQualifiedName ?? string.Empty);
-    }
+    public QueryFieldSelectorMemento CreateMemento() => new(
+        SelectedField is null ? null : new QueryFieldMemento(SelectedField.Name),
+        RecordType?.AssemblyQualifiedName ?? string.Empty);
 
     public void RestoreMemento(QueryFieldSelectorMemento memento) {
         RecordType = Type.GetType(memento.RecordTypeName);

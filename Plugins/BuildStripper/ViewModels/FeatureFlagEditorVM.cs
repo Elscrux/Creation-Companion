@@ -7,8 +7,8 @@ using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace BuildStripper.ViewModels;
 
@@ -79,13 +79,13 @@ public sealed partial class FeatureFlagEditorVM : ViewModel {
                 Worldspace = wr.Worldspace.FormKey,
                 CellRangeToKeepOutsidePlayableArea = wr.CellViewDistanceRangeToKeepOutsidePlayableArea,
                 Regions = new ObservableCollectionExtended<ReactiveFormKey>(
-                    wr.Regions.Select(r => new ReactiveFormKey { FormKey = r.FormKey }))
+                    wr.Regions.Select(r => new ReactiveFormKey { FormKey = r.FormKey })),
             })
         );
 
         this.WhenAnyValue(x => x.ModPickerVM.SelectedMod)
-            .Subscribe(UpdateUnusedRecords)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateUnusedRecords)
+            .DisposeWith(Disposables);
 
         ObservableCollectionExtended<T> GetEssentialRecords<T>()
             where T : class, IMajorRecordQueryableGetter => new(

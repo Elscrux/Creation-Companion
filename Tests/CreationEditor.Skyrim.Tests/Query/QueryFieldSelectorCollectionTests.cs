@@ -1,4 +1,5 @@
 using CreationEditor.Services.Query.Select;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Tests.Query;
 
 public sealed class QueryFieldSelectorCollectionTests {
@@ -103,7 +104,7 @@ public sealed class QueryFieldSelectorCollectionTests {
     public void CanAddNextSelector_StringField_IsFalse() {
         using var collection = new QueryFieldSelectorCollection();
         bool? canAdd = null;
-        using var subscription = collection.CanAddNextSelector.Subscribe(value => canAdd = value);
+        using var subscription = collection.CanAddNextSelector.SubscribePrimitives(value => canAdd = value);
 
         collection.SetRootType(typeof(TestRecord));
 
@@ -114,7 +115,7 @@ public sealed class QueryFieldSelectorCollectionTests {
     public void CanAddNextSelector_NestedObjectField_IsTrue() {
         using var collection = new QueryFieldSelectorCollection();
         bool? canAdd = null;
-        using var subscription = collection.CanAddNextSelector.Subscribe(value => canAdd = value);
+        using var subscription = collection.CanAddNextSelector.SubscribePrimitives(value => canAdd = value);
 
         collection.SetRootType(typeof(TestRecord));
         collection.Selectors[0].SelectedField = new ReflectionQueryField(typeof(TestChild), nameof(TestRecord.Child));

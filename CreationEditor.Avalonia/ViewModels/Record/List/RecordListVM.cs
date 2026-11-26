@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using System.Reactive.Linq;
 using Avalonia.Controls;
 using CreationEditor.Avalonia.Services.Actions;
 using CreationEditor.Avalonia.Services.Record.Provider;
@@ -7,8 +6,8 @@ using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.References;
 using DynamicData;
 using DynamicData.Binding;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Record.List;
 
@@ -32,7 +31,7 @@ public sealed partial class RecordListVM : ViewModel, IRecordListVM {
         IContextMenuProvider contextMenuProvider,
         IObservable<Func<IReferencedRecord, bool>>? customFilter = null) {
         _linkCacheProvider = linkCacheProvider;
-        RecordProvider = recordProvider.DisposeWith(this);
+        RecordProvider = recordProvider.DisposeWith(Disposables);
         ContextMenuProvider = contextMenuProvider;
 
         Records = RecordProvider.RecordCache
@@ -45,7 +44,7 @@ public sealed partial class RecordListVM : ViewModel, IRecordListVM {
                     return observable;
                 },
                 out var isFiltering)
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         IsBusy = isFiltering
             .CombineLatest(
@@ -70,9 +69,9 @@ public sealed partial class RecordListVM : ViewModel, IRecordListVM {
                 })
                 .WhereNotNull()
                 .ToArray(),
-                [],
+            [],
             RecordProvider.RecordTypes.ToList(),
-            Settings: _settings);
+            _settings);
     }
 
     public IRecordListVM AddSetting<T>(T t) {

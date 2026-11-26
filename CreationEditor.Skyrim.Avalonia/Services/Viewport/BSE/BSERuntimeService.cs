@@ -1,5 +1,4 @@
 ﻿using System.Numerics;
-using System.Reactive.Subjects;
 using CreationEditor.Avalonia.Services.Viewport;
 using CreationEditor.Services.Environment;
 using Mutagen.Bethesda;
@@ -7,6 +6,9 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
 using ProjectBSE.Interop;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using Serilog;
 using static ProjectBSE.Interop.Interop;
 using Quadrant = Mutagen.Bethesda.Plugins.Records.Quadrant;
@@ -17,7 +19,7 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
     private sealed record InteriorCellRuntimeSettings(List<ReferenceLoad> References);
     private sealed record ExteriorCellRuntimeSettings(List<ReferenceLoad> References, Vector2 LocalOffset);
 
-    private readonly DisposableBucket _disposableDropoff = new();
+    private readonly MultipleDisposable _disposableDropoff = new();
     private readonly ILogger _logger;
     private readonly ILinkCacheProvider _linkCacheProvider;
 
@@ -28,7 +30,7 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
 
     private WorldspaceRuntimeSettings? _worldspaceRuntimeSettings;
 
-    private readonly Subject<IReadOnlyList<FormKey>> _selectedReferences = new();
+    private readonly Signal<IReadOnlyList<FormKey>> _selectedReferences = new();
     public IObservable<IReadOnlyList<FormKey>> SelectedReferences => _selectedReferences;
 
     public BSERuntimeService(
@@ -39,7 +41,7 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
         _linkCacheProvider = linkCacheProvider;
 
         viewportFactory.ViewportInitialized
-            .Subscribe(_ => {
+            .SubscribePrimitives(_ => {
                 UpdateKeybindings(new Dictionary<IOFunction, IOFunctionBinding> {
                     { IOFunction.FreeForward, new IOFunctionBinding { Key = 'w', Type = IOFunctionBindingType.Keyboard } },
                     { IOFunction.FreeLeft, new IOFunctionBinding { Key = 'a', Type = IOFunctionBindingType.Keyboard } },
@@ -58,8 +60,9 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
                     { IOFunction.RotatingSpeedAdd, new IOFunctionBinding { Key = '+', Type = IOFunctionBindingType.Keyboard } },
                     { IOFunction.RotatingSpeedReduce, new IOFunctionBinding { Key = '-', Type = IOFunctionBindingType.Keyboard } },
                     { IOFunction.MoveCamera, new IOFunctionBinding { Key = 0, Type = IOFunctionBindingType.Mouse } },
-                    { IOFunction.Select, new IOFunctionBinding { Key = 1, Type = IOFunctionBindingType.Mouse } },
-                    { IOFunction.MultiSelectModifier, new IOFunctionBinding { Key = (int) SpecialKeys.Ctrl, Type = IOFunctionBindingType.Keyboard } },// How to set control key?
+                    { IOFunction.Select, new IOFunctionBinding { Key = 1, Type = IOFunctionBindingType.Mouse } }, {
+                        IOFunction.MultiSelectModifier, new IOFunctionBinding { Key = (int) SpecialKeys.Ctrl, Type = IOFunctionBindingType.Keyboard }
+                    }, // How to set control key?
                 });
                 SetupSelectionCallback();
             });
@@ -199,7 +202,7 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
         }
 
         var cornerSets = new CornerSets();
-        var unmanagedMemory = new DisposableBucket();
+        var unmanagedMemory = new MultipleDisposable();
 
         foreach (var grouping in landscape.Layers.GroupBy(x => x.Header?.Quadrant)) {
             ref var quadrant = ref cornerSets.BottomLeft;
@@ -282,18 +285,16 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
         unmanagedMemory.Dispose();
     }
 
-    public static Interop.TextureSet GetTextureSet(ITextureSetGetter textureSet) {
-        return new Interop.TextureSet {
-            Diffuse = textureSet.Diffuse?.DataRelativePath.Path,
-            Normal = textureSet.NormalOrGloss?.DataRelativePath.Path,
-            Specular = textureSet.BacklightMaskOrSpecular?.DataRelativePath.Path,
-            EnvironmentMask = textureSet.Environment?.DataRelativePath.Path,
-            Height = textureSet.Height?.DataRelativePath.Path,
-            Environment = textureSet.Environment?.DataRelativePath.Path,
-            Multilayer = textureSet.Multilayer?.DataRelativePath.Path,
-            Emissive = textureSet.GlowOrDetailMap?.DataRelativePath.Path,
-        };
-    }
+    public static Interop.TextureSet GetTextureSet(ITextureSetGetter textureSet) => new() {
+        Diffuse = textureSet.Diffuse?.DataRelativePath.Path,
+        Normal = textureSet.NormalOrGloss?.DataRelativePath.Path,
+        Specular = textureSet.BacklightMaskOrSpecular?.DataRelativePath.Path,
+        EnvironmentMask = textureSet.Environment?.DataRelativePath.Path,
+        Height = textureSet.Height?.DataRelativePath.Path,
+        Environment = textureSet.Environment?.DataRelativePath.Path,
+        Multilayer = textureSet.Multilayer?.DataRelativePath.Path,
+        Emissive = textureSet.GlowOrDetailMap?.DataRelativePath.Path,
+    };
 
     private List<ReferenceLoad> LoadCellReferences(IEnumerable<IPlacedGetter> placedRecords, P2Int gridPoint) {
         var origin = new P3Float(gridPoint.X, gridPoint.Y, 0);

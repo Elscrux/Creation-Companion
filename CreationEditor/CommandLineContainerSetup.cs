@@ -6,7 +6,6 @@ using CreationEditor.Services.Mutagen.Mod;
 using CreationEditor.Services.Plugin;
 using Mutagen.Bethesda.Autofac;
 using Mutagen.Bethesda.Plugins;
-using Noggog;
 using Serilog;
 namespace CreationEditor;
 
@@ -25,7 +24,7 @@ public static class CommandLineContainerSetup {
         // how to load data sources and the load order usings args (reusable??)
         var dataSourceService = container.Resolve<IDataSourceService>();
         var activeDataSourcePath = args.ActiveDataSourcePath;
-        if (args.ActiveDataSourcePath.IsNullOrWhitespace()) {
+        if (args.ActiveDataSourcePath.IsNullOrWhiteSpace()) {
             activeDataSourcePath = dataSourceService.DataDirectoryDataSource.Path;
         }
 
@@ -33,8 +32,8 @@ public static class CommandLineContainerSetup {
         var modDataSource = new FileSystemDataSource(fileSystem, activeDataSourcePath);
 
         var dataSources = ((FileSystemDataSource[]) [
-                ..(args.IncludeDataDirectoryDataSource ? (FileSystemDataSource[]) [dataSourceService.DataDirectoryDataSource] : []),
-                ..args.AdditionalDataSourcePaths.Select(path => new FileSystemDataSource(fileSystem, path)),
+                .. args.IncludeDataDirectoryDataSource ? (FileSystemDataSource[]) [dataSourceService.DataDirectoryDataSource] : [],
+                .. args.AdditionalDataSourcePaths.Select(path => new FileSystemDataSource(fileSystem, path)),
                 modDataSource,
             ])
             .DistinctBy(ds => ds.Path, StringComparer.OrdinalIgnoreCase)
@@ -66,7 +65,7 @@ public static class CommandLineContainerSetup {
 
         var editorEnvironment = container.Resolve<IEditorEnvironment>();
         editorEnvironment.Update(updater => updater
-            .LoadOrder.AddImmutableMods([..masterInfo.Masters, modKey])
+            .LoadOrder.AddImmutableMods([.. masterInfo.Masters, modKey])
             .Build());
         return container;
     }

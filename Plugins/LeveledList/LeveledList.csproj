@@ -1,26 +1,19 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-      <ProjectReference Include="..\..\CreationEditor.Skyrim.Avalonia\CreationEditor.Skyrim.Avalonia.csproj" />
+        <ProjectReference Include="..\..\CreationEditor.Skyrim.Avalonia\CreationEditor.Skyrim.Avalonia.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="ReactiveUI.SourceGenerators">
-        <PrivateAssets>all</PrivateAssets>
-        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      </PackageReference>
-    </ItemGroup>
-
-    <ItemGroup>
-      <Compile Update="Services\LeveledList\FeatureProvider.cs">
-        <DependentUpon>IFeatureProvider.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Services\TierController.cs">
-        <DependentUpon>ITierController.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Services\Record\LeveledListRecordTypeProvider.cs">
-        <DependentUpon>ILeveledListRecordTypeProvider.cs</DependentUpon>
-      </Compile>
+        <Compile Update="Services\LeveledList\FeatureProvider.cs">
+            <DependentUpon>IFeatureProvider.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Services\TierController.cs">
+            <DependentUpon>ITierController.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Services\Record\LeveledListRecordTypeProvider.cs">
+            <DependentUpon>ILeveledListRecordTypeProvider.cs</DependentUpon>
+        </Compile>
     </ItemGroup>
 
     <Target Name="CopyPlugin" AfterTargets="Build">

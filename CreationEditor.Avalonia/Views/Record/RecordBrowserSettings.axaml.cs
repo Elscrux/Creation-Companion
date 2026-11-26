@@ -1,26 +1,12 @@
 ﻿using Avalonia;
 using CreationEditor.Avalonia.ViewModels.Record.Browser;
 using CreationEditor.Services.Filter;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Views.Record;
 
 public partial class RecordBrowserSettingsView : ActivatableUserControl {
-    public static readonly StyledProperty<RecordBrowserSettings?> SettingsProperty
-        = AvaloniaProperty.Register<RecordBrowserSettingsView, RecordBrowserSettings?>(nameof(Settings));
-
-    public RecordBrowserSettings? Settings {
-        get => GetValue(SettingsProperty);
-        set => SetValue(SettingsProperty, value);
-    }
-
-    public static readonly StyledProperty<bool> OnlyActiveProperty
-        = AvaloniaProperty.Register<RecordBrowserSettingsView, bool>(nameof(OnlyActive));
-
-    public bool OnlyActive {
-        get => GetValue(OnlyActiveProperty);
-        set => SetValue(OnlyActiveProperty, value);
-    }
+    [GeneratedStyledProperty] public partial RecordBrowserSettings? Settings { get; set; }
+    [GeneratedStyledProperty] public partial bool OnlyActive { get; set; }
 
     public RecordBrowserSettingsView() {
         InitializeComponent();
@@ -31,7 +17,7 @@ public partial class RecordBrowserSettingsView : ActivatableUserControl {
 
         this.WhenAnyValue(x => x.OnlyActive)
             .ObserveOnGui()
-            .Subscribe(_ => {
+            .SubscribePrimitives(_ => {
                 if (Settings is null) return;
 
                 Settings.ModScopeProviderVM.Scope = OnlyActive ? BrowserScope.ActiveMod : BrowserScope.Environment;

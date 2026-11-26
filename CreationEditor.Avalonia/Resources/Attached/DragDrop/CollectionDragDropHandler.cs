@@ -12,7 +12,6 @@ using Avalonia.Media.Transformation;
 using Avalonia.VisualTree;
 using Avalonia.Xaml.Interactions.DragAndDrop;
 using CreationEditor.Avalonia.Constants;
-using Noggog;
 namespace CreationEditor.Avalonia.Attached.DragDrop;
 
 public abstract class CollectionDragDropHandler<TControl, TElement> : DropHandlerBase, IDragHandler
@@ -137,7 +136,9 @@ public abstract class CollectionDragDropHandler<TControl, TElement> : DropHandle
             out var sourceControl,
             out var sourceList,
             out var targetControl,
-            out var targetList)) return;
+            out var targetList)) {
+            return;
+        }
 
         if (ReferenceEquals(sourceControl, targetControl)) return;
 
@@ -183,7 +184,9 @@ public abstract class CollectionDragDropHandler<TControl, TElement> : DropHandle
             out var sourceControl,
             out var sourceList,
             out var targetControl,
-            out var targetList)) return;
+            out var targetList)) {
+            return;
+        }
 
         ResetTransform(sourceControl);
         ResetTransform(targetControl);
@@ -274,11 +277,10 @@ public abstract class CollectionDragDropHandler<TControl, TElement> : DropHandle
         }
     }
 
-    private ISolidColorBrush? GetAdornerBrush(IList sourceList, IList targetList, TControl sourceControl, TControl targetControl) {
-        return ReferenceEquals(sourceList, targetList) || CanDropAny(sourceControl, targetControl)
+    private ISolidColorBrush? GetAdornerBrush(IList sourceList, IList targetList, TControl sourceControl, TControl targetControl) =>
+        ReferenceEquals(sourceList, targetList) || CanDropAny(sourceControl, targetControl)
             ? StandardBrushes.HighlightBrush
             : StandardBrushes.InvalidBrush;
-    }
 
     private static void SetTranslateTransform(Control control, double x, double y) {
         var transformBuilder = new TransformOperations.Builder(1);
@@ -299,7 +301,9 @@ public abstract class CollectionDragDropHandler<TControl, TElement> : DropHandle
             out var sourceControl,
             out var sourceList,
             out var targetControl,
-            out _)) return;
+            out _)) {
+            return;
+        }
 
         if (!ReferenceEquals(sourceControl, targetControl)) {
             // When dragging out of the control, reset all transforms

@@ -1,7 +1,6 @@
 ﻿using System.IO.Abstractions;
 using CreationEditor.Services.Serialization.Json;
 using Newtonsoft.Json;
-using Noggog;
 using Serilog;
 namespace CreationEditor.Services.State;
 
@@ -23,7 +22,7 @@ public sealed class JsonStateRepository<TStateOut, TState, TIdentifier>(
     private readonly string _directoryPath = fileSystem.Path.Combine([
         AppDomain.CurrentDomain.BaseDirectory,
         RootPath,
-        ..stateIds
+        .. stateIds,
     ]);
 
     private string GetDirectoryPath() {
@@ -50,9 +49,7 @@ public sealed class JsonStateRepository<TStateOut, TState, TIdentifier>(
         return fileSystem.FileInfo.New(filePath);
     }
 
-    public int Count() {
-        return EnumerateStateFiles().Count();
-    }
+    public int Count() => EnumerateStateFiles().Count();
 
     public IEnumerable<TIdentifier> LoadAllIdentifiers() {
         var stateDirectory = GetDirectoryPath();

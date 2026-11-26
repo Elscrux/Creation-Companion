@@ -1,10 +1,10 @@
 using System.IO.Abstractions;
-using System.Reactive.Subjects;
 using Autofac;
 using CreationEditor.Avalonia.Modules;
 using CreationEditor.Services.Lifecycle;
 using CreationEditor.Services.Plugin;
 using Mutagen.Bethesda.Autofac;
+using ReactiveUI.Primitives.Signals;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.Host;
 
@@ -50,7 +50,7 @@ public sealed class EditorHost {
 
         _postStartupStarted = true;
 
-        Task.Run(() => _lifecycleStartup!.PostStartupAsync(new Subject<string>()));
+        Task.Run(() => _lifecycleStartup!.PostStartupAsync(new Signal<string>()));
     }
 
     public void Exit() {

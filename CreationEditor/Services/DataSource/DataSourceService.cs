@@ -1,12 +1,12 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.IO.Abstractions;
-using System.Reactive.Subjects;
 using CreationEditor.Resources.Comparer;
 using CreationEditor.Services.Archive;
 using CreationEditor.Services.Asset;
 using CreationEditor.Services.State;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Environments.DI;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.DataSource;
 
 public sealed class DataSourceService : IDataSourceService {
@@ -25,7 +25,7 @@ public sealed class DataSourceService : IDataSourceService {
     /// </summary>
     private readonly IComparer<DataSourceFileLink> _archivePriorityComparer;
 
-    private readonly ReplaySubject<IReadOnlyList<IDataSource>> _dataSourcesChanged = new(1);
+    private readonly ReplaySignal<IReadOnlyList<IDataSource>> _dataSourcesChanged = new(1);
     private readonly IStateRepository<DataSourceMemento, DataSourceMemento, NamedGuid> _stateRepository;
     public IObservable<IReadOnlyList<IDataSource>> DataSourcesChanged => _dataSourcesChanged;
 

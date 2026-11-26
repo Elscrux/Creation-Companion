@@ -1,9 +1,6 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -23,12 +20,14 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Views.Record.Picker;
 
 [TemplatePart(Name = EditorIDBoxName, Type = typeof(TextBox))]
 [TemplatePart(Name = FormKeyBoxName, Type = typeof(TextBox))]
-public class AFormKeyPicker : ActivatableTemplatedControl {
+public partial class AFormKeyPicker : ActivatableTemplatedControl {
     private const string EditorIDBoxName = "PART_EditorIDBox";
     private const string FormKeyBoxName = "PART_FormKeyBox";
 
@@ -41,124 +40,46 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
         FormKey,
     }
 
-    public ILinkCache? LinkCache {
-        get => GetValue(LinkCacheProperty);
-        set => SetValue(LinkCacheProperty, value);
-    }
-    public static readonly StyledProperty<ILinkCache?> LinkCacheProperty = AvaloniaProperty.Register<AFormKeyPicker, ILinkCache?>(nameof(LinkCache));
+    [GeneratedStyledProperty] public partial ILinkCache? LinkCache { get; set; }
 
-    public IEnumerable? ScopedTypes {
-        get => GetValue(ScopedTypesProperty);
-        set => SetValue(ScopedTypesProperty, value);
-    }
-    public static readonly StyledProperty<IEnumerable?> ScopedTypesProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, IEnumerable?>(nameof(ScopedTypes));
+    [GeneratedStyledProperty] public partial IEnumerable? ScopedTypes { get; set; }
 
     /// <summary>
     /// todo too many scoped records break the observable filter flow
     /// </summary>
-    public IList<IMajorRecordGetter>? ScopedRecords {
-        get => GetValue(ScopedRecordsProperty);
-        set => SetValue(ScopedRecordsProperty, value);
-    }
-    public static readonly StyledProperty<IList<IMajorRecordGetter>?> ScopedRecordsProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, IList<IMajorRecordGetter>?>(nameof(ScopedRecords));
+    [GeneratedStyledProperty] public partial IList<IMajorRecordGetter>? ScopedRecords { get; set; }
 
-    public ReadOnlyObservableCollection<TypeItem> SelectableTypes {
-        get => GetValue(SelectableTypesProperty);
-        set => SetValue(SelectableTypesProperty, value);
-    }
-    public static readonly StyledProperty<ReadOnlyObservableCollection<TypeItem>> SelectableTypesProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, ReadOnlyObservableCollection<TypeItem>>(nameof(SelectableTypes));
+    [GeneratedStyledProperty] public partial ReadOnlyObservableCollection<TypeItem> SelectableTypes { get; set; }
 
-    public IObservable<bool> AnyTypeSelected {
-        get => GetValue(AnyTypeSelectedProperty);
-        set => SetValue(AnyTypeSelectedProperty, value);
-    }
-    public static readonly StyledProperty<IObservable<bool>> AnyTypeSelectedProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, IObservable<bool>>(nameof(AnyTypeSelected));
+    [GeneratedStyledProperty] public partial IObservable<bool> AnyTypeSelected { get; set; }
 
-    public ReadOnlyObservableCollection<ModItem> SelectableMods {
-        get => GetValue(SelectableModsProperty);
-        set => SetValue(SelectableModsProperty, value);
-    }
-    public static readonly StyledProperty<ReadOnlyObservableCollection<ModItem>> SelectableModsProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, ReadOnlyObservableCollection<ModItem>>(nameof(SelectableMods));
+    [GeneratedStyledProperty] public partial ReadOnlyObservableCollection<ModItem> SelectableMods { get; set; }
 
-    public IObservable<bool> AnyModSelected {
-        get => GetValue(AnyModSelectedProperty);
-        set => SetValue(AnyModSelectedProperty, value);
-    }
-    public static readonly StyledProperty<IObservable<bool>> AnyModSelectedProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, IObservable<bool>>(nameof(AnyModSelected));
+    [GeneratedStyledProperty] public partial IObservable<bool> AnyModSelected { get; set; }
 
-    public ICollection<FormKey>? BlacklistFormKeys {
-        get => GetValue(BlacklistFormKeysProperty);
-        set => SetValue(BlacklistFormKeysProperty, value);
-    }
-    public static readonly StyledProperty<ICollection<FormKey>?> BlacklistFormKeysProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, ICollection<FormKey>?>(nameof(BlacklistFormKeys));
+    [GeneratedStyledProperty] public partial Func<FormKey, string?, bool>? Filter { get; set; }
 
-    public Func<FormKey, string?, bool>? Filter {
-        get => GetValue(FilterProperty);
-        set => SetValue(FilterProperty, value);
-    }
-    public static readonly StyledProperty<Func<FormKey, string?, bool>?> FilterProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, Func<FormKey, string?, bool>?>(nameof(Filter));
+    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
+    public partial bool Found { get; set; }
 
-    public bool Found {
-        get => GetValue(FoundProperty);
-        set => SetValue(FoundProperty, value);
-    }
-    public static readonly StyledProperty<bool> FoundProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, bool>(nameof(Found), defaultBindingMode: BindingMode.TwoWay);
+    [GeneratedStyledProperty] public partial bool Processing { get; set; }
 
-    public bool Processing {
-        get => GetValue(ProcessingProperty);
-        set => SetValue(ProcessingProperty, value);
-    }
-    public static readonly StyledProperty<bool> ProcessingProperty = AvaloniaProperty.Register<AFormKeyPicker, bool>(nameof(Processing));
+    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
+    public partial FormKey FormKey { get; set; }
 
-    public FormKey FormKey {
-        get => GetValue(FormKeyProperty);
-        set => SetValue(FormKeyProperty, value);
-    }
-    public static readonly StyledProperty<FormKey> FormKeyProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, FormKey>(nameof(FormKey), defaultBindingMode: BindingMode.TwoWay);
+    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
+    public partial FormLinkInformation FormLink { get; set; }
 
-    public FormLinkInformation FormLink {
-        get => GetValue(FormLinkProperty);
-        set => SetValue(FormLinkProperty, value);
-    }
-    public static readonly StyledProperty<FormLinkInformation> FormLinkProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, FormLinkInformation>(nameof(FormLink), defaultBindingMode: BindingMode.TwoWay);
+    [GeneratedStyledProperty(DefaultValue = "", DefaultBindingMode = BindingMode.TwoWay)]
+    public partial string FormKeyStr { get; set; }
 
-    public string FormKeyStr {
-        get => GetValue(FormKeyStrProperty);
-        set => SetValue(FormKeyStrProperty, value);
-    }
-    public static readonly StyledProperty<string> FormKeyStrProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, string>(nameof(FormKeyStr), string.Empty, defaultBindingMode: BindingMode.TwoWay);
+    [GeneratedStyledProperty(DefaultValue = "", DefaultBindingMode = BindingMode.TwoWay)]
+    public partial string EditorID { get; set; }
 
-    public string EditorID {
-        get => GetValue(EditorIDProperty);
-        set => SetValue(EditorIDProperty, value);
-    }
-    public static readonly StyledProperty<string> EditorIDProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, string>(nameof(EditorID), string.Empty, defaultBindingMode: BindingMode.TwoWay);
+    [GeneratedStyledProperty(DefaultValue = true)]
+    public partial bool MissingMeansError { get; set; }
 
-    public bool MissingMeansError {
-        get => GetValue(MissingMeansErrorProperty);
-        set => SetValue(MissingMeansErrorProperty, value);
-    }
-    public static readonly StyledProperty<bool> MissingMeansErrorProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, bool>(nameof(MissingMeansError), true);
-
-    public bool MissingMeansNull {
-        get => GetValue(MissingMeansNullProperty);
-        set => SetValue(MissingMeansNullProperty, value);
-    }
-    public static readonly StyledProperty<bool> MissingMeansNullProperty = AvaloniaProperty.Register<AFormKeyPicker, bool>(nameof(MissingMeansNull));
+    [GeneratedStyledProperty] public partial bool MissingMeansNull { get; set; }
 
     public StatusIndicatorState Status {
         get;
@@ -175,26 +96,15 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
     public static readonly DirectProperty<AFormKeyPicker, string> StatusStringProperty =
         AvaloniaProperty.RegisterDirect<AFormKeyPicker, string>(nameof(StatusString), picker => picker.StatusString);
 
-    public ICommand PickerClickCommand {
-        get => GetValue(PickerClickCommandProperty);
-        set => SetValue(PickerClickCommandProperty, value);
-    }
-    public static readonly StyledProperty<ICommand> PickerClickCommandProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, ICommand>(nameof(PickerClickCommand), defaultBindingMode: BindingMode.TwoWay);
+    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
+    public partial ICommand PickerClickCommand { get; set; }
 
-    private readonly Subject<FormKey> _formKeyChanged = new();
-    public IObservable<FormKey> FormKeyChanged {
-        get => GetValue(FormKeyChangedProperty);
-        set => SetValue(FormKeyChangedProperty, value);
-    }
-    public static readonly StyledProperty<IObservable<FormKey>> FormKeyChangedProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, IObservable<FormKey>>(nameof(FormKeyChanged), defaultBindingMode: BindingMode.OneWayToSource);
+    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.OneWayToSource)]
+    public partial IObservable<FormKey> FormKeyChanged { get; set; }
 
-    public bool InSearchMode {
-        get => GetValue(InSearchModeProperty);
-        set => SetValue(InSearchModeProperty, value);
-    }
-    public static readonly StyledProperty<bool> InSearchModeProperty = AvaloniaProperty.Register<AFormKeyPicker, bool>(nameof(InSearchMode));
+    [GeneratedStyledProperty] public partial bool InSearchMode { get; set; }
+
+    private readonly Signal<FormKey> _formKeyChanged = new();
 
     public FormKeyPickerSearchMode SearchMode {
         get;
@@ -209,13 +119,7 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
     public static readonly DirectProperty<AFormKeyPicker, FormKeyPickerSearchMode> SearchModeProperty =
         AvaloniaProperty.RegisterDirect<AFormKeyPicker, FormKeyPickerSearchMode>(nameof(SearchMode), picker => picker.SearchMode);
 
-    public static readonly StyledProperty<bool>
-        CollectingRecordsProperty = AvaloniaProperty.Register<AFormKeyPicker, bool>(nameof(CollectingRecords));
-
-    public bool CollectingRecords {
-        get => GetValue(CollectingRecordsProperty);
-        set => SetValue(CollectingRecordsProperty, value);
-    }
+    [GeneratedStyledProperty] public partial bool CollectingRecords { get; set; }
 
     #region Theming
     public Brush ProcessingSpinnerForeground {
@@ -253,12 +157,8 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
     public static readonly StyledProperty<ISolidColorBrush> PassiveBrushProperty =
         AvaloniaProperty.Register<AFormKeyPicker, ISolidColorBrush>(nameof(PassiveBrush), Brushes.Orange);
 
-    public bool AllowsSearchMode {
-        get => GetValue(AllowsSearchModeProperty);
-        set => SetValue(AllowsSearchModeProperty, value);
-    }
-    public static readonly StyledProperty<bool> AllowsSearchModeProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, bool>(nameof(AllowsSearchMode), true, defaultBindingMode: BindingMode.TwoWay);
+    [GeneratedStyledProperty(DefaultValue = true, DefaultBindingMode = BindingMode.TwoWay)]
+    public partial bool AllowsSearchMode { get; set; }
 
     public IList? ApplicableEditorIDs {
         get;
@@ -275,66 +175,46 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
         AvaloniaProperty.Register<AFormKeyPicker, Func<IMajorRecordIdentifierGetter, ILinkCache?, string?>>(nameof(NameSelector),
             (record, _) => record.EditorID);
 
-    public bool ViewingAllowedTypes {
-        get => GetValue(ViewingAllowedTypesProperty);
-        set => SetValue(ViewingAllowedTypesProperty, value);
-    }
-    public static readonly StyledProperty<bool> ViewingAllowedTypesProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, bool>(nameof(ViewingAllowedTypes));
-
-    public ICommand ToggleViewAllowedTypesCommand {
-        get => GetValue(ViewAllowedTypesCommandProperty);
-        set => SetValue(ViewAllowedTypesCommandProperty, value);
-    }
-    public static readonly StyledProperty<ICommand> ViewAllowedTypesCommandProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, ICommand>(nameof(ToggleViewAllowedTypesCommand));
-
-    public ICommand Clear {
-        get => GetValue(ClearProperty);
-        set => SetValue(ClearProperty, value);
-    }
-    public static readonly StyledProperty<ICommand> ClearProperty = AvaloniaProperty.Register<AFormKeyPicker, ICommand>(nameof(Clear));
+    [GeneratedStyledProperty] public partial bool ViewingAllowedTypes { get; set; }
     #endregion
 
     private sealed record State(StatusIndicatorState Status, string Text, FormKey FormKey, string EditorID);
 
-    protected AFormKeyPicker() {
-        ToggleViewAllowedTypesCommand = ReactiveCommand.Create(() => ViewingAllowedTypes = !ViewingAllowedTypes);
+    protected AFormKeyPicker() => FormKeyChanged = _formKeyChanged;
 
-        Clear = ReactiveCommand.Create(() => {
-            FormKey = FormKey.Null;
-            Status = StatusIndicatorState.Passive;
-            Found = false;
-        });
+    [ReactiveCommand]
+    public void ToggleViewAllowedTypes() => ViewingAllowedTypes = !ViewingAllowedTypes;
 
-        FormKeyChanged = _formKeyChanged;
+    [ReactiveCommand]
+    public void Clear() {
+        FormKey = FormKey.Null;
+        Status = StatusIndicatorState.Passive;
+        Found = false;
     }
 
     private const string LocatedRecord = "Located record";
     private const string LinkCacheMissing = "No LinkCache is provided for lookup";
     private const string FormKeyNull = "FormKey is null. No lookup required";
-    private const string FormKeyBlacklisted = "FormKey is blacklisted";
     private const string RecordNotResolved = "Could not resolve record";
     private const string RecordFiltered = "Record filtered out";
 
     protected override void WhenActivated() {
         SelectableTypes = this.WhenAnyValue(x => x.ScopedTypes)
             .Select(x => GetMajorTypes(x).AsObservableChangeSet())
-            .Switch()
+            .SwitchTo()
             .ToObservableCollection(x => new TypeItem { Type = x, IsSelected = true }, ActivatedDisposable);
 
         var selectedTypesChanged = this.WhenAnyValue(x => x.SelectableTypes)
-            .CombineLatest(SelectableTypes.SelectionChanged().StartWith(Unit.Default), (types, _) => types);
+            .CombineLatest(SelectableTypes.SelectionChanged().StartWith(RxVoid.Default), (types, _) => types);
 
         AnyTypeSelected = selectedTypesChanged
             .Select(x => x.Any(typeItem => typeItem.IsSelected))
             .Replay(1)
             .RefCount();
 
-        SelectableMods = this.WhenAnyValue(x => x.LinkCache)
-            .NotNull()
+        SelectableMods = LinqExtensions.WhereNotNull(this.WhenAnyValue(x => x.LinkCache))
             .Select(linkCache => linkCache.ListedOrder.AsObservableChangeSet())
-            .Switch()
+            .SwitchTo()
             .ToObservableCollection(x => new ModItem(x.ModKey) { IsSelected = true }, ActivatedDisposable);
 
         var selectedModsChanged = this.WhenAnyValue(x => x.SelectableMods)
@@ -347,7 +227,7 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
 
         var scopedRecordsCollection = this.WhenAnyValue(x => x.ScopedRecords)
             .Select(idents => (idents ?? []).AsObservableChangeSet())
-            .Switch()
+            .SwitchTo()
             .ToObservableCollection(ActivatedDisposable);
 
         var scopedRecordsChanged = this.WhenAnyValue(x => x.ScopedRecords)
@@ -355,7 +235,7 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
 
         this.WhenAnyValue(x => x.FormKey)
             .DistinctUntilChanged()
-            .Subscribe(formKey => _formKeyChanged.OnNext(formKey))
+            .SubscribePrimitives(formKey => _formKeyChanged.OnNext(formKey))
             .DisposeWith(ActivatedDisposable);
 
         this.WhenAnyValue(x => x.FormKey)
@@ -440,24 +320,22 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
                 }
             })
             .Do(_ => _updating = UpdatingType.None)
-            .Subscribe()
+            .SubscribePrimitives()
             .DisposeWith(ActivatedDisposable);
 
         this.WhenAnyValue(x => x.EditorID)
-            .Skip(1)
+            .Skip(2)
             .DistinctUntilChanged()
             .CombineLatest(
                 this.WhenAnyValue(
                     x => x.LinkCache,
-                    x => x.BlacklistFormKeys,
                     x => x.Filter),
                 selectedTypesChanged,
                 scopedRecordsChanged,
                 (editorId, sources, types, scopedRecords)
                     => (EditorID: editorId,
-                        LinkCache: sources.Item1,
-                        BlacklistFormKeys: sources.Item2,
-                        Filter: sources.Item3,
+                        LinkCache: sources.Property1,
+                        Filter: sources.Property2,
                         Types: types,
                         ScopedRecords: scopedRecords))
             .Where(_ => _updating is UpdatingType.None or UpdatingType.EditorID)
@@ -491,9 +369,6 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
 
                     if (x.Filter is not null && !x.Filter(formKey, x.EditorID)) {
                         return new State(StatusIndicatorState.Passive, RecordFiltered, formKey, x.EditorID);
-                    }
-                    if (x.BlacklistFormKeys is not null && x.BlacklistFormKeys.Contains(formKey)) {
-                        return new State(StatusIndicatorState.Passive, FormKeyBlacklisted, formKey, x.EditorID);
                     }
 
                     return new State(StatusIndicatorState.Success, LocatedRecord, formKey, x.EditorID);
@@ -538,19 +413,18 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
                 }
             })
             .Do(_ => _updating = UpdatingType.None)
-            .Subscribe()
+            .SubscribePrimitives()
             .DisposeWith(ActivatedDisposable);
 
         var formKeyStrChanged = this.WhenAnyValue(x => x.FormKeyStr);
 
         formKeyStrChanged
-            .Skip(1)
+            .Skip(2)
             .Select(x => x.Trim())
             .DistinctUntilChanged()
             .CombineLatest(
                 this.WhenAnyValue(
                     x => x.LinkCache,
-                    x => x.BlacklistFormKeys,
                     x => x.Filter,
                     x => x.MissingMeansError,
                     x => x.MissingMeansNull),
@@ -558,13 +432,12 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
                 scopedRecordsChanged,
                 (str, sources, types, scopedRecords)
                     => (Raw: str,
-                        LinkCache: sources.Item1,
-                        BlacklistFormKeys: sources.Item2,
-                        Filter: sources.Item3,
+                        LinkCache: sources.Property1,
+                        Filter: sources.Property2,
                         Types: types,
                         ScopedRecords: scopedRecords,
-                        MissingMeansError: sources.Item4,
-                        MissingMeansNull: sources.Item5))
+                        MissingMeansError: sources.Property3,
+                        MissingMeansNull: sources.Property4))
             .Where(_ => _updating is UpdatingType.None or UpdatingType.FormStr)
             .Do(_ => {
                 _updating = UpdatingType.FormStr;
@@ -581,10 +454,6 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
                     }
 
                     if (FormKey.TryFactory(x.Raw, out var formKey)) {
-                        if (x.BlacklistFormKeys is not null && x.BlacklistFormKeys.Contains(formKey)) {
-                            return new State(StatusIndicatorState.Passive, FormKeyBlacklisted, formKey, string.Empty);
-                        }
-
                         if (x.LinkCache is null) {
                             return new State(StatusIndicatorState.Success, "Valid FormKey", formKey, string.Empty);
                         }
@@ -669,123 +538,126 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
                 }
             })
             .Do(_ => _updating = UpdatingType.None)
-            .Subscribe()
+            .SubscribePrimitives()
             .DisposeWith(ActivatedDisposable);
 
         ApplicableEditorIDs = this.WhenAnyValue(x => x.LinkCache)
-            .WrapInProgressMarker(observable => observable
-                    .ThrottleMedium()
-                    .CombineLatest(
-                        selectedModsChanged,
-                        selectedTypesChanged,
-                        scopedRecordsChanged,
-                        (linkCache, selectedMods, enabledTypes, scopedRecords)
-                            => (LinkCache: linkCache,
-                                SelectedMods: selectedMods,
-                                Types: enabledTypes,
-                                ScopedRecords: scopedRecords))
-                    .ObserveOnTaskpool()
-                    .Select(x => {
-                        var enabledTypes = EnabledTypes(x.Types).ToArray();
-                        if (enabledTypes is []) return Observable.Empty<IMajorRecordIdentifierGetter>();
-
-                        if (x.ScopedRecords is not null) return x.ScopedRecords.Where(r => r.Type.InheritsFromAny(enabledTypes)).ToObservable();
-
-                        return Observable.Create<IMajorRecordIdentifierGetter>((obs, cancel) => {
-                            try {
-                                if (x.LinkCache is null) return Task.CompletedTask;
-
-                                foreach (var item in x.LinkCache.AllIdentifiers(enabledTypes, cancel)) {
-                                    if (cancel.IsCancellationRequested) return Task.CompletedTask;
-
-                                    if (x.SelectedMods.Where(modItem => modItem.IsSelected)
-                                        .All(modItem => modItem.ModKey != item.FormKey.ModKey)) continue;
-
-                                    obs.OnNext(item);
-                                }
-                            } catch (Exception ex) {
-                                obs.OnError(ex);
-                            }
-                            obs.OnCompleted();
-                            return Task.CompletedTask;
-                        });
-                    })
-                    .FlowSwitch(this.WhenAnyValue(x => x.InSearchMode), Observable.Empty<IMajorRecordIdentifierGetter>())
-                    .ObserveOnTaskpool()
-                    .Select(x => x.ToObservableChangeSet())
-                    .Switch()
-                    .ObserveOnGui()
-                    .Filter(this.WhenAnyValue(x => x.SearchMode)
-                        .DistinctUntilChanged().CombineLatest(this.WhenAnyValue(x => x.LinkCache),
-                            (searchMode, cache) => (SearchMode: searchMode, Cache: cache))
+            .WrapInProgressMarker(linkCacheChanged => {
+                    var recordsInScope = linkCacheChanged
+                        .ThrottleMedium()
+                        .CombineLatest(
+                            selectedModsChanged,
+                            selectedTypesChanged,
+                            scopedRecordsChanged,
+                            (linkCache, selectedMods, enabledTypes, scopedRecords)
+                                => (LinkCache: linkCache,
+                                    SelectedMods: selectedMods,
+                                    Types: enabledTypes,
+                                    ScopedRecords: scopedRecords))
+                        .ObserveOnTaskpool()
                         .Select(x => {
-                            switch (x.SearchMode) {
-                                case FormKeyPickerSearchMode.None:
-                                    return Observable.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
-                                case FormKeyPickerSearchMode.EditorID:
-                                    return this.WhenAnyValue(p => p.LinkCache).CombineLatest(this.WhenAnyValue(p => p.EditorID),
-                                            this.WhenAnyValue(p => p.BlacklistFormKeys),
-                                            this.WhenAnyValue(p => p.Filter),
-                                            this.WhenAnyValue(p => p.NameSelector),
-                                            (linkCache, editorId, blacklistFormKeys, filter, nameSelector)
-                                                => (LinkCache: linkCache,
-                                                    EditorID: editorId,
-                                                    BlacklistFormKeys: blacklistFormKeys,
-                                                    Filter: filter,
-                                                    NameSelector: nameSelector))
-                                        .ThrottleMedium()
-                                        .ObserveOnTaskpool()
-                                        .Select(data => {
-                                            return new Func<IMajorRecordIdentifierGetter, bool>(ident => {
-                                                if (data.Filter is not null && !data.Filter(ident.FormKey, ident.EditorID)) return false;
-                                                if (data.BlacklistFormKeys is not null && data.BlacklistFormKeys.Contains(ident.FormKey))
-                                                    return false;
-                                                if (data.EditorID.IsNullOrWhitespace()) return true;
+                            if (x.LinkCache is null) return Signal.Empty<IMajorRecordIdentifierGetter>();
 
-                                                var editorID = data.NameSelector is null ? ident.EditorID : data.NameSelector(ident, data.LinkCache);
-                                                return !editorID.IsNullOrWhitespace() && editorID.ContainsInsensitive(data.EditorID);
+                            var enabledTypes = EnabledTypes(x.Types).ToArray();
+                            if (enabledTypes is []) return Signal.Empty<IMajorRecordIdentifierGetter>();
+
+                            if (x.ScopedRecords is not null) return x.ScopedRecords.Where(r => r.Type.InheritsFromAny(enabledTypes)).ToObservable();
+
+                            return Signal.Create<IMajorRecordIdentifierGetter>(async (obs, cancel) => {
+                                try {
+                                    var selectedMods = x.SelectedMods.Where(modItem => modItem.IsSelected).Select(modItem => modItem.ModKey).ToHashSet();
+                                    foreach (var item in x.LinkCache.AllIdentifiers(enabledTypes, cancel)) {
+                                        if (cancel.IsCancellationRequested) return Task.CompletedTask;
+
+                                        if (!selectedMods.Contains(item.FormKey.ModKey)) continue;
+
+                                        obs.OnNext(item);
+                                    }
+                                } catch (Exception ex) {
+                                    obs.OnError(ex);
+                                }
+                                obs.OnCompleted();
+                                return Task.CompletedTask;
+                            });
+                        });
+
+                    return this.WhenAnyValue(x => x.InSearchMode)
+                        .Select(inSearchMode => inSearchMode ? recordsInScope : Signal.Empty<IObservable<IMajorRecordIdentifierGetter>>())
+                        .SwitchTo()
+                        .ObserveOnTaskpool()
+                        .Select(x => x.ToObservableChangeSet())
+                        .SwitchTo()
+                        .ObserveOnGui()
+                        .Filter(this.WhenAnyValue(x => x.SearchMode)
+                            .DistinctUntilChanged().CombineLatest(this.WhenAnyValue(x => x.LinkCache),
+                                (searchMode, cache) => (SearchMode: searchMode, Cache: cache))
+                            .Select(x => {
+                                switch (x.SearchMode) {
+                                    case FormKeyPickerSearchMode.None:
+                                        return Signal.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
+                                    case FormKeyPickerSearchMode.EditorID:
+                                        return this.WhenAnyValue(p => p.LinkCache).CombineLatest(
+                                                this.WhenAnyValue(p => p.EditorID),
+                                                this.WhenAnyValue(p => p.Filter),
+                                                this.WhenAnyValue(p => p.NameSelector),
+                                                (linkCache, editorId, filter, nameSelector)
+                                                    => (LinkCache: linkCache,
+                                                        EditorID: editorId,
+                                                        Filter: filter,
+                                                        NameSelector: nameSelector))
+                                            .ThrottleMedium()
+                                            .ObserveOnTaskpool()
+                                            .Select(data => {
+                                                return new Func<IMajorRecordIdentifierGetter, bool>(ident => {
+                                                    if (data.Filter is not null && !data.Filter(ident.FormKey, ident.EditorID)) return false;
+
+                                                    if (string.IsNullOrWhiteSpace(data.EditorID)) return true;
+
+                                                    var editorID = data.NameSelector is null ? ident.EditorID : data.NameSelector(ident, data.LinkCache);
+                                                    return !string.IsNullOrWhiteSpace(editorID) && editorID.Contains(data.EditorID, StringComparison.OrdinalIgnoreCase);
+                                                });
                                             });
-                                        });
-                                case FormKeyPickerSearchMode.FormKey:
-                                    return Observable.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
-                                // todo update based on https://github.com/Mutagen-Modding/Mutagen/blob/dev/Mutagen.Bethesda.WPF/Plugins/AFormKeyPicker.cs
-                                // var modKeyToId = x.Cache?.ListedOrder
-                                //         .Select((mod, index) => (Mod: mod, Index: (byte) index))
-                                //         .Take(ModIndex.MaxIndex)
-                                //         .ToDictionary(t => t.Mod.ModKey, t => t.Index)
-                                //  ?? default;
-                                //
-                                // return formKeyStrChanged
-                                //     .ThrottleMedium()
-                                //     .ObserveOnTaskpool()
-                                //     .Select(rawStr => (RawStr: rawStr, FormKey: FormKey.TryFactory(rawStr), FormID: FormID.TryFactory(rawStr, false)))
-                                //     .Select<(string RawStr, FormKey? FormKey, FormID? ID), Func<IMajorRecordIdentifier, bool>>(term => ident => {
-                                //         var fk = ident.FormKey;
-                                //         if (fk == term.FormKey) return true;
-                                //         if (term.ID is null) return false;
-                                //
-                                //         if (term.RawStr.Length <= 6) return fk.ID == term.ID.Value.Raw;
-                                //         if (modKeyToId is null || !modKeyToId.TryGetValue(fk.ModKey, out var index)) return false;
-                                //
-                                //         var formID = new FormID(new ModIndex(index), fk.ID);
-                                //         return formID.Raw == term.ID.Value.Raw;
-                                //     });
-                                default:
-                                    throw new InvalidOperationException();
-                            }
-                        })
-                        .Switch())
-                    .Sort(RecordComparers.EditorIDComparer),
+                                    case FormKeyPickerSearchMode.FormKey:
+                                        return Signal.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
+                                    // todo update based on https://github.com/Mutagen-Modding/Mutagen/blob/dev/Mutagen.Bethesda.WPF/Plugins/AFormKeyPicker.cs
+                                    // var modKeyToId = x.Cache?.ListedOrder
+                                    //         .Select((mod, index) => (Mod: mod, Index: (byte) index))
+                                    //         .Take(ModIndex.MaxIndex)
+                                    //         .ToDictionary(t => t.Mod.ModKey, t => t.Index)
+                                    //  ?? default;
+                                    //
+                                    // return formKeyStrChanged
+                                    //     .ThrottleMedium()
+                                    //     .ObserveOnTaskpool()
+                                    //     .Select(rawStr => (RawStr: rawStr, FormKey: FormKey.TryFactory(rawStr), FormID: FormID.TryFactory(rawStr, false)))
+                                    //     .Select<(string RawStr, FormKey? FormKey, FormID? ID), Func<IMajorRecordIdentifier, bool>>(term => ident => {
+                                    //         var fk = ident.FormKey;
+                                    //         if (fk == term.FormKey) return true;
+                                    //         if (term.ID is null) return false;
+                                    //
+                                    //         if (term.RawStr.Length <= 6) return fk.ID == term.ID.Value.Raw;
+                                    //         if (modKeyToId is null || !modKeyToId.TryGetValue(fk.ModKey, out var index)) return false;
+                                    //
+                                    //         var formID = new FormID(new ModIndex(index), fk.ID);
+                                    //         return formID.Raw == term.ID.Value.Raw;
+                                    //     });
+                                    default:
+                                        throw new InvalidOperationException();
+                                }
+                            })
+                            .SwitchTo())
+                        .Sort(RecordComparers.EditorIDComparer);
+                },
                 out var collectingRecords)
             .ToObservableCollection(x => new RecordNamePair(x, NameSelector(x, LinkCache)), ActivatedDisposable);
 
         collectingRecords
             .ObserveOnGui()
-            .Subscribe(x => CollectingRecords = x)
+            .SubscribePrimitives(x => CollectingRecords = x)
             .DisposeWith(ActivatedDisposable);
 
         this.WhenAnyValue(x => x.FormLink)
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 if (!x.FormKey.Equals(FormKey)) {
                     FormKey = FormLink.FormKey;
                 }
@@ -794,13 +666,13 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
 
         this.WhenAnyValue(x => x.AllowsSearchMode)
             .Negate()
-            .Subscribe(_ => InSearchMode = false)
+            .SubscribePrimitives(_ => InSearchMode = false)
             .DisposeWith(ActivatedDisposable);
 
         this.WhenAnyValue(x => x.InSearchMode)
             .Negate()
             .ObserveOnGui()
-            .Subscribe(_ => ViewingAllowedTypes = false)
+            .SubscribePrimitives(_ => ViewingAllowedTypes = false)
             .DisposeWith(ActivatedDisposable);
     }
 
@@ -830,26 +702,23 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
 
     private static IEnumerable<Type> GetMajorTypes(IEnumerable? types) {
         if (types is not IEnumerable<Type> scopedTypes || !scopedTypes.Any()) {
-            return GetGetterTypes(IMajorRecordGetter.StaticRegistration.GetterType.GetSubclassesOf());
+            return GetGetterTypes(GetSubclasses(IMajorRecordGetter.StaticRegistration.GetterType));
         }
 
-        var list = scopedTypes
+        return scopedTypes
             .Select(type => {
-                if (LoquiRegistration.TryGetRegister(type, out _)) return type.AsEnumerable();
+                if (LoquiRegistration.TryGetRegister(type, out _)) return [type];
                 if (InterfaceCache.TryGetValue(type, out var implementingTypes)) return implementingTypes;
 
-                var list = GetGetterTypes(IMajorRecordGetter.StaticRegistration.GetterType
-                    .GetSubclassesOf()
-                    .Where(x => x.InheritsFrom(type)));
+                var list = GetGetterTypes(GetSubclasses(IMajorRecordGetter.StaticRegistration.GetterType))
+                    .Where(t => TypeExt.InheritsFrom(t, type))
+                    .ToArray();
 
                 InterfaceCache.TryAdd(type, list);
                 return list;
             })
             .SelectMany(x => x)
-            .ToList();
-
-        return list
-            .OrderBy(x => x.Name);
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase);
 
         IList<Type> GetGetterTypes(IEnumerable<Type> x) {
             return x.Select(type => LoquiRegistration.TryGetRegister(type, out var registration) ? registration.GetterType : null)
@@ -857,6 +726,11 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
                 .Distinct()
                 .OrderBy(type => type.Name)
                 .ToList();
+        }
+
+        IEnumerable<Type> GetSubclasses(Type type) {
+            return GetGetterTypes(AppDomain.CurrentDomain.GetAssemblies().SelectMany(s => s.GetTypes())
+                .Where(p => type.IsAssignableFrom(p) && p.IsClass && p is { IsAbstract: false, IsInterface: false }));
         }
     }
 
@@ -876,13 +750,15 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
     private void AttachTextBox(TextBox? textBox, FormKeyPickerSearchMode searchMode) {
         if (textBox is null) return;
 
-        textBox.WhenAnyValue(x => x.Text)
-            .Skip(1)
-            .FlowSwitch(textBox.WhenAnyValue(x => x.IsFocused))
-            .Subscribe(_ => SearchMode = searchMode)
+        var textUpdated = textBox.WhenAnyValue(x => x.Text).Skip(1);
+        textBox.WhenAnyValue(x => x.IsFocused)
+            .Select(isFocused => isFocused ? textUpdated : Signal.Empty<string>())
+            .SwitchTo()
+            .Void()
+            .SubscribePrimitives(_ => SearchMode = searchMode)
             .DisposeWith(TemplateDisposable);
 
-        var pressed = new Subject<Unit>();
+        var pressed = new Signal<RxVoid>();
         textBox.RemoveHandler(PointerPressedEvent, PressHandler);
         textBox.AddDisposableHandler(PointerPressedEvent, PressHandler, handledEventsToo: true)
             .DisposeWith(TemplateDisposable);
@@ -895,9 +771,9 @@ public class AFormKeyPicker : ActivatableTemplatedControl {
                 this.WhenAnyValue(x => x.Found),
                 (_, found) => found)
             .Where(found => !found)
-            .Subscribe(_ => SearchMode = searchMode)
+            .SubscribePrimitives(_ => SearchMode = searchMode)
             .DisposeWith(TemplateDisposable);
 
-        void PressHandler(object? o, PointerPressedEventArgs pointerPressedEventArgs) => pressed.OnNext(Unit.Default);
+        void PressHandler(object? o, PointerPressedEventArgs pointerPressedEventArgs) => pressed.OnNext(RxVoid.Default);
     }
 }

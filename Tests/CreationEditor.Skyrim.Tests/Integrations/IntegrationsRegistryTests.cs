@@ -4,6 +4,7 @@ using CreationEditor.Services.Integrations;
 using CreationEditor.Services.Serialization.Json;
 using CreationEditor.Services.Settings;
 using Newtonsoft.Json.Serialization;
+using ReactiveUI.Primitives;
 using Serilog.Core;
 using ConfigValues = System.Collections.Generic.Dictionary<string, object>;
 
@@ -196,7 +197,7 @@ public sealed class IntegrationsRegistryTests {
     public void IntegrationsChanged_FiresOnRegisterAndUnregister() {
         var (registry, _) = CreateRegistry();
         var changeCount = 0;
-        using var subscription = registry.IntegrationsChanged.Subscribe(_ => changeCount++);
+        using var subscription = registry.IntegrationsChanged.SubscribePrimitives(_ => changeCount++);
 
         registry.Register(new IntegrationRegistration { IntegrationId = TestId });
         registry.Unregister(TestId);

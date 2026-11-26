@@ -43,7 +43,7 @@
                     </basic:LabeledContentControl>
 
                     <TabControl
-                        IsVisible="{Binding #View.ViewModel.WorldspaceFormKey, Converter={x:Static converter:FormKeyConverter.IsNotNull}}">
+                        IsVisible="{Binding #View.((viewModels:WaterMapVM)ViewModel).WorldspaceFormKey, Converter={x:Static converter:FormKeyConverter.IsNotNull}}">
                         <TabItem
                             Header="Shallow Water"
                             ToolTip.Tip="Select the map for shallow water."
@@ -68,16 +68,16 @@
                                     RowDefinitions="Auto,Auto,*,Auto,Auto"
                                     ColumnDefinitions="Auto,*,Auto,Auto">
                                     <TextBlock Grid.Row="0" Grid.Column="0"
-                                               Text="{Binding #View.ViewModel.LeftCell}"
+                                               Text="{Binding #View.((viewModels:WaterMapVM)ViewModel).LeftCell}"
                                                VerticalAlignment="Center"/>
                                     <TextBlock Grid.Row="0" Grid.Column="2"
-                                               Text="{Binding #View.ViewModel.RightCell}"
+                                               Text="{Binding #View.((viewModels:WaterMapVM)ViewModel).RightCell}"
                                                VerticalAlignment="Center"/>
                                     <TextBlock Grid.Row="1" Grid.Column="3"
-                                               Text="{Binding #View.ViewModel.TopCell}"
+                                               Text="{Binding #View.((viewModels:WaterMapVM)ViewModel).TopCell}"
                                                HorizontalAlignment="Center"/>
                                     <TextBlock Grid.Row="3" Grid.Column="3"
-                                               Text="{Binding #View.ViewModel.BottomCell}"
+                                               Text="{Binding #View.((viewModels:WaterMapVM)ViewModel).BottomCell}"
                                                HorizontalAlignment="Center"/>
 
                                     <controls:FARangeSlider
@@ -90,8 +90,8 @@
                                         Minimum="-128" Maximum="128"
                                         MinimumRange="1"
                                         StepFrequency="1"
-                                        RangeStart="{Binding #View.ViewModel.LeftCell, Mode=TwoWay}"
-                                        RangeEnd="{Binding #View.ViewModel.RightCell, Mode=TwoWay}"/>
+                                        RangeStart="{Binding #View.((viewModels:WaterMapVM)ViewModel).LeftCell, Mode=TwoWay}"
+                                        RangeEnd="{Binding #View.((viewModels:WaterMapVM)ViewModel).RightCell, Mode=TwoWay}"/>
 
                                     <LayoutTransformControl
                                         Grid.Column="3"
@@ -109,8 +109,8 @@
                                             Minimum="-128" Maximum="128"
                                             MinimumRange="1"
                                             StepFrequency="1"
-                                            RangeStart="{Binding #View.ViewModel.BottomCell, Mode=TwoWay}"
-                                            RangeEnd="{Binding #View.ViewModel.TopCell, Mode=TwoWay}"/>
+                                            RangeStart="{Binding #View.((viewModels:WaterMapVM)ViewModel).BottomCell, Mode=TwoWay}"
+                                            RangeEnd="{Binding #View.((viewModels:WaterMapVM)ViewModel).TopCell, Mode=TwoWay}"/>
                                     </LayoutTransformControl>
 
                                     <Border
@@ -177,7 +177,7 @@
                                     <picker:FormKeyPicker
                                         FormKey="{Binding WaterType}"
                                         ScopedTypes="{x:Static constants:RecordTypeConstants.WaterTypes}"
-                                        LinkCache="{Binding #View.ViewModel.LinkCacheProvider.LinkCacheChanged^}"/>
+                                        LinkCache="{Binding #View.((viewModels:WaterMapVM)ViewModel).LinkCacheProvider.LinkCacheChanged^}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>

@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using QueryPlugin.ViewModels;
+﻿using QueryPlugin.ViewModels;
+using ReactiveUI.Avalonia;
 namespace QueryPlugin.Views;
 
 public partial class QueryPluginView : ReactiveUserControl<QueryPluginVM> {
@@ -7,7 +7,5 @@ public partial class QueryPluginView : ReactiveUserControl<QueryPluginVM> {
         InitializeComponent();
     }
 
-    public QueryPluginView(QueryPluginVM queryPluginVM) : this() {
-        ViewModel = queryPluginVM;
-    }
+    public QueryPluginView(QueryPluginVM queryPluginVM) : this() => ViewModel = queryPluginVM;
 }

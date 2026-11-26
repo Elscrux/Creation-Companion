@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Skyrim.Avalonia.ViewModels.Record.List;
+﻿using CreationEditor.Skyrim.Avalonia.ViewModels.Record.List;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.List;
 
 public partial class InteriorCells : ReactiveUserControl<InteriorCellsVM> {
@@ -7,7 +7,5 @@ public partial class InteriorCells : ReactiveUserControl<InteriorCellsVM> {
         InitializeComponent();
     }
 
-    public InteriorCells(InteriorCellsVM vm) : this() {
-        DataContext = vm;
-    }
+    public InteriorCells(InteriorCellsVM vm) : this() => DataContext = vm;
 }

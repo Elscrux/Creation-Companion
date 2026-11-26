@@ -1,119 +1,47 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using CreationEditor.Avalonia.Views;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Picker;
 
 public partial class TargetPicker : ActivatableUserControl {
-    public static readonly StyledProperty<IObservable<string>> ButtonTextProperty
-        = AvaloniaProperty.Register<TargetPicker, IObservable<string>>(nameof(ButtonText));
-
-    public static readonly StyledProperty<bool> IsOpenProperty
-        = AvaloniaProperty.Register<TargetPicker, bool>(nameof(IsOpen));
-
-    public static readonly StyledProperty<IList<TargetPickerType>> TypesProperty
-        = AvaloniaProperty.Register<TargetPicker, IList<TargetPickerType>>(nameof(Types));
-
-    public static readonly StyledProperty<TargetPickerType> SelectedTypeProperty
-        = AvaloniaProperty.Register<TargetPicker, TargetPickerType>(nameof(SelectedType));
-
-    public static readonly StyledProperty<ALocationTarget> TargetProperty
-        = AvaloniaProperty.Register<TargetPicker, ALocationTarget>(nameof(Target));
-
-    public static readonly StyledProperty<ILinkCache> LinkCacheProperty
-        = AvaloniaProperty.Register<TargetPicker, ILinkCache>(nameof(LinkCache));
-
-    public static readonly StyledProperty<FormKey> CellProperty
-        = AvaloniaProperty.Register<TargetPicker, FormKey>(nameof(Cell));
 
     private static readonly StyledProperty<FormKey> ReferenceProperty
         = AvaloniaProperty.Register<TargetPicker, FormKey>(nameof(Reference));
-
-    public static readonly StyledProperty<FormKey> KeywordProperty
-        = AvaloniaProperty.Register<TargetPicker, FormKey>(nameof(Keyword));
-
-    public static readonly StyledProperty<FormKey> ObjectProperty
-        = AvaloniaProperty.Register<TargetPicker, FormKey>(nameof(Object));
-
-    public static readonly StyledProperty<TargetObjectType> ObjectTypeProperty
-        = AvaloniaProperty.Register<TargetPicker, TargetObjectType>(nameof(ObjectType));
-
-    public IObservable<string> ButtonText {
-        get => GetValue(ButtonTextProperty);
-        set => SetValue(ButtonTextProperty, value);
-    }
-
-    public bool IsOpen {
-        get => GetValue(IsOpenProperty);
-        set => SetValue(IsOpenProperty, value);
-    }
-
-    public IList<TargetPickerType> Types {
-        get => GetValue(TypesProperty);
-        set => SetValue(TypesProperty, value);
-    }
-
-    public TargetPickerType SelectedType {
-        get => GetValue(SelectedTypeProperty);
-        set => SetValue(SelectedTypeProperty, value);
-    }
-
-    public ALocationTarget Target {
-        get => GetValue(TargetProperty);
-        set => SetValue(TargetProperty, value);
-    }
-
-    public ILinkCache LinkCache {
-        get => GetValue(LinkCacheProperty);
-        set => SetValue(LinkCacheProperty, value);
-    }
-
-    public FormKey Cell {
-        get => GetValue(CellProperty);
-        set => SetValue(CellProperty, value);
-    }
 
     public FormKey Reference {
         get => GetValue(ReferenceProperty);
         set => SetValue(ReferenceProperty, value);
     }
 
-    public FormKey Keyword {
-        get => GetValue(KeywordProperty);
-        set => SetValue(KeywordProperty, value);
-    }
-
-    public FormKey Object {
-        get => GetValue(ObjectProperty);
-        set => SetValue(ObjectProperty, value);
-    }
-
-    public TargetObjectType ObjectType {
-        get => GetValue(ObjectTypeProperty);
-        set => SetValue(ObjectTypeProperty, value);
-    }
+    [GeneratedStyledProperty] public partial IObservable<string> ButtonText { get; set; }
+    [GeneratedStyledProperty] public partial bool IsOpen { get; set; }
+    [GeneratedStyledProperty] public partial IList<TargetPickerType> Types { get; set; }
+    [GeneratedStyledProperty] public partial TargetPickerType SelectedType { get; set; }
+    [GeneratedStyledProperty] public partial ALocationTarget Target { get; set; }
+    [GeneratedStyledProperty] public partial ILinkCache LinkCache { get; set; }
+    [GeneratedStyledProperty] public partial FormKey Cell { get; set; }
+    [GeneratedStyledProperty] public partial FormKey Keyword { get; set; }
+    [GeneratedStyledProperty] public partial FormKey Object { get; set; }
+    [GeneratedStyledProperty] public partial TargetObjectType ObjectType { get; set; }
 
     public TargetPicker() {
         InitializeComponent();
     }
 
     private static string GetEditorOrNone<T>(ILinkCache linkCache, FormKey formKey)
-        where T : class, IMajorRecordQueryableGetter, IMajorRecordIdentifierGetter {
-        return linkCache.TryResolve<T>(formKey, out var record)
-            ? record.EditorID ?? "No EditorID"
-            : "None";
-    }
+        where T : class, IMajorRecordQueryableGetter, IMajorRecordIdentifierGetter => linkCache.TryResolve<T>(formKey, out var record)
+        ? record.EditorID ?? "No EditorID"
+        : "None";
 
     protected override void WhenActivated() {
         // Initialize the target values
         this.WhenAnyValue(x => x.Target)
             .Take(1)
-            .Subscribe(target => {
+            .SubscribePrimitives(target => {
                 SelectedType = TargetToType(target);
                 switch (target) {
                     case LocationCell cell:
@@ -173,7 +101,7 @@ public partial class TargetPicker : ActivatableUserControl {
         this.WhenAnyValue(x => x.IsOpen)
             .WhereFalse()
             .CombineLatest(this.WhenAnyValue(x => x.SelectedType), (_, type) => type)
-            .Subscribe(type => {
+            .SubscribePrimitives(type => {
                 Target = type switch {
                     TargetPickerType.Cell => new LocationCell { Link = new FormLink<ICellGetter>(Cell) },
                     TargetPickerType.LinkedRef => new LocationKeyword { Link = new FormLink<IKeywordGetter>(Keyword) },

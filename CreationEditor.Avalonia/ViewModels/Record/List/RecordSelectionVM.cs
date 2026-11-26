@@ -1,9 +1,8 @@
 ﻿using System.Collections;
-using System.Reactive.Linq;
 using CreationEditor.Avalonia.Services.Record.Provider;
 using DynamicData;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.ViewModels.Record.List;
 
 public sealed class RecordSelectionVM : ViewModel {
@@ -15,7 +14,7 @@ public sealed class RecordSelectionVM : ViewModel {
 
     public RecordSelectionVM(
         IRecordProvider recordProvider) {
-        RecordProvider = recordProvider.DisposeWith(this);
+        RecordProvider = recordProvider.DisposeWith(Disposables);
 
         Records = RecordProvider.RecordCache
             .Connect()
@@ -23,7 +22,7 @@ public sealed class RecordSelectionVM : ViewModel {
             .WrapInProgressMarker(
                 x => x.Filter(RecordProvider.Filter, false),
                 out var isFiltering)
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         IsBusy = isFiltering
             .CombineLatest(

@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.ViewModels.Record.Browser;
+﻿using CreationEditor.Avalonia.ViewModels.Record.Browser;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Record;
 
 public partial class RecordBrowser : ReactiveUserControl<IRecordBrowserVM> {
@@ -7,7 +7,5 @@ public partial class RecordBrowser : ReactiveUserControl<IRecordBrowserVM> {
         InitializeComponent();
     }
 
-    public RecordBrowser(IRecordBrowserVM recordBrowserVM) : this() {
-        DataContext = recordBrowserVM;
-    }
+    public RecordBrowser(IRecordBrowserVM recordBrowserVM) : this() => DataContext = recordBrowserVM;
 }

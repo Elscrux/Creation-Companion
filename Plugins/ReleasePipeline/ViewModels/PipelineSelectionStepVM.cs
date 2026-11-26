@@ -4,8 +4,7 @@ using CreationEditor.Avalonia.ViewModels;
 using DynamicData.Binding;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Enums;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using ReleasePipeline.Models;
 using ReleasePipeline.Services;
@@ -45,39 +44,39 @@ public sealed partial class PipelineSelectionStepVM : ViewModel {
 
         // Keep the observable collection in sync with the service.
         pipelineService.PipelinesChanged
-            .Subscribe(_ => RefreshPipelines())
-            .DisposeWith(this);
+            .SubscribePrimitives(RefreshPipelines)
+            .DisposeWith(Disposables);
 
         // Mark the selected card with an accent background.
         this.WhenAnyValue(x => x.SelectedPipeline)
-            .Subscribe(selected => {
+            .SubscribePrimitives(selected => {
                 foreach (var card in Pipelines) {
                     card.IsSelected = card.Pipeline == selected;
                 }
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
 
         // When the selected card changes, build (or clear) the inline editor and update the
         // editor / runtime visibility.
         this.WhenAnyValue(x => x.SelectedCard)
-            .Subscribe(card => {
+            .SubscribePrimitives(card => {
                 EditorVM = card?.Pipeline is null ? null : editorVMFactory(card.Pipeline);
                 SelectedRun = card?.Run;
                 UpdatePaneVisibility(card);
 
                 // React to the card's run state changing (start / finish) to switch panes.
-                card?.WhenAnyValue(c => c.Run)
-                    .Subscribe(run => {
+                card?.WhenAnyValueUnsafe(c => c.Run)
+                    .SubscribePrimitives(run => {
                         SelectedRun = run;
                         UpdatePaneVisibility(card);
                     })
-                    .DisposeWith(this);
-                card?.WhenAnyValue(c => c.IsRunning)
+                    .DisposeWith(Disposables);
+                card?.WhenAnyValueUnsafe(c => c.IsRunning)
                     .WhereTrue()
-                    .Subscribe(_ => UpdatePaneVisibility(card))
-                    .DisposeWith(this);
+                    .SubscribePrimitives(_ => UpdatePaneVisibility(card))
+                    .DisposeWith(Disposables);
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
 
         RefreshPipelines();
     }

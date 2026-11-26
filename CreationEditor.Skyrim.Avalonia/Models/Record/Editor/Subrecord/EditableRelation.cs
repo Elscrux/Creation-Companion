@@ -9,9 +9,7 @@ public sealed partial class EditableRelation : ReactiveObject {
     [Reactive] public partial FormKey TargetFormKey { get; set; }
     [Reactive] public partial CombatReaction Reaction { get; set; }
 
-    public Relation ToRelation() {
-        return new Relation { Reaction = Reaction, Target = new FormLink<IRelatableGetter>(TargetFormKey) };
-    }
+    public Relation ToRelation() => new() { Reaction = Reaction, Target = new FormLink<IRelatableGetter>(TargetFormKey) };
 
     public static EditableRelation? Factory(object o) {
         return o switch {

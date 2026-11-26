@@ -1,20 +1,17 @@
-﻿using System.Reactive;
-using System.Reactive.Linq;
-using Autofac;
+﻿using Autofac;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
 using CreationEditor.Services.Integrations;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.ViewModels.Config;
 
 public sealed partial class ConfigVM : ViewModel {
     private readonly ILifetimeScope _lifetimeScope;
 
-    public IObservable<Unit> ConfigChanged => OptionVMs
-        .Select(vm => vm.WhenAnyValue(x => x.IsActive).Unit()
-            .Merge(vm.ValueChanged.Unit()))
-        .Merge();
+    public IObservable<RxVoid> ConfigChanged => Signal.Merge(OptionVMs
+        .Select(vm => vm.WhenAnyValue(x => x.IsActive).Void()
+            .Merge(vm.ValueChanged.Void())));
 
     public IReadOnlyList<IConfigOptionVM> OptionVMs { get; }
 

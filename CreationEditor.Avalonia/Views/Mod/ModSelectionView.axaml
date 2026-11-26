@@ -1,16 +1,16 @@
-﻿<UserControl
-    x:Class="CreationEditor.Avalonia.Views.Mod.ModSelectionView"
-    xmlns="https://github.com/avaloniaui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mod="clr-namespace:CreationEditor.Avalonia.ViewModels.Mod"
-    xmlns:behavior="clr-namespace:CreationEditor.Avalonia.Behavior"
-    xmlns:model="clr-namespace:CreationEditor.Avalonia.Models.Mod"
-    xmlns:view="clr-namespace:CreationEditor.Avalonia.Views.Mod"
-    xmlns:controls="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
-    x:Name="Selection"
-    d:DesignHeight="500" d:DesignWidth="750"
-    x:DataType="mod:IModSelectionVM">
+﻿<UserControl x:Class="CreationEditor.Avalonia.Views.Mod.ModSelectionView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mod="clr-namespace:CreationEditor.Avalonia.ViewModels.Mod"
+             xmlns:behavior="clr-namespace:CreationEditor.Avalonia.Behavior"
+             xmlns:model="clr-namespace:CreationEditor.Avalonia.Models.Mod"
+             xmlns:view="clr-namespace:CreationEditor.Avalonia.Views.Mod"
+             xmlns:controls="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+             x:Name="Selection"
+             d:DesignHeight="500"
+             d:DesignWidth="750"
+             x:DataType="mod:IModSelectionVM">
     <Design.DataContext>
         <mod:DesignModSelectionVM/>
     </Design.DataContext>
@@ -32,15 +32,13 @@
                         Margin="5, 0"
                         Click="OpenDataSourceSelectionView"
                         VerticalAlignment="Stretch">
-                    <controls:FASymbolIcon
-                        Symbol="Folder"
-                        ToolTip.Tip="Data Sources"/>
+                    <controls:FASymbolIcon Symbol="Folder"
+                                           ToolTip.Tip="Data Sources"/>
                 </Button>
 
-                <TextBox
-                    Grid.Column="1"
-                    PlaceholderText="Search..."
-                    Text="{Binding ModSearchText}"/>
+                <TextBox Grid.Column="1"
+                         PlaceholderText="Search..."
+                         Text="{Binding ModSearchText}"/>
             </Grid>
 
             <DataGrid Grid.Row="1"
@@ -50,7 +48,8 @@
                       ItemsSource="{Binding DisplayedMods}"
                       SelectedItem="{Binding SelectedMod}"
                       AutoGenerateColumns="False"
-                      CanUserReorderColumns="False" CanUserResizeColumns="True"
+                      CanUserReorderColumns="False"
+                      CanUserResizeColumns="True"
                       CanUserSortColumns="False"
                       IsReadOnly="True"
                       SelectionMode="Extended"
@@ -58,19 +57,20 @@
                       Classes="NoCellSelection Small">
 
                 <DataGrid.KeyBindings>
-                    <KeyBinding Gesture="A" Command="{Binding ToggleActiveCommand}"/>
+                    <KeyBinding Gesture="A"
+                                Command="{Binding ToggleActiveCommand}"/>
                 </DataGrid.KeyBindings>
 
                 <DataGrid.ContextFlyout>
                     <MenuFlyout>
-                        <MenuItem Header="Toggle Active" Command="{Binding ToggleActiveCommand}"/>
+                        <MenuItem Header="Toggle Active"
+                                  Command="{Binding ToggleActiveCommand}"/>
                     </MenuFlyout>
                 </DataGrid.ContextFlyout>
 
                 <Interaction.Behaviors>
-                    <behavior:DataGridSelectionBehavior
-                        ItemIsEnabled="{Binding LoadOrderItemIsEnabled}"
-                        SelectionGuard="{Binding CanSelect}"/>
+                    <behavior:DataGridSelectionBehavior ItemIsEnabled="{Binding LoadOrderItemIsEnabled}"
+                                                        SelectionGuard="{Binding CanSelect}"/>
                 </Interaction.Behaviors>
 
                 <DataGrid.Columns>
@@ -97,12 +97,11 @@
 
             <StackPanel Grid.Row="2"
                         Margin="5"
-                        IsVisible="{Binding !#Selection.ViewModel.AnyModsActive^}">
+                        IsVisible="{Binding !#Selection.((mod:ModSelectionVM)ViewModel).AnyModsActive^}">
                 <Label Content="Create a New Mod"/>
-                <view:ModCreation
-                    VerticalAlignment="Center"
-                    ShowAddButton="False"
-                    DataContext="{Binding ModCreationVM}"/>
+                <view:ModCreation VerticalAlignment="Center"
+                                  ShowAddButton="False"
+                                  DataContext="{Binding ModCreationVM}"/>
             </StackPanel>
         </Grid>
 

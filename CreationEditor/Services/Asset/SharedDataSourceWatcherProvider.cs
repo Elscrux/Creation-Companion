@@ -1,10 +1,11 @@
 ﻿using CreationEditor.Services.DataSource;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Services.Asset;
 
 public sealed class SharedDataSourceWatcherProvider : IDataSourceWatcherProvider, IDisposable {
     private readonly Lock _lock = new();
-    private readonly DisposableBucket _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     private readonly List<IDataSourceWatcher> _dataSourceWatchers = [];
     private readonly Func<IDataSource, IDataSourceWatcher> _dataSourceWatcherFactory;
@@ -15,7 +16,7 @@ public sealed class SharedDataSourceWatcherProvider : IDataSourceWatcherProvider
         _dataSourceWatcherFactory = dataSourceWatcherFactory;
 
         dataSourceService.DataSourcesChanged
-            .Subscribe(dataSources => {
+            .SubscribePrimitives(dataSources => {
                 lock (_lock) {
                     var invalidWatchers = _dataSourceWatchers
                         .Where(watcher => !dataSources.Contains(watcher.DataSource))
@@ -29,7 +30,6 @@ public sealed class SharedDataSourceWatcherProvider : IDataSourceWatcherProvider
             })
             .DisposeWith(_disposables);
     }
-
 
     public IDataSourceWatcher GetWatcher(IDataSource dataSource) {
         lock (_lock) {

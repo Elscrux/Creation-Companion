@@ -1,8 +1,9 @@
 ﻿using CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord;
 using Mutagen.Bethesda.Skyrim;
+using ReactiveUI;
 namespace CreationEditor.Skyrim.Avalonia.Services.Record.Editor;
 
-public interface IConditionCopyPasteController {
+public interface IConditionCopyPasteController : IReactiveObject {
     /// <summary>
     /// Copies the given conditions to the conditions clipboard.
     /// </summary>

@@ -1,10 +1,10 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive;
 using Avalonia.Controls;
 using CreationEditor.Avalonia.Models.GroupCollection;
 using CreationEditor.Avalonia.Models.Mod;
 using DynamicData.Binding;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using SearchPlugin.Models;
 namespace SearchPlugin.ViewModels;
 
@@ -18,7 +18,7 @@ public interface ITextSearchVM {
     Group<TextReference> RecordGroup { get; }
     HierarchicalTreeDataGridSource<object> TreeStructureSource { get; }
 
-    ReactiveCommand<Unit, Unit> SearchCommand { get; }
+    ReactiveCommand<RxVoid, RxVoid> SearchCommand { get; }
 
     string? SearchText { get; set; }
     string? ReplaceText { get; set; }

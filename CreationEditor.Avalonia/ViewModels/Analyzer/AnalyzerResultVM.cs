@@ -1,5 +1,4 @@
-﻿using System.Reactive.Subjects;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using CreationEditor.Avalonia.Models.Analyzer;
 using CreationEditor.Avalonia.Services.Actions;
 using CreationEditor.Avalonia.Services.Analyzer;
@@ -8,6 +7,7 @@ using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.References;
 using Mutagen.Bethesda.Analyzers.Reporting.Handlers;
 using Mutagen.Bethesda.Plugins.Records;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.ViewModels.Analyzer;
 
 public partial class AnalyzerResultVM(
@@ -16,7 +16,7 @@ public partial class AnalyzerResultVM(
     IContextMenuProvider contextMenuProvider,
     AnalyzerResultInfo info,
     IFormattedTopicFormatter topicFormatter) : ViewModel {
-    private readonly Subject<AnalyzerResultVM> _configureRequested = new();
+    private readonly Signal<AnalyzerResultVM> _configureRequested = new();
 
     public AnalyzerResultInfo Info { get; } = info;
 

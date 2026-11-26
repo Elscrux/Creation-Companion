@@ -8,16 +8,11 @@ using CreationEditor.Avalonia.Constants;
 namespace CreationEditor.Avalonia.Views.Asset.Picker.Folder;
 
 [TemplatePart(DropButton, typeof(Button))]
-public class IconFolderPicker : AFolderPicker {
+public partial class IconFolderPicker : AFolderPicker {
     public const string DropButton = "PART_DropButton";
 
-    public static readonly StyledProperty<bool> ShowIconProperty
-        = AvaloniaProperty.Register<IconFolderPicker, bool>(nameof(ShowIcon), true);
-
-    public bool ShowIcon {
-        get => GetValue(ShowIconProperty);
-        set => SetValue(ShowIconProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = true)]
+    public partial bool ShowIcon { get; set; }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e) {
         base.OnApplyTemplate(e);

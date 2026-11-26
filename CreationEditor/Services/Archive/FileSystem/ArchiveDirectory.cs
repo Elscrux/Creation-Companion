@@ -1,5 +1,4 @@
 using System.IO.Abstractions;
-using Noggog;
 namespace CreationEditor.Services.Archive.FileSystem;
 
 /// <summary>
@@ -7,7 +6,7 @@ namespace CreationEditor.Services.Archive.FileSystem;
 /// All write operations throw a <see cref="NotSupportedException"/>.
 /// </summary>
 public sealed class ArchiveDirectory(ArchiveFileSystem archiveFileSystem) : DirectoryBase(archiveFileSystem) {
-    public override bool Exists(string path) => archiveFileSystem.DirectoryExists(path);
+    public override bool Exists(string? path) => path is not null && archiveFileSystem.DirectoryExists(path);
 
     public override IEnumerable<string> EnumerateFiles(string path)
         => EnumerateFiles(path, "*", SearchOption.TopDirectoryOnly);
@@ -67,7 +66,7 @@ public sealed class ArchiveDirectory(ArchiveFileSystem archiveFileSystem) : Dire
 
     public override IDirectoryInfo? GetParent(string path) {
         var parentDirectory = archiveFileSystem.Path.GetDirectoryName(path);
-        if (parentDirectory.IsNullOrEmpty()) return null;
+        if (string.IsNullOrEmpty(parentDirectory)) return null;
         if (archiveFileSystem.GetArchiveRelativePath(parentDirectory) is null) return null;
 
         return new ArchiveDirectoryInfo(archiveFileSystem, parentDirectory);
@@ -80,7 +79,7 @@ public sealed class ArchiveDirectory(ArchiveFileSystem archiveFileSystem) : Dire
 
     public override string[] GetLogicalDrives() {
         var root = archiveFileSystem.Path.GetPathRoot(archiveFileSystem.RootPath);
-        return root.IsNullOrEmpty() ? [] : [root];
+        return string.IsNullOrEmpty(root) ? [] : [root];
     }
 
     public override DateTime GetCreationTime(string path) => throw ArchiveFileSystem.NoDateTime();

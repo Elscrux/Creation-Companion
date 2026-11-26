@@ -1,5 +1,6 @@
 using CreationEditor.Services.Query.Select;
 using CreationEditor.Services.Query.Where;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Tests.Query;
 
 public sealed class QueryConditionTests {
@@ -162,7 +163,7 @@ public sealed class QueryConditionTests {
         condition.CompareValue = "skyrim";
 
         var summaries = new List<string>();
-        using var subscription = condition.Summary.Subscribe(summaries.Add);
+        using var subscription = condition.Summary.SubscribePrimitives(summaries.Add);
 
         Assert.True(
             SpinWait.SpinUntil(

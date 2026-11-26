@@ -1,27 +1,26 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive;
 using CreationEditor.Avalonia.Models.Selectables;
 using DynamicData;
 using DynamicData.Binding;
-using Noggog;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia;
 
 public static class SelectableExtension {
     extension<T>(ObservableCollection<T> observable) where T : IReactiveSelectable {
-        public IObservable<Unit> SelectionChanged() {
+        public IObservable<RxVoid> SelectionChanged() {
             return observable
                 .ToObservableChangeSet()
                 .WhenValueChanged(x => x.IsSelected)
-                .Unit();
+                .Void();
         }
     }
 
     extension<T>(ReadOnlyObservableCollection<T> observable) where T : IReactiveSelectable {
-        public IObservable<Unit> SelectionChanged() {
+        public IObservable<RxVoid> SelectionChanged() {
             return observable
                 .ToObservableChangeSet()
                 .WhenValueChanged(x => x.IsSelected)
-                .Unit();
+                .Void();
         }
     }
 }

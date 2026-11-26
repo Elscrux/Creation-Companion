@@ -16,14 +16,8 @@ public sealed record FormattedTopicSegment(string Text, bool IsItem);
 /// <summary>
 ///     Renders a topic message, with each placeholder value shown as a click-to-copy button.
 /// </summary>
-public sealed class FormattedTopicBlock : TextBlock {
-    public static readonly StyledProperty<IReadOnlyList<FormattedTopicSegment>?> SegmentsProperty =
-        AvaloniaProperty.Register<FormattedTopicBlock, IReadOnlyList<FormattedTopicSegment>?>(nameof(Segments));
-
-    public IReadOnlyList<FormattedTopicSegment>? Segments {
-        get => GetValue(SegmentsProperty);
-        set => SetValue(SegmentsProperty, value);
-    }
+public sealed partial class FormattedTopicBlock : TextBlock {
+    [GeneratedStyledProperty] public partial IReadOnlyList<FormattedTopicSegment>? Segments { get; set; }
 
     public FormattedTopicBlock() {
         VerticalAlignment = VerticalAlignment.Center;

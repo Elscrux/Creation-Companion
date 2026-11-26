@@ -1,70 +1,20 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using CreationEditor.Avalonia.Views;
 using CreationEditor.Skyrim.Avalonia.Resources.Converter;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Picker;
 
 public partial class PlacedPickerButton : ActivatableUserControl {
-    public static readonly StyledProperty<IFormLinkGetter?> PlacedProperty
-        = AvaloniaProperty.Register<PlacedPickerButton, IFormLinkGetter?>(nameof(Placed));
-
-    public static readonly StyledProperty<FormKey> CellProperty
-        = PlacedPicker.CellProperty.AddOwner<PlacedPickerButton>();
-
-    public static readonly StyledProperty<IEnumerable<Type>> ScopedTypesProperty
-        = PlacedPicker.ScopedTypesProperty.AddOwner<PlacedPickerButton>();
-
-    public static readonly StyledProperty<ILinkCache?> LinkCacheProperty
-        = PlacedPicker.LinkCacheProperty.AddOwner<PlacedPickerButton>();
-
-    public static readonly StyledProperty<Func<IPlacedGetter, bool>> FilterProperty
-        = PlacedPicker.FilterProperty.AddOwner<PlacedPickerButton>();
-
-    public static readonly StyledProperty<bool> IsOpenProperty
-        = AvaloniaProperty.Register<PlacedPickerButton, bool>(nameof(IsOpen));
-
-    public static readonly StyledProperty<IObservable<string?>?> ButtonTextProperty
-        = AvaloniaProperty.Register<PlacedPickerButton, IObservable<string?>?>(nameof(ButtonText));
-
-    public IFormLinkGetter? Placed {
-        get => GetValue(PlacedProperty);
-        set => SetValue(PlacedProperty, value);
-    }
-
-    public FormKey Cell {
-        get => GetValue(CellProperty);
-        set => SetValue(CellProperty, value);
-    }
-
-    public IEnumerable<Type> ScopedTypes {
-        get => GetValue(ScopedTypesProperty);
-        set => SetValue(ScopedTypesProperty, value);
-    }
-
-    public ILinkCache? LinkCache {
-        get => GetValue(LinkCacheProperty);
-        set => SetValue(LinkCacheProperty, value);
-    }
-
-    public Func<IPlacedGetter, bool> Filter {
-        get => GetValue(FilterProperty);
-        set => SetValue(FilterProperty, value);
-    }
-
-    public bool IsOpen {
-        get => GetValue(IsOpenProperty);
-        set => SetValue(IsOpenProperty, value);
-    }
-
-    public IObservable<string?>? ButtonText {
-        get => GetValue(ButtonTextProperty);
-        set => SetValue(ButtonTextProperty, value);
-    }
+    [GeneratedStyledProperty] public partial IFormLinkGetter? Placed { get; set; }
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(PlacedPicker))] public partial FormKey Cell { get; set; }
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(PlacedPicker))] public partial IEnumerable<Type> ScopedTypes { get; set; }
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(PlacedPicker))] public partial ILinkCache? LinkCache { get; set; }
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(PlacedPicker))] public partial Func<IPlacedGetter, bool> Filter { get; set; }
+    [GeneratedStyledProperty] public partial bool IsOpen { get; set; }
+    [GeneratedStyledProperty] public partial IObservable<string?>? ButtonText { get; set; }
 
     public PlacedPickerButton() {
         InitializeComponent();
@@ -93,7 +43,7 @@ public partial class PlacedPickerButton : ActivatableUserControl {
             })
             .Where(x => x != FormKey.Null)
             .ObserveOnGui()
-            .Subscribe(cell => Cell = cell)
+            .SubscribePrimitives(cell => Cell = cell)
             .DisposeWith(ActivatedDisposable);
 
         // Update button text to the latest placed record

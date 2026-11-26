@@ -1,10 +1,10 @@
 ﻿using System.Diagnostics;
-using System.Reactive.Subjects;
 using CreationEditor;
 using CreationEditor.Avalonia.ViewModels;
 using DynamicData.Binding;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using ReleasePipeline.Models;
 using ReleasePipeline.Models.Actions;
@@ -18,7 +18,7 @@ namespace ReleasePipeline.ViewModels;
 public sealed partial class PipelineRunVM : ViewModel {
     private readonly PipelineContext _pipelineContext;
     private readonly PipelineRunner _pipelineRunner;
-    private readonly Subject<bool> _isRunning = new();
+    private readonly Signal<bool> _isRunning = new();
 
     private CancellationTokenSource? _cts;
 
@@ -51,8 +51,8 @@ public sealed partial class PipelineRunVM : ViewModel {
         TotalSteps = ActionRuns.Count;
 
         this.WhenAnyValue(x => x.CompletedSteps)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(Progress)))
-            .DisposeWith(this);
+            .SubscribePrimitives(_ => this.RaisePropertyChanged(nameof(Progress)))
+            .DisposeWith(Disposables);
     }
 
     [ReactiveCommand(CanExecute = nameof(IsNotRunning))]
@@ -73,7 +73,7 @@ public sealed partial class PipelineRunVM : ViewModel {
                 Pipeline,
                 _pipelineContext,
                 _cts.Token,
-                progress: new ProgressObserver(this));
+                new ProgressObserver(this));
 
             Succeeded = outcome.Succeeded;
         } catch (OperationCanceledException) {

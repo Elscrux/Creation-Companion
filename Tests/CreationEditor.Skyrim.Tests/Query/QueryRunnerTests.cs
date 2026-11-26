@@ -1,5 +1,3 @@
-using System.Reactive;
-using System.Reactive.Linq;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Filter;
 using CreationEditor.Services.Mutagen.Mod;
@@ -13,6 +11,8 @@ using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Cache.Internals.Implementations;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Skyrim.Tests.Query;
 
 public sealed class QueryRunnerTests {
@@ -25,8 +25,8 @@ public sealed class QueryRunnerTests {
         public IReadOnlyList<ISelectableModKey> Mods { get; } = [];
         public IEnumerable<ModKey> SelectedModKeys { get; } = [];
         public IEnumerable<IModGetter> SelectedMods { get; } = mods;
-        public IObservable<Unit> ScopeChanged { get; } = Observable.Never<Unit>();
-        public IObservable<ILinkCache> LinkCacheChanged { get; } = Observable.Never<ILinkCache>();
+        public IObservable<RxVoid> ScopeChanged { get; } = Signal.Never<RxVoid>();
+        public IObservable<ILinkCache> LinkCacheChanged { get; } = Signal.Never<ILinkCache>();
     }
 
     private static (QueryRunner Runner, QueryConditionFactory ConditionFactory, SkyrimMod Mod) CreateRunner(ILinkCacheProvider linkCacheProvider) {

@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.ViewModels.Logging;
+﻿using CreationEditor.Avalonia.ViewModels.Logging;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Logging;
 
 public partial class LogView : ReactiveUserControl<ILogVM> {
@@ -7,7 +7,5 @@ public partial class LogView : ReactiveUserControl<ILogVM> {
         InitializeComponent();
     }
 
-    public LogView(ILogVM logVM) : this() {
-        DataContext = logVM;
-    }
+    public LogView(ILogVM logVM) : this() => DataContext = logVM;
 }

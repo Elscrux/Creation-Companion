@@ -1,8 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
-using CreationEditor.Resources;
 using Mutagen.Bethesda.Plugins;
+using ReactiveUI.Primitives.Disposables;
 namespace ProjectBSE.Interop;
 
 public static partial class Interop {
@@ -49,24 +49,20 @@ public static partial class Interop {
 
     [CustomMarshaller(typeof(ReferenceUpdate), MarshalMode.Default, typeof(ReferenceUpdateMarshaller))]
     internal static class ReferenceUpdateMarshaller {
-        public static ReferenceUpdateUnmanaged ConvertToUnmanaged(ReferenceUpdate managed) {
-            return new ReferenceUpdateUnmanaged {
-                FormKey = Marshal.StringToCoTaskMemUTF8(managed.FormKey.ToString()),
-                Update = managed.Update,
-                Transform = managed.Transform,
-                Path = Marshal.StringToCoTaskMemUTF8(managed.Path),
-            };
-        }
+        public static ReferenceUpdateUnmanaged ConvertToUnmanaged(ReferenceUpdate managed) => new() {
+            FormKey = Marshal.StringToCoTaskMemUTF8(managed.FormKey.ToString()),
+            Update = managed.Update,
+            Transform = managed.Transform,
+            Path = Marshal.StringToCoTaskMemUTF8(managed.Path),
+        };
 
-        public static ReferenceUpdate ConvertToManaged(ReferenceUpdateUnmanaged unmanaged) {
-            return new ReferenceUpdate {
-                FormKey = FormKey.Factory(Marshal.PtrToStringUTF8(unmanaged.FormKey)
-                 ?? throw new InvalidCastException("FormKey could not be converted to string")),
-                Update = unmanaged.Update,
-                Transform = unmanaged.Transform,
-                Path = Marshal.PtrToStringUTF8(unmanaged.Path) ?? throw new InvalidCastException("Path could not be converted to string"),
-            };
-        }
+        public static ReferenceUpdate ConvertToManaged(ReferenceUpdateUnmanaged unmanaged) => new() {
+            FormKey = FormKey.Factory(Marshal.PtrToStringUTF8(unmanaged.FormKey)
+             ?? throw new InvalidCastException("FormKey could not be converted to string")),
+            Update = unmanaged.Update,
+            Transform = unmanaged.Transform,
+            Path = Marshal.PtrToStringUTF8(unmanaged.Path) ?? throw new InvalidCastException("Path could not be converted to string"),
+        };
 
         public static void Free(ReferenceUpdateUnmanaged unmanaged) {
             Marshal.FreeCoTaskMem(unmanaged.FormKey);

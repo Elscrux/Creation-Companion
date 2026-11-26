@@ -1,11 +1,11 @@
 ﻿using System.Collections;
-using System.Reactive;
 using CreationEditor.Avalonia.Models.Selectables;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Command;
 
 public static class SelectableCommand {
-    public static readonly ReactiveCommand<IEnumerable?, Unit> SelectAll =
+    public static readonly ReactiveCommand<IEnumerable?, RxVoid> SelectAll =
         ReactiveCommand.Create<IEnumerable?>(selectables => {
             if (selectables is null) return;
 
@@ -14,7 +14,7 @@ public static class SelectableCommand {
             }
         });
 
-    public static readonly ReactiveCommand<IEnumerable?, Unit> UnselectAll =
+    public static readonly ReactiveCommand<IEnumerable?, RxVoid> UnselectAll =
         ReactiveCommand.Create<IEnumerable?>(selectables => {
             if (selectables is null) return;
 
@@ -23,7 +23,7 @@ public static class SelectableCommand {
             }
         });
 
-    public static readonly ReactiveCommand<IEnumerable?, Unit> ToggleAll =
+    public static readonly ReactiveCommand<IEnumerable?, RxVoid> ToggleAll =
         ReactiveCommand.Create<IEnumerable?>(selectables => {
             if (selectables is null) return;
 

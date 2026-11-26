@@ -1,6 +1,4 @@
 ﻿using System.Collections;
-using System.Reactive;
-using System.Reactive.Subjects;
 using Avalonia.Threading;
 using CreationEditor.Services.Asset;
 using CreationEditor.Services.DataSource;
@@ -9,7 +7,8 @@ using CreationEditor.Services.Mutagen.Record;
 using CreationEditor.Services.Mutagen.References;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Reference;
 
@@ -31,7 +30,7 @@ public sealed partial class ReferenceRemapperVM : ViewModel {
     public IList<Type>? ScopedTypes { get; }
 
     [Reactive] public partial bool IsRemapping { get; set; }
-    public ReplaySubject<Unit> ShowReferenceRemapDialog { get; } = new(1);
+    public ReplaySignal<RxVoid> ShowReferenceRemapDialog { get; } = new(1);
 
     public ReferenceRemapperVM(
         IDataSourceService dataSourceService,
@@ -62,7 +61,7 @@ public sealed partial class ReferenceRemapperVM : ViewModel {
             ReferencedRecordContext = referencedRecord;
             ContextCanBeRemapped = true;
             ContextType = referencedRecord.Record.Registration.GetterType;
-            ScopedTypes = ContextType.AsEnumerable().ToArray();
+            ScopedTypes = [ContextType];
         }
     }
 
@@ -107,7 +106,7 @@ public sealed partial class ReferenceRemapperVM : ViewModel {
     [ReactiveCommand]
     public void Remap() {
         if (ContextCanBeRemapped) {
-            ShowReferenceRemapDialog.OnNext(Unit.Default);
+            ShowReferenceRemapDialog.OnNext(RxVoid.Default);
         }
     }
 }

@@ -83,7 +83,7 @@
                                     <CheckBox Classes="LogLevelColor"
                                               IsChecked="{Binding Converter={StaticResource LevelVisibilityConverter}}"
                                               Content="{Binding Converter={x:Static converter:EnumConverters.ToString}}"
-                                              Command="{Binding #Log.ViewModel.ToggleEventCommand}"
+                                              Command="{Binding #Log.((vm:ILogVM)ViewModel).ToggleEventCommand}"
                                               CommandParameter="{Binding}">
                                         <CheckBox.Styles>
                                             <Style

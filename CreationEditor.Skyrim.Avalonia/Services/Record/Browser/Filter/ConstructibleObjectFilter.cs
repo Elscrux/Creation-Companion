@@ -7,29 +7,24 @@ using Mutagen.Bethesda.Skyrim;
 using Noggog;
 namespace CreationEditor.Skyrim.Avalonia.Services.Record.Browser.Filter;
 
-public sealed class ConstructibleObjectFilter : RecordFilter<IConstructibleObjectGetter> {
+public sealed class ConstructibleObjectFilter(ILinkCacheProvider linkCacheProvider) : RecordFilter<IConstructibleObjectGetter> {
     private const string Byoh = "BYOH";
-
-    private readonly ILinkCacheProvider _linkCacheProvider;
-
-    public ConstructibleObjectFilter(
-        ILinkCacheProvider linkCacheProvider) {
-        _linkCacheProvider = linkCacheProvider;
-    }
 
     public override IEnumerable<RecordFilterListing> GetListings(Type type) {
         var finishedFormKeys = new HashSet<FormKey>();
         var byohListing = new RecordFilterListing(
             Byoh,
             record => record is IConstructibleObjectGetter constructible
-             && constructible.WorkbenchKeyword.TryResolve(_linkCacheProvider.LinkCache, out var keyword)
+             && constructible.WorkbenchKeyword.TryResolve(linkCacheProvider.LinkCache, out var keyword)
              && keyword.EditorID is not null && keyword.EditorID.StartsWith(Byoh, StringComparison.OrdinalIgnoreCase));
 
-        return _linkCacheProvider.LinkCache.PriorityOrder.WinningOverrides<IConstructibleObjectGetter>()
+        return linkCacheProvider.LinkCache.PriorityOrder.WinningOverrides<IConstructibleObjectGetter>()
             .SelectWhere(constructible => {
                 if (finishedFormKeys.Contains(constructible.WorkbenchKeyword.FormKey)
-                 || !constructible.WorkbenchKeyword.TryResolve(_linkCacheProvider.LinkCache, out var keyword)
-                 || keyword.EditorID is null) return TryGet<RecordFilterListing>.Failure;
+                 || !constructible.WorkbenchKeyword.TryResolve(linkCacheProvider.LinkCache, out var keyword)
+                 || keyword.EditorID is null) {
+                    return TryGet<RecordFilterListing>.Failure;
+                }
 
                 finishedFormKeys.Add(keyword.FormKey);
 

@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.ViewModels.Setting.Docking;
+﻿using CreationEditor.Avalonia.ViewModels.Setting.Docking;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Setting.Docking;
 
 public partial class StartupDocksSettingView : ReactiveUserControl<StartupDocksSettingVM> {

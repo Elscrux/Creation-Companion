@@ -1,7 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
-using CreationEditor.Resources;
+using ReactiveUI.Primitives.Disposables;
 namespace ProjectBSE.Interop;
 
 public static partial class Interop {
@@ -45,23 +45,19 @@ public static partial class Interop {
 
     [CustomMarshaller(typeof(CornerSets), MarshalMode.Default, typeof(CornerSetsMarshaller))]
     internal static class CornerSetsMarshaller {
-        public static CornerSetsUnmanaged ConvertToUnmanaged(CornerSets managed) {
-            return new CornerSetsUnmanaged {
-                TopRight = QuadrantMarshaller.ConvertToUnmanaged(managed.TopRight),
-                BottomRight = QuadrantMarshaller.ConvertToUnmanaged(managed.BottomRight),
-                TopLeft = QuadrantMarshaller.ConvertToUnmanaged(managed.TopLeft),
-                BottomLeft = QuadrantMarshaller.ConvertToUnmanaged(managed.BottomLeft),
-            };
-        }
+        public static CornerSetsUnmanaged ConvertToUnmanaged(CornerSets managed) => new() {
+            TopRight = QuadrantMarshaller.ConvertToUnmanaged(managed.TopRight),
+            BottomRight = QuadrantMarshaller.ConvertToUnmanaged(managed.BottomRight),
+            TopLeft = QuadrantMarshaller.ConvertToUnmanaged(managed.TopLeft),
+            BottomLeft = QuadrantMarshaller.ConvertToUnmanaged(managed.BottomLeft),
+        };
 
-        public static CornerSets ConvertToManaged(CornerSetsUnmanaged unmanaged) {
-            return new CornerSets {
-                TopRight = QuadrantMarshaller.ConvertToManaged(unmanaged.TopRight),
-                BottomRight = QuadrantMarshaller.ConvertToManaged(unmanaged.BottomRight),
-                TopLeft = QuadrantMarshaller.ConvertToManaged(unmanaged.TopLeft),
-                BottomLeft = QuadrantMarshaller.ConvertToManaged(unmanaged.BottomLeft),
-            };
-        }
+        public static CornerSets ConvertToManaged(CornerSetsUnmanaged unmanaged) => new() {
+            TopRight = QuadrantMarshaller.ConvertToManaged(unmanaged.TopRight),
+            BottomRight = QuadrantMarshaller.ConvertToManaged(unmanaged.BottomRight),
+            TopLeft = QuadrantMarshaller.ConvertToManaged(unmanaged.TopLeft),
+            BottomLeft = QuadrantMarshaller.ConvertToManaged(unmanaged.BottomLeft),
+        };
 
         public static void Free(CornerSetsUnmanaged unmanaged) {
             QuadrantMarshaller.Free(unmanaged.TopRight);
@@ -87,17 +83,13 @@ public static partial class Interop {
 
     [CustomMarshaller(typeof(BaseLayer), MarshalMode.Default, typeof(BaseLayerMarshaller))]
     internal static class BaseLayerMarshaller {
-        public static BaseLayerUnmanaged ConvertToUnmanaged(BaseLayer managed) {
-            return new BaseLayerUnmanaged {
-                TextureSet = TextureSetMarshaller.ConvertToUnmanaged(managed.TextureSet),
-            };
-        }
+        public static BaseLayerUnmanaged ConvertToUnmanaged(BaseLayer managed) => new() {
+            TextureSet = TextureSetMarshaller.ConvertToUnmanaged(managed.TextureSet),
+        };
 
-        public static BaseLayer ConvertToManaged(BaseLayerUnmanaged unmanaged) {
-            return new BaseLayer {
-                TextureSet = TextureSetMarshaller.ConvertToManaged(unmanaged.TextureSet),
-            };
-        }
+        public static BaseLayer ConvertToManaged(BaseLayerUnmanaged unmanaged) => new() {
+            TextureSet = TextureSetMarshaller.ConvertToManaged(unmanaged.TextureSet),
+        };
 
         public static void Free(BaseLayerUnmanaged unmanaged) {
             TextureSetMarshaller.Free(unmanaged.TextureSet);
@@ -128,21 +120,17 @@ public static partial class Interop {
 
     [CustomMarshaller(typeof(AlphaLayer), MarshalMode.Default, typeof(AlphaLayerMarshaller))]
     internal static class AlphaLayerMarshaller {
-        public static AlphaLayerUnmanaged ConvertToUnmanaged(AlphaLayer managed) {
-            return new AlphaLayerUnmanaged {
-                TextureSet = TextureSetMarshaller.ConvertToUnmanaged(managed.TextureSet),
-                Data = managed.Data.ToUnmanagedMemory(),
-                DataLength = managed.DataLength,
-            };
-        }
+        public static AlphaLayerUnmanaged ConvertToUnmanaged(AlphaLayer managed) => new() {
+            TextureSet = TextureSetMarshaller.ConvertToUnmanaged(managed.TextureSet),
+            Data = managed.Data.ToUnmanagedMemory(),
+            DataLength = managed.DataLength,
+        };
 
-        public static AlphaLayer ConvertToManaged(AlphaLayerUnmanaged unmanaged) {
-            return new AlphaLayer {
-                TextureSet = TextureSetMarshaller.ConvertToManaged(unmanaged.TextureSet),
-                Data = unmanaged.Data.ToArray<AlphaData>(unmanaged.DataLength),
-                DataLength = unmanaged.DataLength,
-            };
-        }
+        public static AlphaLayer ConvertToManaged(AlphaLayerUnmanaged unmanaged) => new() {
+            TextureSet = TextureSetMarshaller.ConvertToManaged(unmanaged.TextureSet),
+            Data = unmanaged.Data.ToArray<AlphaData>(unmanaged.DataLength),
+            DataLength = unmanaged.DataLength,
+        };
 
         public static void Free(AlphaLayerUnmanaged unmanaged) {
             Marshal.FreeCoTaskMem(unmanaged.Data);
@@ -168,25 +156,21 @@ public static partial class Interop {
 
     [CustomMarshaller(typeof(Quadrant), MarshalMode.Default, typeof(QuadrantMarshaller))]
     internal static unsafe class QuadrantMarshaller {
-        public static QuadrantUnmanaged ConvertToUnmanaged(Quadrant managed) {
-            return new QuadrantUnmanaged {
-                BaseLayer = BaseLayerMarshaller.ConvertToUnmanaged(managed.BaseLayer),
-                AlphaLayers = ArrayMarshaller<AlphaLayer, AlphaLayerMarshaller.AlphaLayerUnmanaged>.AllocateContainerForUnmanagedElements(
-                    managed.AlphaLayers,
-                    out _),
-                AlphaLayersLength = (byte) managed.AlphaLayers.Length,
-            };
-        }
+        public static QuadrantUnmanaged ConvertToUnmanaged(Quadrant managed) => new() {
+            BaseLayer = BaseLayerMarshaller.ConvertToUnmanaged(managed.BaseLayer),
+            AlphaLayers = ArrayMarshaller<AlphaLayer, AlphaLayerMarshaller.AlphaLayerUnmanaged>.AllocateContainerForUnmanagedElements(
+                managed.AlphaLayers,
+                out _),
+            AlphaLayersLength = (byte) managed.AlphaLayers.Length,
+        };
 
-        public static Quadrant ConvertToManaged(QuadrantUnmanaged unmanaged) {
-            return new Quadrant {
-                BaseLayer = BaseLayerMarshaller.ConvertToManaged(unmanaged.BaseLayer),
-                AlphaLayers =
-                    ArrayMarshaller<AlphaLayer, AlphaLayerMarshaller.AlphaLayerUnmanaged>.AllocateContainerForManagedElements(
-                        unmanaged.AlphaLayers,
-                        unmanaged.AlphaLayersLength) ?? throw new ArgumentException("AlphaLayers is null"),
-            };
-        }
+        public static Quadrant ConvertToManaged(QuadrantUnmanaged unmanaged) => new() {
+            BaseLayer = BaseLayerMarshaller.ConvertToManaged(unmanaged.BaseLayer),
+            AlphaLayers =
+                ArrayMarshaller<AlphaLayer, AlphaLayerMarshaller.AlphaLayerUnmanaged>.AllocateContainerForManagedElements(
+                    unmanaged.AlphaLayers,
+                    unmanaged.AlphaLayersLength) ?? throw new ArgumentException("AlphaLayers is null"),
+        };
 
         public static void Free(QuadrantUnmanaged unmanaged) {
             ArrayMarshaller<AlphaLayer, AlphaLayerMarshaller.AlphaLayerUnmanaged>.Free(unmanaged.AlphaLayers);
@@ -219,29 +203,25 @@ public static partial class Interop {
 
     [CustomMarshaller(typeof(TerrainInfo), MarshalMode.Default, typeof(TerrainInfoMarshaller))]
     internal static class TerrainInfoMarshaller {
-        public static TerrainInfoUnmanaged ConvertToUnmanaged(TerrainInfo managed) {
-            return new TerrainInfoUnmanaged {
-                X = managed.X,
-                Y = managed.Y,
-                PointSize = managed.PointSize,
-                PositionBegin = managed.PositionBegin,
-                NormalBegin = managed.NormalBegin,
-                ColorBegin = managed.ColorBegin,
-                CornerSets = CornerSetsMarshaller.ConvertToUnmanaged(managed.CornerSets),
-            };
-        }
+        public static TerrainInfoUnmanaged ConvertToUnmanaged(TerrainInfo managed) => new() {
+            X = managed.X,
+            Y = managed.Y,
+            PointSize = managed.PointSize,
+            PositionBegin = managed.PositionBegin,
+            NormalBegin = managed.NormalBegin,
+            ColorBegin = managed.ColorBegin,
+            CornerSets = CornerSetsMarshaller.ConvertToUnmanaged(managed.CornerSets),
+        };
 
-        public static TerrainInfo ConvertToManaged(TerrainInfoUnmanaged unmanaged) {
-            return new TerrainInfo {
-                X = unmanaged.X,
-                Y = unmanaged.Y,
-                PointSize = unmanaged.PointSize,
-                PositionBegin = unmanaged.PositionBegin,
-                NormalBegin = unmanaged.NormalBegin,
-                ColorBegin = unmanaged.ColorBegin,
-                CornerSets = CornerSetsMarshaller.ConvertToManaged(unmanaged.CornerSets),
-            };
-        }
+        public static TerrainInfo ConvertToManaged(TerrainInfoUnmanaged unmanaged) => new() {
+            X = unmanaged.X,
+            Y = unmanaged.Y,
+            PointSize = unmanaged.PointSize,
+            PositionBegin = unmanaged.PositionBegin,
+            NormalBegin = unmanaged.NormalBegin,
+            ColorBegin = unmanaged.ColorBegin,
+            CornerSets = CornerSetsMarshaller.ConvertToManaged(unmanaged.CornerSets),
+        };
 
         public static void Free(TerrainInfoUnmanaged unmanaged) {
             CornerSetsMarshaller.Free(unmanaged.CornerSets);

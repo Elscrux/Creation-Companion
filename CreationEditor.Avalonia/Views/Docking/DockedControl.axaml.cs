@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Reactive;
-using System.Reactive.Disposables;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
@@ -12,6 +10,8 @@ using CreationEditor.Avalonia.ViewModels.Docking;
 using FluentAvalonia.UI.Controls;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Avalonia.Views.Docking;
 
 [DebuggerDisplay("Header = {Header}")]
@@ -53,7 +53,7 @@ public partial class DockedControl : ReactiveUserControl<IDockedItem>, IDockPrev
 
     public string? DockableType => DockedItem.DockableType;
 
-    public ReactiveCommand<Unit, IObservable<IDockedItem>> CloseCommand => DockedItem.CloseCommand;
+    public ReactiveCommand<RxVoid, IObservable<IDockedItem>> CloseCommand => DockedItem.CloseCommand;
 
     public DisposableCounterLock RemovalLock => DockedItem.RemovalLock;
 
@@ -75,8 +75,8 @@ public partial class DockedControl : ReactiveUserControl<IDockedItem>, IDockPrev
             DetachedFromLogicalTree += checkRemoved;
             Control.DetachedFromLogicalTree += checkRemoved;
 
-            d.Add(Disposable.Create(() => DetachedFromLogicalTree -= checkRemoved));
-            d.Add(Disposable.Create(() => Control.DetachedFromLogicalTree -= checkRemoved));
+            d.Add(new ActionDisposable(() => DetachedFromLogicalTree -= checkRemoved));
+            d.Add(new ActionDisposable(() => Control.DetachedFromLogicalTree -= checkRemoved));
         });
 
         InitializeComponent();

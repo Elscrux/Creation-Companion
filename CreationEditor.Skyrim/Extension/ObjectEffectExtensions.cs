@@ -1,6 +1,5 @@
 ﻿using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
 namespace CreationEditor.Skyrim;
 
 public static class ObjectEffectExtensions {

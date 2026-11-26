@@ -1,5 +1,5 @@
-﻿using ReactiveUI.Avalonia;
-using CreationEditor.Avalonia.ViewModels.Docking;
+﻿using CreationEditor.Avalonia.ViewModels.Docking;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Docking;
 
 public partial class DocumentDock : ReactiveUserControl<DocumentDockVM>, IDockPreview {
@@ -7,7 +7,5 @@ public partial class DocumentDock : ReactiveUserControl<DocumentDockVM>, IDockPr
         InitializeComponent();
     }
 
-    public DocumentDock(DocumentDockVM vm) : this() {
-        DataContext = vm;
-    }
+    public DocumentDock(DocumentDockVM vm) : this() => DataContext = vm;
 }

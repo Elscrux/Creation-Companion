@@ -1,10 +1,9 @@
-﻿using System.Reactive;
-using CreationEditor.Skyrim.Avalonia.ViewModels.Record.List;
-using Noggog;
+﻿using CreationEditor.Skyrim.Avalonia.ViewModels.Record.List;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Browser;
 
-public interface ICellBrowserVM : IDisposableDropoff {
+public interface ICellBrowserVM : IMultipleDisposables {
     InteriorCellsVM InteriorCellsVM { get; }
     ExteriorCellsVM ExteriorCellsVM { get; }
     PlacedListVM PlacedListVM { get; }
@@ -12,5 +11,5 @@ public interface ICellBrowserVM : IDisposableDropoff {
     int SelectedTab { get; set; }
 
     bool ShowPlaced { get; set; }
-    ReactiveCommand<Unit, Unit> ToggleShowPlacedCommand { get; }
+    ReactiveCommand<RxVoid, RxVoid> ToggleShowPlacedCommand { get; }
 }

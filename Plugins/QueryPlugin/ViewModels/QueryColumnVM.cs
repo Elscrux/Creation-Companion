@@ -7,7 +7,7 @@ using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.References;
 using CreationEditor.Services.Query;
 using DynamicData.Binding;
-using Noggog;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace QueryPlugin.ViewModels;
 
@@ -34,13 +34,13 @@ public sealed partial class QueryColumnVM : ViewModel {
 
         QueryVM.QueryRunner.SettingsChanged
             .ThrottleMedium()
-            .Subscribe(_ => ExecuteQuery())
-            .DisposeWith(this);
+            .SubscribePrimitives(ExecuteQuery)
+            .DisposeWith(Disposables);
     }
 
     private void ExecuteQuery() {
         _lastCancellationTokenSource?.Cancel();
-        var cancellationTokenSource = _lastCancellationTokenSource = new CancellationTokenSource().DisposeWith(this);
+        var cancellationTokenSource = _lastCancellationTokenSource = new CancellationTokenSource().DisposeWith(Disposables);
         var cancellationToken = cancellationTokenSource.Token;
         Task.Run(
             () => {

@@ -1,7 +1,6 @@
-﻿using System.Reactive.Linq;
-using CreationEditor.Avalonia.ViewModels;
-using Noggog;
+﻿using CreationEditor.Avalonia.ViewModels;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using ReleasePipeline.Models;
 using ReleasePipeline.Services;
@@ -59,12 +58,12 @@ public sealed partial class PipelineCardVM : ViewModel {
         ActionCount = pipeline.Actions.Count;
 
         this.WhenAnyValue(x => x.CompletedSteps)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(Progress)))
-            .DisposeWith(this);
+            .SubscribePrimitives(_ => this.RaisePropertyChanged(nameof(Progress)))
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.Name)
             .Where(name => name != previousName)
-            .Subscribe(name => {
+            .SubscribePrimitives(name => {
                 if (string.IsNullOrWhiteSpace(name)) {
                     Name = previousName;
                     return;
@@ -74,7 +73,7 @@ public sealed partial class PipelineCardVM : ViewModel {
                 pipelineService1.SavePipeline(Pipeline);
                 previousName = Pipeline.Name;
             })
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 
     /// <summary>Refreshes the card's display values from the underlying pipeline</summary>
@@ -101,26 +100,26 @@ public sealed partial class PipelineCardVM : ViewModel {
 
             // Mirror the run VM's state onto the card for the compact card display.
             Run.IsRunning
-                .Subscribe(running => {
+                .SubscribePrimitives(running => {
                     IsRunning = running;
                     this.RaisePropertyChanged(nameof(CanViewRun));
                 })
-                .DisposeWith(this);
+                .DisposeWith(Disposables);
             Run.WhenAnyValue(x => x.HasRun)
-                .Subscribe(hasRun => {
+                .SubscribePrimitives(hasRun => {
                     HasRun = hasRun;
                     this.RaisePropertyChanged(nameof(CanViewRun));
                 })
-                .DisposeWith(this);
+                .DisposeWith(Disposables);
             Run.WhenAnyValue(x => x.Succeeded)
-                .Subscribe(succeeded => Succeeded = succeeded)
-                .DisposeWith(this);
+                .SubscribePrimitives(succeeded => Succeeded = succeeded)
+                .DisposeWith(Disposables);
             Run.WhenAnyValue(x => x.CompletedSteps)
-                .Subscribe(steps => CompletedSteps = steps)
-                .DisposeWith(this);
+                .SubscribePrimitives(steps => CompletedSteps = steps)
+                .DisposeWith(Disposables);
             Run.WhenAnyValue(x => x.TotalSteps)
-                .Subscribe(steps => TotalSteps = steps)
-                .DisposeWith(this);
+                .SubscribePrimitives(steps => TotalSteps = steps)
+                .DisposeWith(Disposables);
         }
 
         // Select this card so the right pane shows its run view while running.
@@ -133,5 +132,5 @@ public sealed partial class PipelineCardVM : ViewModel {
     }
 
     [ReactiveCommand(CanExecute = nameof(IsRunning))]
-    public void Cancel() => Run?.CancelCommand.Execute().Subscribe();
+    public void Cancel() => Run?.CancelCommand.Execute().SubscribePrimitives();
 }

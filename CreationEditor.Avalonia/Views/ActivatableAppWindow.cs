@@ -1,18 +1,17 @@
-﻿using System.Reactive.Disposables;
-using FluentAvalonia.UI.Windowing;
-using Noggog;
+﻿using FluentAvalonia.UI.Windowing;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Avalonia.Views;
 
 public class ActivatableAppWindow : FAAppWindow, IActivatableView, IDisposable {
-    protected readonly IDisposableBucket ActivatedDisposable = new DisposableBucket();
+    protected readonly MultipleDisposable ActivatedDisposable = new();
     private readonly IDisposable _activationDisposable;
 
     protected ActivatableAppWindow() {
         _activationDisposable = this.WhenActivated(disposables => {
-            Disposable
-                .Create(() => ActivatedDisposable.Clear())
-                .DisposeWithComposite(disposables);
+            new ActionDisposable(() => ActivatedDisposable.Clear())
+                .DisposeWith(disposables);
 
             WhenActivated();
         });

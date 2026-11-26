@@ -1,6 +1,6 @@
-﻿using System.Reactive;
-using System.Reactive.Subjects;
-using CreationEditor.Services.State;
+﻿using CreationEditor.Services.State;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReleasePipeline.Models;
 namespace ReleasePipeline.Services;
 
@@ -9,8 +9,8 @@ public sealed class PipelineService : IPipelineService {
     private readonly IPipelineActionCatalog _actionCatalog;
     private readonly Dictionary<string, Pipeline> _pipelines = [];
 
-    private readonly Subject<Unit> _pipelinesChanged = new();
-    public IObservable<Unit> PipelinesChanged => _pipelinesChanged;
+    private readonly Signal<RxVoid> _pipelinesChanged = new();
+    public IObservable<RxVoid> PipelinesChanged => _pipelinesChanged;
 
     public IReadOnlyList<Pipeline> Pipelines => _pipelines.Values.ToList();
 
@@ -40,14 +40,14 @@ public sealed class PipelineService : IPipelineService {
         _pipelines[pipeline.Name] = pipeline;
         _stateRepository.Update(_ => ToDto(pipeline), pipeline.Name);
 
-        _pipelinesChanged.OnNext(Unit.Default);
+        _pipelinesChanged.OnNext(RxVoid.Default);
     }
 
     public void DeletePipeline(string name) {
         if (!_pipelines.Remove(name)) return;
 
         _stateRepository.Delete(name);
-        _pipelinesChanged.OnNext(Unit.Default);
+        _pipelinesChanged.OnNext(RxVoid.Default);
     }
 
     public Pipeline DuplicatePipeline(Pipeline pipeline, string? newName = null) {

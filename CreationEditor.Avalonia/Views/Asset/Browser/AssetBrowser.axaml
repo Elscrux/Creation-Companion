@@ -9,6 +9,7 @@
              xmlns:avaloniaProgressRing="clr-namespace:AvaloniaProgressRing;assembly=AvaloniaProgressRing"
              xmlns:dataSourceLink="clr-namespace:CreationEditor.Services.DataSource;assembly=CreationEditor"
              xmlns:constants="clr-namespace:CreationEditor.Avalonia.Constants"
+             xmlns:dataSource="clr-namespace:CreationEditor.Avalonia.Views.DataSource"
              mc:Ignorable="d"
              d:DesignWidth="800"
              d:DesignHeight="450"
@@ -31,11 +32,7 @@
                     Orientation="Horizontal"
                     Margin="5"
                     Spacing="5">
-            <controls:FAComboBox IsEditable="True"
-                                 IsTextSearchEnabled="True"
-                                 ItemsSource="{Binding DataSourceSelections}"
-                                 SelectedItem="{Binding DataSource}"
-                                 DisplayMemberBinding="{Binding Name, x:DataType=dataSourceLink:IDataSource}"/>
+            <dataSource:DataSourcePicker DataContext="{Binding DataSourcePickerVM}"/>
 
             <Button ToolTip.Tip="Filters"
                     HorizontalAlignment="Stretch"

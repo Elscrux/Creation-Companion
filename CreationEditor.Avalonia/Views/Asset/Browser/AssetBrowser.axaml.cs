@@ -1,6 +1,4 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -15,6 +13,8 @@ using FluentAvalonia.UI.Controls;
 using Mutagen.Bethesda.Assets;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Avalonia.Views.Asset.Browser;
 
 public partial class AssetBrowser : ReactiveUserControl<IAssetBrowserVM> {
@@ -28,16 +28,16 @@ public partial class AssetBrowser : ReactiveUserControl<IAssetBrowserVM> {
         ViewModel = assetBrowserVM;
         this.WhenActivated(d => {
             AssetTree.ContextRequested += ContextRequestHandler;
-            d.Add(Disposable.Create(() => AssetTree.ContextRequested -= ContextRequestHandler));
+            d.Add(new ActionDisposable(() => AssetTree.ContextRequested -= ContextRequestHandler));
 
             // Select the provided data source link if any
             if (dataSourceLink is not null && ViewModel is not null) {
-                ViewModel.DataSource = dataSourceLink.DataSource;
+                ViewModel.DataSourcePickerVM.SelectDataSource(dataSourceLink.DataSource);
 
                 // Delay the execution to ensure the view updated to the data source before executing the command
                 Task.Delay(TimeSpan.FromSeconds(1)).ContinueWith(_ => {
                     Dispatcher.Post(() => {
-                        ViewModel.MoveToPathCommand.Execute(dataSourceLink.DataRelativePath).Subscribe();
+                        ViewModel.MoveToPathCommand.Execute(dataSourceLink.DataRelativePath).SubscribePrimitives();
 
                         // Reset the dataSourceLink to avoid re-selecting it on subsequent activations
                         dataSourceLink = null;

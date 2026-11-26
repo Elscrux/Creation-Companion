@@ -1,6 +1,5 @@
 ﻿using System.IO.Abstractions;
 using Mutagen.Bethesda.Assets;
-using Noggog;
 namespace CreationEditor.Services.DataSource;
 
 public sealed class DataSourceDirectoryLink(IDataSource dataSource, DataRelativePath dataRelativePath) : IDataSourceLink {
@@ -29,17 +28,13 @@ public sealed class DataSourceDirectoryLink(IDataSource dataSource, DataRelative
         return Contains(link.DataRelativePath);
     }
 
-    public bool Contains(DataRelativePath dataRelativePath) {
-        return DataRelativePath.Path.IsNullOrEmpty()
-         || dataRelativePath.Path.StartsWith(DataRelativePath.Path + FileSystem.Path.DirectorySeparatorChar,
-                DataRelativePath.PathComparison);
-    }
+    public bool Contains(DataRelativePath dataRelativePath) => DataRelativePath.Path.IsNullOrEmpty()
+     || dataRelativePath.Path.StartsWith(DataRelativePath.Path + FileSystem.Path.DirectorySeparatorChar,
+            DataRelativePath.PathComparison);
 
     public IEnumerable<DataSourceFileLink> EnumerateAllFileLinks() => EnumerateFileLinks(true);
 
-    public IEnumerable<DataSourceFileLink> EnumerateFileLinks(bool includeSubDirectories) {
-        return EnumerateFileLinks("*", includeSubDirectories);
-    }
+    public IEnumerable<DataSourceFileLink> EnumerateFileLinks(bool includeSubDirectories) => EnumerateFileLinks("*", includeSubDirectories);
 
     public IEnumerable<DataSourceFileLink> EnumerateFileLinks(string searchPattern, bool includeSubDirectories) {
         if (!FileSystem.Directory.Exists(FullPath)) yield break;
@@ -78,9 +73,7 @@ public sealed class DataSourceDirectoryLink(IDataSource dataSource, DataRelative
         }
     }
 
-    public IEnumerable<DataSourceDirectoryLink> EnumerateDirectoryLinks(bool includeSubDirectories) {
-        return EnumerateDirectoryLinks("*", includeSubDirectories);
-    }
+    public IEnumerable<DataSourceDirectoryLink> EnumerateDirectoryLinks(bool includeSubDirectories) => EnumerateDirectoryLinks("*", includeSubDirectories);
 
     public IEnumerable<DataSourceDirectoryLink> EnumerateDirectoryLinks(string searchPattern, bool includeSubDirectories) {
         if (!FileSystem.Directory.Exists(FullPath)) yield break;
@@ -100,18 +93,12 @@ public sealed class DataSourceDirectoryLink(IDataSource dataSource, DataRelative
         }
     }
 
-    public IEnumerable<IDataSourceLink> EnumerateAllLinks(bool includeSubDirectories) {
-        return EnumerateFileLinks(includeSubDirectories)
-            .Concat<IDataSourceLink>(EnumerateDirectoryLinks(includeSubDirectories));
-    }
+    public IEnumerable<IDataSourceLink> EnumerateAllLinks(bool includeSubDirectories) => EnumerateFileLinks(includeSubDirectories)
+        .Concat<IDataSourceLink>(EnumerateDirectoryLinks(includeSubDirectories));
 
-    public override bool Equals(object? obj) {
-        return obj is DataSourceDirectoryLink other && Equals(other);
-    }
+    public override bool Equals(object? obj) => obj is DataSourceDirectoryLink other && Equals(other);
 
-    public bool Equals(IDataSourceLink? obj) {
-        return obj is DataSourceDirectoryLink other && Equals(other);
-    }
+    public bool Equals(IDataSourceLink? obj) => obj is DataSourceDirectoryLink other && Equals(other);
 
     public bool Equals(DataSourceDirectoryLink? other) {
         if (other is null) return false;
@@ -146,7 +133,5 @@ public sealed class DataSourceDirectoryLink(IDataSource dataSource, DataRelative
         return DataRelativePath.PathComparer.Compare(DataSource.Path, other.DataSource.Path);
     }
 
-    public override string ToString() {
-        return $"[{DataSource.Path}] {DataRelativePath.Path}";
-    }
+    public override string ToString() => $"[{DataSource.Path}] {DataRelativePath.Path}";
 }

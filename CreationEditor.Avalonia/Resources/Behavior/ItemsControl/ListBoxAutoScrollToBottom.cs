@@ -1,17 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Xaml.Interactivity;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Behavior;
 
-public sealed class ListBoxAutoScrollToBottom : Behavior<ListBox>, IDisposable {
-    public static readonly StyledProperty<bool> ScrollingEnabledProperty =
-        AvaloniaProperty.Register<ListBoxAutoScrollToBottom, bool>(nameof(ScrollingEnabled));
-
-    public bool ScrollingEnabled {
-        get => GetValue(ScrollingEnabledProperty);
-        set => SetValue(ScrollingEnabledProperty, value);
-    }
+public sealed partial class ListBoxAutoScrollToBottom : Behavior<ListBox>, IDisposable {
+    [GeneratedStyledProperty] public partial bool ScrollingEnabled { get; set; }
 
     private IDisposable? _attachedDisposable;
 
@@ -19,9 +13,9 @@ public sealed class ListBoxAutoScrollToBottom : Behavior<ListBox>, IDisposable {
         base.OnAttachedToVisualTree();
 
         _attachedDisposable?.Dispose();
-        _attachedDisposable = AssociatedObject?.WhenAnyValue(x => x.ItemCount)
+        _attachedDisposable = AssociatedObject?.WhenAnyValueUnsafe(x => x.ItemCount)
             .ThrottleMedium()
-            .Subscribe(_ => {
+            .SubscribePrimitives(_ => {
                 if (!ScrollingEnabled) return;
 
                 switch (AssociatedObject.Scroll) {

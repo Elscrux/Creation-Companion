@@ -1,6 +1,4 @@
 ﻿using System.Collections;
-using System.Reactive;
-using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
@@ -15,18 +13,12 @@ using CreationEditor.Services.Query.Where;
 using DynamicData.Binding;
 using FluentAvalonia.UI.Controls;
 using Mutagen.Bethesda.Plugins.Cache;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Views.Query;
 
 public partial class QueryConditionsView : ActivatableUserControl {
-    public static readonly StyledProperty<IObservableCollection<IQueryCondition>> QueryConditionsProperty
-        = AvaloniaProperty.Register<QueryConditionsView, IObservableCollection<IQueryCondition>>(nameof(QueryConditions));
 
-    public IObservableCollection<IQueryCondition> QueryConditions {
-        get => GetValue(QueryConditionsProperty);
-        set => SetValue(QueryConditionsProperty, value);
-    }
 
     public static readonly StyledProperty<ILinkCache> LinkCacheProperty
         = AvaloniaProperty.Register<QueryView, ILinkCache>(nameof(LinkCache));
@@ -36,64 +28,31 @@ public partial class QueryConditionsView : ActivatableUserControl {
         set => SetValue(LinkCacheProperty, value);
     }
 
-    public static readonly StyledProperty<ITreeDataGridSource<IQueryCondition>> ConditionSourceProperty
-        = AvaloniaProperty.Register<QueryConditionsView, ITreeDataGridSource<IQueryCondition>>(nameof(ConditionTreeSource));
-
-    public ITreeDataGridSource<IQueryCondition> ConditionTreeSource {
-        get => GetValue(ConditionSourceProperty);
-        set => SetValue(ConditionSourceProperty, value);
-    }
-
-    public static readonly StyledProperty<IQueryConditionFactory> ConditionFactoryProperty
-        = AvaloniaProperty.Register<QueryConditionsView, IQueryConditionFactory>(nameof(ConditionFactory));
-
-    public IQueryConditionFactory ConditionFactory {
-        get => GetValue(ConditionFactoryProperty);
-        set => SetValue(ConditionFactoryProperty, value);
-    }
-
-    public static readonly StyledProperty<Type> ContextTypeProperty
-        = AvaloniaProperty.Register<QueryConditionsView, Type>(nameof(ContextType));
-
-    public Type ContextType {
-        get => GetValue(ContextTypeProperty);
-        set => SetValue(ContextTypeProperty, value);
-    }
-
-    public static readonly StyledProperty<ReactiveCommand<Unit, Unit>> AddConditionProperty
-        = AvaloniaProperty.Register<QueryConditionsView, ReactiveCommand<Unit, Unit>>(nameof(AddCondition));
-
-    public ReactiveCommand<Unit, Unit> AddCondition {
-        get => GetValue(AddConditionProperty);
-        set => SetValue(AddConditionProperty, value);
-    }
-
-    public static readonly StyledProperty<ReactiveCommand<IList, Unit>> RemoveConditionProperty
-        = AvaloniaProperty.Register<QueryConditionsView, ReactiveCommand<IList, Unit>>(nameof(RemoveCondition));
-
-    public ReactiveCommand<IList, Unit> RemoveCondition {
-        get => GetValue(RemoveConditionProperty);
-        set => SetValue(RemoveConditionProperty, value);
-    }
+    [GeneratedStyledProperty] public partial IObservableCollection<IQueryCondition> QueryConditions { get; set; }
+    [GeneratedStyledProperty] public partial ITreeDataGridSource<IQueryCondition> ConditionTreeSource { get; set; }
+    [GeneratedStyledProperty] public partial IQueryConditionFactory ConditionFactory { get; set; }
+    [GeneratedStyledProperty] public partial Type ContextType { get; set; }
 
     public QueryConditionsView() {
         InitializeComponent();
+    }
 
-        AddCondition = ReactiveCommand.Create(() => {
-            QueryConditions.Add(ConditionFactory.Create(ContextType));
-        });
+    [ReactiveCommand]
+    public void AddCondition() {
+        QueryConditions.Add(ConditionFactory.Create(ContextType));
+    }
 
-        RemoveCondition = ReactiveCommand.Create<IList>(conditions => {
-            foreach (var condition in conditions.OfType<IQueryCondition>()) {
-                QueryConditions.Remove(condition);
-            }
-        });
+    [ReactiveCommand]
+    public void RemoveCondition(IList conditions) {
+        foreach (var condition in conditions.OfType<IQueryCondition>()) {
+            QueryConditions.Remove(condition);
+        }
     }
 
     protected override void WhenActivated() {
         this.WhenAnyValue(x => x.QueryConditions)
-            .NotNull()
-            .Subscribe(UpdateDataGrid);
+            .WhereNotNull()
+            .SubscribePrimitives(UpdateDataGrid);
     }
 
     private void UpdateDataGrid(IObservableCollection<IQueryCondition> queryConditions) {

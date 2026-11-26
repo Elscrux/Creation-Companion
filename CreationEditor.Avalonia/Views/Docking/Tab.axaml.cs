@@ -1,5 +1,4 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
@@ -8,24 +7,12 @@ using Avalonia.Layout;
 using CreationEditor.Avalonia.Constants;
 using CreationEditor.Avalonia.Models.Docking;
 using CreationEditor.Avalonia.ViewModels.Docking;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.Views.Docking;
 
 public partial class Tab : UserControl, IDockPreview {
-    public static readonly StyledProperty<IDockedItem> DockedItemProperty
-        = AvaloniaProperty.Register<Tab, IDockedItem>(nameof(DockedItem));
-
-    public IDockedItem DockedItem {
-        get => GetValue(DockedItemProperty);
-        set => SetValue(DockedItemProperty, value);
-    }
-
-    public static readonly StyledProperty<TabbedDockVM?> DockContainerProperty
-        = AvaloniaProperty.Register<Tab, TabbedDockVM?>(nameof(DockContainer));
-
-    public TabbedDockVM? DockContainer {
-        get => GetValue(DockContainerProperty);
-        set => SetValue(DockContainerProperty, value);
-    }
+    [GeneratedStyledProperty] public partial IDockedItem DockedItem { get; set; }
+    [GeneratedStyledProperty] public partial TabbedDockVM? DockContainer { get; set; }
 
     public Tab() {
         InitializeComponent();

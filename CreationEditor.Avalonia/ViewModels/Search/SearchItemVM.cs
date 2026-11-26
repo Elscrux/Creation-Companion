@@ -1,11 +1,10 @@
-using System.Reactive;
-using System.Reactive.Linq;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using CreationEditor.Avalonia.Converter;
 using CreationEditor.Services.Search;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Search;
 
@@ -32,7 +31,7 @@ public sealed partial class SearchItemVM : ViewModel {
 
     [Reactive] public partial bool IsEnabled { get; set; }
     [Reactive] public partial bool IsSelected { get; private set; }
-    public ReactiveCommand<Unit, Unit> ExecuteCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> ExecuteCommand { get; }
 
     public SearchItemVM(SearchItem item) {
         _item = item;
@@ -40,11 +39,11 @@ public sealed partial class SearchItemVM : ViewModel {
         IconControl = Dispatcher.UIThread.Invoke(() => IconConverters.ToIcon(item.Icon));
         HasContextActions = item.ContextFactory is not null;
 
-        var canExecute = item.CanExecute ?? Observable.Return(true);
+        var canExecute = item.CanExecute ?? Signal.Return(true);
         canExecute
             .ObserveOnGui()
-            .Subscribe(isEnabled => IsEnabled = isEnabled)
-            .DisposeWith(this);
+            .SubscribePrimitives(isEnabled => IsEnabled = isEnabled)
+            .DisposeWith(Disposables);
 
         ExecuteCommand = ReactiveCommand.Create(Execute, canExecute);
     }

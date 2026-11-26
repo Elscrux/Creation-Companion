@@ -1,39 +1,32 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using ReactiveUI.Avalonia;
 using CreationEditor.Avalonia.Constants;
 using CreationEditor.Avalonia.ViewModels.Mod;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Mod;
 
 public partial class ModCreation : ReactiveUserControl<ModCreationVM> {
-    public static readonly StyledProperty<bool> ShowAddButtonProperty
-        = AvaloniaProperty.Register<ModCreation, bool>(nameof(ShowAddButton), true);
 
-    public bool ShowAddButton {
-        get => GetValue(ShowAddButtonProperty);
-        set => SetValue(ShowAddButtonProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = true)]
+    public partial bool ShowAddButton { get; set; }
 
     public ModCreation() {
         InitializeComponent();
     }
 
-    public ModCreation(ModCreationVM viewModel) : this() {
-        ViewModel = viewModel;
-    }
+    public ModCreation(ModCreationVM viewModel) : this() => ViewModel = viewModel;
 
-    private void AddButton_Click(object sender, RoutedEventArgs e) => Add();
+    private async void AddButton_Click(object sender, RoutedEventArgs e) => await Add();
 
-    private void TextBox_OnKeyUp(object? sender, KeyEventArgs e) {
+    private async void TextBox_OnKeyUp(object? sender, KeyEventArgs e) {
         if (e.Key == Key.Enter) {
-            Add();
+            await Add();
         }
     }
 
-    private async void Add() {
+    private async Task Add() {
         try {
             if (ViewModel is null) return;
 
@@ -50,7 +43,7 @@ public partial class ModCreation : ReactiveUserControl<ModCreationVM> {
             Popup.IsLightDismissEnabled = false;
             Popup.IsOpen = true;
 
-            await ViewModel.CreateModCommand.Execute();
+            // TODO await ViewModel.CreateModCommand.Execute();
 
             await Task.Delay(TimeSpan.FromSeconds(3));
 

@@ -1,6 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive;
-using System.Reactive.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Templates;
@@ -22,9 +20,10 @@ using LeveledList.Model;
 using LeveledList.Model.List;
 using LeveledList.Services;
 using LeveledList.Services.LeveledList;
+using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Extensions;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 namespace LeveledList.ViewModels;
@@ -47,7 +46,6 @@ public sealed partial class ListsVM : ValidatableViewModel {
     [Reactive] public partial IReadOnlyList<ExtendedListDefinition>? SelectedDefinitions { get; set; }
 
     public HierarchicalTreeDataGridSource<LeveledListTreeNode> LeveledListSource { get; }
-    public ReactiveCommand<Unit, Unit> GenerateSelectedListsCommand { get; }
 
     public ListsVM(
         IStateRepositoryFactory<LeveledListMemento, LeveledListMemento, Guid> stateRepositoryFactory,
@@ -73,7 +71,7 @@ public sealed partial class ListsVM : ValidatableViewModel {
         GenerationConfig.DefinitionsFolderPath = leveledListMemento.Value?.LeveledListFolderPath;
 
         var filter = GenerationConfig.WhenAnyValue(x => x.FilterText)
-            .NotNull()
+            .WhereIsNotNull()
             .Select<string, Func<LeveledListTreeNode, bool>>(filter =>
                 node => searchFilter.Filter(node.LeveledList?.EditorID ?? string.Empty, filter))
             .StartWith(_ => true);
@@ -83,16 +81,15 @@ public sealed partial class ListsVM : ValidatableViewModel {
             .Select(_ => _leveledLists.AsObservableChangeSet())
             .Switch()
             .Filter(filter)
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
-        GenerateSelectedListsCommand = ReactiveCommand.CreateRunInBackground(GenerateSelectedLists);
         LeveledListSource = new HierarchicalTreeDataGridSource<LeveledListTreeNode>(LeveledLists) {
             Columns = {
                 new TemplateColumn<LeveledListTreeNode>(
                     "Exists",
                     new FuncDataTemplate<LeveledListTreeNode>((x, _) => new TextBlock {
                         VerticalAlignment = VerticalAlignment.Center,
-                        Text = x?.ExistingLeveledItem is not null ? "✅" : string.Empty
+                        Text = x?.ExistingLeveledItem is not null ? "✅" : string.Empty,
                     }),
                     options: new TemplateColumnOptions<LeveledListTreeNode> {
                         CompareAscending = (x, y) => {
@@ -112,7 +109,7 @@ public sealed partial class ListsVM : ValidatableViewModel {
                             var xExists = x.ExistingLeveledItem is not null;
                             var yExists = y.ExistingLeveledItem is not null;
                             return yExists.CompareTo(xExists);
-                        }
+                        },
                     }
                 ),
                 new HierarchicalExpanderColumn<LeveledListTreeNode>(
@@ -120,7 +117,7 @@ public sealed partial class ListsVM : ValidatableViewModel {
                         "EditorID",
                         new FuncDataTemplate<LeveledListTreeNode>((r, _) => new TextBlock {
                             VerticalAlignment = VerticalAlignment.Center,
-                            Text = r?.LeveledList?.EditorID ?? r?.Entry?.Item.EditorID
+                            Text = r?.LeveledList?.EditorID ?? r?.Entry?.Item.EditorID,
                         }),
                         options: new TemplateColumnOptions<LeveledListTreeNode> {
                             CompareAscending = (x, y) =>
@@ -140,7 +137,7 @@ public sealed partial class ListsVM : ValidatableViewModel {
                     "Level",
                     new FuncDataTemplate<LeveledListTreeNode>((x, _) => new TextBlock {
                         VerticalAlignment = VerticalAlignment.Center,
-                        Text = x?.Entry?.Level.ToString()
+                        Text = x?.Entry?.Level.ToString(),
                     }),
                     options: new TemplateColumnOptions<LeveledListTreeNode> {
                         CompareAscending = (x, y) => x?.Entry?.Level.CompareTo(y?.Entry?.Level) ?? 0,
@@ -150,19 +147,19 @@ public sealed partial class ListsVM : ValidatableViewModel {
                     "Count",
                     new FuncDataTemplate<LeveledListTreeNode>((x, _) => new TextBlock {
                         VerticalAlignment = VerticalAlignment.Center,
-                        Text = x?.Entry?.Count.ToString()
+                        Text = x?.Entry?.Count.ToString(),
                     }),
                     options: new TemplateColumnOptions<LeveledListTreeNode> {
                         CompareAscending = (x, y) => x?.Entry?.Count.CompareTo(y?.Entry?.Count) ?? 0,
                         CompareDescending = (x, y) => y?.Entry?.Count.CompareTo(x?.Entry?.Count) ?? 0,
                     }),
-            }
+            },
         };
 
         GenerationConfig.WhenAnyValue(x => x.DefinitionsFolderPath)
-            .NotNull()
-            .Subscribe(UpdateDefinitionsFolder)
-            .DisposeWith(this);
+            .WhereNotNull()
+            .SubscribePrimitives(UpdateDefinitionsFolder)
+            .DisposeWith(Disposables);
 
         this.WhenAnyValue(x => x.SelectedDefinitions)
             .CombineLatest(
@@ -172,8 +169,8 @@ public sealed partial class ListsVM : ValidatableViewModel {
                 (def, mods, _, _) => (Definitions: def, SelectedMods: mods))
             .ThrottleShort()
             .ObserveOnTaskpool()
-            .Subscribe(x => UpdateListsShowcase(x.Definitions, x.SelectedMods))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => UpdateListsShowcase(x.Definitions, x.SelectedMods))
+            .DisposeWith(Disposables);
     }
 
     private void LoadDefinitions(string directoryPath) {
@@ -187,6 +184,7 @@ public sealed partial class ListsVM : ValidatableViewModel {
         LoadDefinitions(GenerationConfig.DefinitionsFolderPath);
     }
 
+    [ReactiveCommand(RunInBackground = true)]
     private void GenerateSelectedLists() {
         if (SelectedDefinitions is null) return;
 
@@ -276,6 +274,15 @@ public sealed partial class ListsVM : ValidatableViewModel {
             _leveledListMementoGuid ??= Guid.NewGuid());
     }
 
+    [ReactiveCommand]
+    private void RemoveFromTier(List<IMajorRecordGetter> records) {
+        foreach (var record in records) {
+            _tierController.RemoveRecordTier(record);
+        }
+
+        UpdateListsShowcase(SelectedDefinitions, GenerationConfig.ModPicker.GetSelectedMods());
+    }
+
     public void ContextMenu(object? sender, ContextRequestedEventArgs e) {
         if (e.Source is not Control control) return;
 
@@ -294,13 +301,8 @@ public sealed partial class ListsVM : ValidatableViewModel {
                     new MenuItem {
                         Header = "Remove from Tier",
                         Icon = new FASymbolIcon { Symbol = FASymbol.Remove },
-                        Command = ReactiveCommand.Create(() => {
-                            foreach (var record in records) {
-                                _tierController.RemoveRecordTier(record);
-                            }
-
-                            UpdateListsShowcase(SelectedDefinitions, GenerationConfig.ModPicker.GetSelectedMods());
-                        })
+                        Command = RemoveFromTierCommand,
+                        CommandParameter = records,
                     },
                 },
             };

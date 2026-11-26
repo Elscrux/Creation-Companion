@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using System.Collections.ObjectModel;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord;
 using Mutagen.Bethesda.Plugins;
@@ -10,21 +9,18 @@ namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Fa
 public sealed partial class RelationEditorVM : ViewModel {
     public FactionEditorVM FactionEditorVM { get; }
 
-    public ReadOnlyObservableCollection<FormKey> BlacklistedFormKeys { get; }
-
     public int SelectedRelationIndex { get; set; }
+    public Func<FormKey, string?, bool>? RecordFilter { get; }
 
     public RelationEditorVM(FactionEditorVM factionEditorVM) {
         FactionEditorVM = factionEditorVM;
-
-        BlacklistedFormKeys = FactionEditorVM.Core.EditableRecord.Relations
-            .SelectObservableCollection(x => x.TargetFormKey, this);
+        RecordFilter = (formKey, _) => CanAdd(formKey);
     }
 
     [ReactiveCommand]
     private void AddRelation() {
         var relation = new EditableRelation {
-            Reaction = CombatReaction.Neutral
+            Reaction = CombatReaction.Neutral,
         };
         FactionEditorVM.Core.EditableRecord.Relations.Add(relation);
     }
@@ -36,8 +32,9 @@ public sealed partial class RelationEditorVM : ViewModel {
         }
     }
 
-    public bool CanDrop(object o) {
-        return o is EditableRelation relation
-         && !BlacklistedFormKeys.Contains(relation.TargetFormKey);
+    private bool CanAdd(FormKey formKey) {
+        return !FactionEditorVM.Core.EditableRecord.Relations.Select(x => x.TargetFormKey).Contains(formKey);
     }
+
+    public bool CanDrop(object o) => o is EditableRelation relation && CanAdd(relation.TargetFormKey);
 }

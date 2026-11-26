@@ -1,19 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-      <ProjectReference Include="..\..\CreationEditor.Avalonia\CreationEditor.Avalonia.csproj" />
-      <ProjectReference Include="..\..\CreationEditor\CreationEditor.csproj" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <PackageReference Include="ReactiveUI.SourceGenerators">
-        <PrivateAssets>all</PrivateAssets>
-        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      </PackageReference>
+        <ProjectReference Include="..\..\CreationEditor.Avalonia\CreationEditor.Avalonia.csproj"/>
+        <ProjectReference Include="..\..\CreationEditor\CreationEditor.csproj"/>
     </ItemGroup>
 
     <Target Name="CopyPlugin" AfterTargets="Build">
-        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SolutionDir)\CreationEditor.Skyrim.Avalonia\bin\$(Configuration)\$(TargetFramework)\Plugins" />
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SolutionDir)\CreationEditor.Skyrim.Avalonia\bin\$(Configuration)\$(TargetFramework)\Plugins"/>
     </Target>
 
 </Project>

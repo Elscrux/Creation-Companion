@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using DynamicData;
-using Noggog;
 namespace CreationEditor;
 
 public static class ListExtension {
@@ -12,17 +11,13 @@ public static class ListExtension {
             list[sourceIndex] = item2;
         }
         public void MoveItem(int sourceIndex, int targetIndex) {
-            if (sourceIndex < targetIndex)
-            {
+            if (sourceIndex < targetIndex) {
                 var item = list[sourceIndex];
                 list.RemoveAt(sourceIndex);
                 list.Insert(targetIndex, item);
-            }
-            else
-            {
+            } else {
                 var removeIndex = sourceIndex + 1;
-                if (list.Count + 1 > removeIndex)
-                {
+                if (list.Count + 1 > removeIndex) {
                     var item = list[sourceIndex];
                     list.RemoveAt(removeIndex - 1);
                     list.Insert(targetIndex, item);
@@ -32,9 +27,7 @@ public static class ListExtension {
     }
 
     extension<T>(IReadOnlyList<T?> list) {
-        public T? FirstOrDefault() {
-            return list.Count > 0 ? list[0] : default;
-        }
+        public T? FirstOrDefault() => list.Count > 0 ? list[0] : default;
     }
 
     extension<T>(IList<T> list)
@@ -67,25 +60,23 @@ public static class ListExtension {
                     list1.RemoveRange(index, count);
                     break;
                 default:
-                    for (var i = 0; i < count; i++) list.RemoveAt(index);
+                    for (var i = 0; i < count; i++) {
+                        list.RemoveAt(index);
+                    }
                     break;
             }
         }
         public void Apply(Change<T> item, IEqualityComparer<T>? equalityComparer = null) {
-            list.Clone(item.AsEnumerable(), equalityComparer);
+            list.Clone([item], equalityComparer);
         }
         public void MoveItem(int sourceIndex, int targetIndex) {
-            if (sourceIndex < targetIndex)
-            {
+            if (sourceIndex < targetIndex) {
                 var item = list[sourceIndex];
                 list.RemoveAt(sourceIndex);
                 list.Insert(targetIndex, item);
-            }
-            else
-            {
+            } else {
                 var removeIndex = sourceIndex + 1;
-                if (list.Count + 1 > removeIndex)
-                {
+                if (list.Count + 1 > removeIndex) {
                     var item = list[sourceIndex];
                     list.RemoveAt(removeIndex - 1);
                     list.Insert(targetIndex, item);
@@ -112,7 +103,9 @@ public static class ListExtension {
 
         public void AddSorted(T item, IComparer<T> comparer) {
             var i = 0;
-            while (i < list.Count && comparer.Compare(list[i], item) < 0) i++;
+            while (i < list.Count && comparer.Compare(list[i], item) < 0) {
+                i++;
+            }
 
             list.Insert(i, item);
         }
@@ -121,7 +114,9 @@ public static class ListExtension {
     extension<T>(IList<T> list) where T : IComparable {
         public void AddSorted(T item) {
             var i = 0;
-            while (i < list.Count && list[i].CompareTo(item) < 0) i++;
+            while (i < list.Count && list[i].CompareTo(item) < 0) {
+                i++;
+            }
 
             list.Insert(i, item);
         }

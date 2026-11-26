@@ -67,7 +67,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Button Content="{Binding DisplayName}"
-                                                    Command="{Binding #Control.ViewModel.AddActionCommand}"
+                                                    Command="{Binding #Control.((viewModels:PipelineEditorVM)ViewModel).AddActionCommand}"
                                                     CommandParameter="{Binding Id}"
                                                     HorizontalAlignment="Stretch"/>
                                         </DataTemplate>

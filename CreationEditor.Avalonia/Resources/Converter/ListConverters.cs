@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using Noggog;
 namespace CreationEditor.Avalonia.Converter;
 
 public static class ListConverters {
@@ -16,9 +15,10 @@ public static class ListConverters {
         = new((enumerable, e) => {
             if (enumerable is null || e is not string s) return string.Empty;
 
-            return string.Join(s, enumerable
-                .OfType<object?>()
-                .WhereNotNull()
-                .Select(e => e.ToString()));
+            return string.Join(s,
+                enumerable
+                    .OfType<object?>()
+                    .WhereNotNull()
+                    .Select(e => e.ToString()));
         });
 }

@@ -7,14 +7,8 @@ using Mutagen.Bethesda.Plugins.Records;
 using ILinkIdentifier = BuildStripper.Models.ILinkIdentifier;
 namespace BuildStripper.Resources.Converter;
 
-public sealed class GetIncomingEdgesConverter : AvaloniaObject, IValueConverter {
-    public static readonly StyledProperty<Graph<ILinkIdentifier, Edge<ILinkIdentifier>>> GraphProperty =
-        AvaloniaProperty.Register<GetIncomingEdgesConverter, Graph<ILinkIdentifier, Edge<ILinkIdentifier>>>(nameof(Graph));
-
-    public Graph<ILinkIdentifier, Edge<ILinkIdentifier>> Graph {
-        get => GetValue(GraphProperty);
-        set => SetValue(GraphProperty, value);
-    }
+public sealed partial class GetIncomingEdgesConverter : AvaloniaObject, IValueConverter {
+    [GeneratedStyledProperty] public partial Graph<ILinkIdentifier, Edge<ILinkIdentifier>> Graph { get; set; }
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
         return value switch {

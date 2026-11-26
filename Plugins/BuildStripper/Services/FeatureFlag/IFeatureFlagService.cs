@@ -1,8 +1,8 @@
-﻿using System.Reactive;
+﻿using ReactiveUI.Primitives;
 namespace BuildStripper.Services.FeatureFlag;
 
 public interface IFeatureFlagService {
-    IObservable<Unit> FeatureFlagsChanged { get; }
+    IObservable<RxVoid> FeatureFlagsChanged { get; }
 
     IReadOnlyDictionary<Models.FeatureFlag.FeatureFlag, bool> FeatureFlags { get; }
     IEnumerable<Models.FeatureFlag.FeatureFlag> EnabledFeatureFlags { get; }

@@ -4,7 +4,8 @@ using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.References;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Avalonia.ViewModels.Reference;
 
 public sealed class RecordReferenceVM(
@@ -13,7 +14,7 @@ public sealed class RecordReferenceVM(
     IReferenceService referenceService)
     : IReferenceVM, IDisposable {
 
-    private readonly DisposableBucket _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     [field: MaybeNull]
     public IMajorRecordGetter Record {
@@ -24,7 +25,7 @@ public sealed class RecordReferenceVM(
         }
     }
 
-    [field: AllowNull, MaybeNull]
+    [field: AllowNull] [field: MaybeNull]
     public IReferencedRecord ReferencedRecord {
         get {
             if (field is null) {

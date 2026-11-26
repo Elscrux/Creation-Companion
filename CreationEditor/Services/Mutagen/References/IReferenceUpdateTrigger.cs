@@ -1,5 +1,5 @@
-﻿using System.Reactive.Disposables;
-using CreationEditor.Services.Mutagen.References.Cache;
+﻿using CreationEditor.Services.Mutagen.References.Cache;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Services.Mutagen.References;
 
 public interface IReferenceUpdateTrigger<TSource, TSourceElement, TCache, TLink, TReference, TSubscriber>
@@ -13,5 +13,5 @@ public interface IReferenceUpdateTrigger<TSource, TSourceElement, TCache, TLink,
     TSource? GetSourceFor(TSourceElement element);
     void SetupSubscriptions(
         ReferenceController<TSource, TSourceElement, TCache, TLink, TReference, TSubscriber> referenceController,
-        CompositeDisposable disposables);
+        MultipleDisposable disposables);
 }

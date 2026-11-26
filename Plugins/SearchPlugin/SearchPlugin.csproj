@@ -1,50 +1,46 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-      <ProjectReference Include="..\..\CreationEditor.Avalonia\CreationEditor.Avalonia.csproj" />
-      <ProjectReference Include="..\..\CreationEditor\CreationEditor.csproj" />
+        <ProjectReference Include="..\..\CreationEditor.Avalonia\CreationEditor.Avalonia.csproj"/>
+        <ProjectReference Include="..\..\CreationEditor\CreationEditor.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="Mutagen.Bethesda.Skyrim" />
-      <PackageReference Include="ReactiveUI.SourceGenerators">
-        <PrivateAssets>all</PrivateAssets>
-        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      </PackageReference>
+        <PackageReference Include="Mutagen.Bethesda.Skyrim"/>
     </ItemGroup>
 
     <ItemGroup>
-      <Compile Update="Models\Topic.cs">
-        <DependentUpon>ITextSearcher.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Models\Quest.cs">
-        <DependentUpon>ITextSearcher.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Models\LoadScreen.cs">
-        <DependentUpon>ITextSearcher.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Models\Message.cs">
-        <DependentUpon>ITextSearcher.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Models\Name.cs">
-        <DependentUpon>ITextSearcher.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Models\EditorID.cs">
-        <DependentUpon>ITextSearcher.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Models\Activator.cs">
-        <DependentUpon>ITextSearcher.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Models\Book.cs">
-        <DependentUpon>ITextSearcher.cs</DependentUpon>
-      </Compile>
-      <Compile Update="Models\Npc.cs">
-        <DependentUpon>ITextSearcher.cs</DependentUpon>
-      </Compile>
+        <Compile Update="Models\Topic.cs">
+            <DependentUpon>ITextSearcher.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Models\Quest.cs">
+            <DependentUpon>ITextSearcher.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Models\LoadScreen.cs">
+            <DependentUpon>ITextSearcher.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Models\Message.cs">
+            <DependentUpon>ITextSearcher.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Models\Name.cs">
+            <DependentUpon>ITextSearcher.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Models\EditorID.cs">
+            <DependentUpon>ITextSearcher.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Models\Activator.cs">
+            <DependentUpon>ITextSearcher.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Models\Book.cs">
+            <DependentUpon>ITextSearcher.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Models\Npc.cs">
+            <DependentUpon>ITextSearcher.cs</DependentUpon>
+        </Compile>
     </ItemGroup>
 
     <Target Name="CopyPlugin" AfterTargets="Build">
-        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SolutionDir)\CreationEditor.Skyrim.Avalonia\bin\$(Configuration)\$(TargetFramework)\Plugins" />
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SolutionDir)\CreationEditor.Skyrim.Avalonia\bin\$(Configuration)\$(TargetFramework)\Plugins"/>
     </Target>
 
 </Project>

@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Input;
 using CreationEditor.Avalonia.Converter;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Services.Actions;
 
 public sealed class InjectedContextMenuProvider : IContextMenuProvider {
@@ -33,7 +34,7 @@ public sealed class InjectedContextMenuProvider : IContextMenuProvider {
         var contextAction = contextActions.FirstOrDefault();
         if (contextAction is null) return;
 
-        using var disposable = contextAction.Command?.Execute(contextFactory()).Subscribe();
+        using var disposable = contextAction.Command?.Execute(contextFactory()).SubscribePrimitives();
     }
 
     public IEnumerable<Control> GetMenuItems(SelectedListContext context) {
@@ -88,6 +89,6 @@ public sealed class InjectedContextMenuProvider : IContextMenuProvider {
             .SelectMany(x => x.Value)
             .FirstOrDefault(x => x.IsPrimary && x.IsVisible(context));
 
-        using var disposable = primary?.Command?.Execute(context).Subscribe();
+        using var disposable = primary?.Command?.Execute(context).SubscribePrimitives();
     }
 }

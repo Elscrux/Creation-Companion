@@ -1,5 +1,5 @@
-﻿using System.Reactive;
-using Mutagen.Bethesda.Plugins.Records;
+﻿using Mutagen.Bethesda.Plugins.Records;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Services.Filter;
 
 public interface IRecordBrowserSettings {
@@ -26,7 +26,7 @@ public interface IRecordBrowserSettings {
     /// <summary>
     /// Observable that fires when any setting changes
     /// </summary>
-    IObservable<Unit> SettingsChanged { get; }
+    IObservable<RxVoid> SettingsChanged { get; }
 
     /// <summary>
     /// Filter a record by the current settings

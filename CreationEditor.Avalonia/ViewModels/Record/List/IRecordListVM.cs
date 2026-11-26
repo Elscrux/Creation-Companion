@@ -1,18 +1,17 @@
 ﻿using System.Collections;
-using System.Reactive;
 using Avalonia.Controls;
 using CreationEditor.Avalonia.Services.Actions;
 using CreationEditor.Services.Mutagen.References;
 using DynamicData.Binding;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.ViewModels.Record.List;
 
-public interface IRecordListVM : IDisposableDropoff {
+public interface IRecordListVM : IReactiveObject, IMultipleDisposables {
     IEnumerable? Records { get; }
     IReferencedRecord? SelectedRecord { get; set; }
 
-    ReactiveCommand<SelectedListContext, Unit> PrimaryCommand { get; }
+    ReactiveCommand<SelectedListContext, RxVoid> PrimaryCommand { get; }
 
     IObservableCollection<DataGridColumn> Columns { get; }
 

@@ -1,14 +1,13 @@
-﻿using System.Reactive.Disposables;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Xaml.Interactivity;
 using CreationEditor.Avalonia.ViewModels.Docking;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 namespace CreationEditor.Avalonia.Behavior;
 
 public sealed class SideDockDefinitionSize : Behavior<DefinitionBase>, IDisposable {
-    private readonly CompositeDisposable _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     public static readonly StyledProperty<SideDockVM?> SideDockProperty = AvaloniaProperty.Register<Control, SideDockVM?>(nameof(SideDock));
 
@@ -26,8 +25,8 @@ public sealed class SideDockDefinitionSize : Behavior<DefinitionBase>, IDisposab
     protected override void OnAttached() {
         this.WhenAnyValue(x => x.SideDock,
                 x => x.AssociatedObject)
-            .Subscribe(_ => SideDockChanged())
-            .DisposeWithComposite(_disposables);
+            .SubscribePrimitives(SideDockChanged)
+            .DisposeWith(_disposables);
     }
 
     protected override void OnDetaching() {
@@ -42,19 +41,19 @@ public sealed class SideDockDefinitionSize : Behavior<DefinitionBase>, IDisposab
         if (SideDock is null || AssociatedObject is null) return;
 
         AssociatedObject.GetObservable(GetSizeProperty())
-            .Subscribe(size => {
+            .SubscribePrimitives(size => {
                 if (UpdateSize && SideDock.ActiveTab is not null && size.GridUnitType == GridUnitType.Pixel) {
                     SideDock.ActiveTab.Size = size.Value;
                 }
             })
-            .DisposeWithComposite(_disposables);
+            .DisposeWith(_disposables);
 
         SideDock.WhenAnyValue(
                 x => x.InEditMode,
                 x => x.ActiveTab,
                 x => x.Tabs.Count,
                 (inEditMode, activeTab, tabCount) => (InEditMode: inEditMode, ActiveTab: activeTab, TabCount: tabCount))
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 if (x is { InEditMode: true, ActiveTab: not null }) return;
 
                 var activeTabSize = UpdateSize && x.ActiveTab?.Size is not null ? x.ActiveTab.Size.Value : ActiveTabSize;
@@ -64,7 +63,7 @@ public sealed class SideDockDefinitionSize : Behavior<DefinitionBase>, IDisposab
                 var minSize = ReturnIf(SideDock, ActiveTabMinSize, NoActiveTabSize);
                 AssociatedObject.SetValue(GetMinSizeProperty(), minSize);
             })
-            .DisposeWithComposite(_disposables);
+            .DisposeWith(_disposables);
     }
 
     private static double ReturnIf(SideDockVM? vm, double tabActive, double noTabActive) {

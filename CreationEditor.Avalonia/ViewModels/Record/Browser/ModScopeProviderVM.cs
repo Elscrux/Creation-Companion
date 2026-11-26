@@ -1,6 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive;
-using System.Reactive.Linq;
 using CreationEditor.Avalonia.Models.Mod;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Filter;
@@ -10,8 +8,7 @@ using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Record.Browser;
 
@@ -28,7 +25,7 @@ public sealed partial class ModScopeProviderVM : ViewModel, IModScopeProviderVM 
     public IEnumerable<ModKey> SelectedModKeys => _selectedMods.Keys;
     public IEnumerable<IModGetter> SelectedMods => _selectedMods.Items;
 
-    public IObservable<Unit> ScopeChanged { get; }
+    public IObservable<RxVoid> ScopeChanged { get; }
     public IObservable<ILinkCache> LinkCacheChanged { get; }
 
     public ModScopeProviderVM(IEditorEnvironment editorEnvironment) {
@@ -39,9 +36,9 @@ public sealed partial class ModScopeProviderVM : ViewModel, IModScopeProviderVM 
 
         Mods = LinkCacheChanged
             .Select(x => x.ListedOrder.AsObservableChangeSet())
-            .Switch()
+            .SwitchTo()
             .Transform(mod => new ModItem(mod.ModKey) { IsSelected = true })
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         _selectedMods = Mods.ToObservableChangeSet()
             .AutoRefresh(mod => mod.IsSelected)
@@ -53,11 +50,11 @@ public sealed partial class ModScopeProviderVM : ViewModel, IModScopeProviderVM 
         this.WhenAnyValue(x => x.Scope)
             .CombineLatest(editorEnvironment.LoadOrderChanged)
             .ObserveOnGui()
-            .Subscribe(UpdateScope)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateScope)
+            .DisposeWith(Disposables);
 
         ScopeChanged = _selectedMods.Connect()
-            .Unit()
+            .Void()
             .Replay(1)
             .RefCount();
     }

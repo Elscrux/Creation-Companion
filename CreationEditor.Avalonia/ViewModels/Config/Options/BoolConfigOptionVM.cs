@@ -1,7 +1,6 @@
-using System.Reactive.Linq;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Config.Options;
 

@@ -1,11 +1,10 @@
 ﻿using Mutagen.Bethesda.Skyrim;
 using Mutagen.Bethesda.Strings;
-using Noggog;
 namespace CreationEditor.Skyrim.Avalonia.Resources.Constants;
 
 public static class EnumConstants {
     public static readonly IEnumerable<SpellType> SpellTypes
-        = Enum.GetValues<SpellType>().Except(SpellType.Addiction.AsEnumerable());
+        = Enum.GetValues<SpellType>().Except([SpellType.Addiction]);
 
     public static readonly CombatReaction[] CombatReactions = [
         CombatReaction.Ally,
@@ -46,12 +45,9 @@ public static class EnumConstants {
         "Or",
     ];
 
-    public static readonly IEnumerable<TargetObjectType> ObjectTypes
-        = Enum.GetValues<TargetObjectType>();
+    public static readonly IEnumerable<TargetObjectType> ObjectTypes = Enum.GetValues<TargetObjectType>();
 
-    public static readonly IEnumerable<QuestAlias.TypeEnum> ReferenceAliasTypes
-        = QuestAlias.TypeEnum.Reference.AsEnumerable();
+    public static readonly IEnumerable<QuestAlias.TypeEnum> ReferenceAliasTypes = [QuestAlias.TypeEnum.Reference];
 
-    public static readonly IEnumerable<QuestAlias.TypeEnum> LocationAliasTypes
-        = QuestAlias.TypeEnum.Location.AsEnumerable();
+    public static readonly IEnumerable<QuestAlias.TypeEnum> LocationAliasTypes = [QuestAlias.TypeEnum.Location];
 }

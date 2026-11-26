@@ -1,9 +1,8 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive.Linq;
 using CreationEditor.Avalonia.Models.Mod.Editor;
 using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins.Records;
-using Noggog;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.Services.Record.Editor;
 
@@ -33,8 +32,8 @@ public sealed partial class RecordEditorHistory<TEditableRecord, TMajorRecord, T
 
         vm.RecordChanged
             .Where(x => x.Reason != RecordUpdateReason.History)
-            .Subscribe(x => Update(x.Record))
-            .DisposeWith(vm);
+            .SubscribePrimitives(x => Update(x.Record))
+            .DisposeWith(vm.Disposables);
     }
 
     public void Update(TMajorRecordGetter record) {

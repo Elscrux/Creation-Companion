@@ -9,6 +9,7 @@ using CreationEditor.Skyrim.Avalonia.Services.Viewport;
 using CreationEditor.Skyrim.Avalonia.ViewModels.Record.Provider;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.List;
 
@@ -30,7 +31,7 @@ public sealed partial class ExteriorCellsVM : ViewModel, ICellLoadStrategy {
         ILinkCacheProvider linkCacheProvider) {
         LinkCacheProvider = linkCacheProvider;
         _viewportRuntimeService = viewportRuntimeService;
-        ExteriorCellsProvider = exteriorCellsProvider.DisposeWith(this);
+        ExteriorCellsProvider = exteriorCellsProvider.DisposeWith(Disposables);
 
         RecordListVM = recordListVMBuilder
             .WithExtraColumns(extraColumnsBuilder
@@ -38,7 +39,7 @@ public sealed partial class ExteriorCellsVM : ViewModel, ICellLoadStrategy {
                 .AddColumnType<CellGridExtraColumns>())
             .BuildWithSource(ExteriorCellsProvider)
             .AddSetting<ICellLoadStrategy>(this)
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 
     [ReactiveCommand]

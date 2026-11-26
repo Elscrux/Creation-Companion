@@ -1,5 +1,5 @@
-using ReactiveUI.Avalonia;
 using CreationEditor.Avalonia.ViewModels.Docking;
+using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Docking;
 
 public partial class DockingManager : ReactiveUserControl<DockingManagerVM> {
@@ -7,7 +7,5 @@ public partial class DockingManager : ReactiveUserControl<DockingManagerVM> {
         InitializeComponent();
     }
 
-    public DockingManager(DockingManagerVM vm) : this() {
-        DataContext = vm;
-    }
+    public DockingManager(DockingManagerVM vm) : this() => DataContext = vm;
 }

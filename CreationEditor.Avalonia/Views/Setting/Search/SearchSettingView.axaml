@@ -26,16 +26,6 @@
                                    Value="{Binding Setting.MaxResultsPerCategory}"/>
                 </controls:FASettingsExpanderItem.Footer>
             </controls:FASettingsExpanderItem>
-
-            <controls:FASettingsExpanderItem Content="Search Delay">
-                <controls:FASettingsExpanderItem.Footer>
-                    <NumericUpDown Minimum="0"
-                                   Maximum="1000"
-                                   Increment="10"
-                                   Value="{Binding Setting.SearchDelayInMilliseconds}"
-                                   FormatString="{}{0} ms"/>
-                </controls:FASettingsExpanderItem.Footer>
-            </controls:FASettingsExpanderItem>
         </controls:FASettingsExpander>
 
         <controls:FASettingsExpander Header="Default Scopes"

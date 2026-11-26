@@ -8,13 +8,7 @@ using ReactiveUI.Avalonia;
 namespace CreationEditor.Avalonia.Views.Mod;
 
 public partial class ModSelectionView : ReactiveUserControl<ModSelectionVM> {
-    public static readonly StyledProperty<SaveDialog> DataSourceSelectionPopupProperty
-        = AvaloniaProperty.Register<ModSelectionView, SaveDialog>(nameof(DataSourceSelectionPopup));
-
-    public SaveDialog DataSourceSelectionPopup {
-        get => GetValue(DataSourceSelectionPopupProperty);
-        set => SetValue(DataSourceSelectionPopupProperty, value);
-    }
+    [GeneratedStyledProperty] public partial SaveDialog DataSourceSelectionPopup { get; set; }
 
     public ModSelectionView() {
         InitializeComponent();

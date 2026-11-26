@@ -1,5 +1,4 @@
 using System.IO.Abstractions;
-using System.Reactive.Linq;
 using CreationEditor;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Config;
@@ -8,7 +7,7 @@ using CreationEditor.Avalonia.ViewModels.DataSource;
 using CreationEditor.Services.Config;
 using LipGenerator.Services;
 using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 namespace LipGenerator.ViewModels;
@@ -37,20 +36,18 @@ public sealed partial class LipGeneratorVM : ViewModel {
     public IObservable<bool> CanGenerateLip { get; }
 
     public LipGeneratorVM(
+        Func<SingleDataSourcePickerVMOptions, SingleDataSourcePickerVM> dataSourcePickerVMFactory,
         IFileSystem fileSystem,
         ILogger logger,
         LipFileGenerator lipFileGenerator,
-        IConfigVMFactory configVMFactory,
-        SingleDataSourcePickerVM dataSourcePicker) {
+        IConfigVMFactory configVMFactory) {
         _fileSystem = fileSystem;
         _logger = logger;
         _lipFileGenerator = lipFileGenerator;
-        DataSourcePicker = dataSourcePicker;
+        DataSourcePicker = dataSourcePickerVMFactory(new SingleDataSourcePickerVMOptions { Filter = d => !d.IsReadOnly });
 
         ConfigVM = configVMFactory.Create(new LipGeneratorConfig());
-        ConfigVM.DisposeWith(this);
-
-        DataSourcePicker.Filter = dataSource => !dataSource.IsReadOnly;
+        ConfigVM.DisposeWith(Disposables);
 
         CanGenerateLip = this.WhenAnyValue(x => x.DataSourcePicker.SelectedDataSource)
             .CombineLatest(ConfigVM.ConfigChanged,

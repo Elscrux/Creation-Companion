@@ -1,27 +1,15 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive.Linq;
 using Avalonia;
 using DynamicData.Binding;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Avalonia.Views.Basic;
 
 public partial class PageHost : ActivatableUserControl {
-    public static readonly StyledProperty<ObservableCollection<PageData>?> PagesProperty
-        = AvaloniaProperty.Register<PageHost, ObservableCollection<PageData>?>(nameof(Pages));
+    [GeneratedStyledProperty] public partial ObservableCollection<PageData>? Pages { get; set; }
 
-    public ObservableCollection<PageData>? Pages {
-        get => GetValue(PagesProperty);
-        set => SetValue(PagesProperty, value);
-    }
-
-    public static readonly StyledProperty<bool> HasFinalButtonProperty
-        = AvaloniaProperty.Register<PageHost, bool>(nameof(HasFinalButton));
-
-    public bool HasFinalButton {
-        get => GetValue(HasFinalButtonProperty);
-        set => SetValue(HasFinalButtonProperty, value);
-    }
+    [GeneratedStyledProperty] public partial bool HasFinalButton { get; set; }
 
     public PageHost() {
         InitializeComponent();
@@ -41,19 +29,19 @@ public partial class PageHost : ActivatableUserControl {
                 this.WhenAnyValue(x => x.HasFinalButton),
                 (x, hasFinalButton) => (x.Index, x.Pages, HasFinalButton: hasFinalButton))
             .Select(x => {
-                if (x.Pages is null || (x.HasFinalButton ? x.Index : x.Index + 1) >= x.Pages.Count) return Observable.Return(false);
+                if (x.Pages is null || (x.HasFinalButton ? x.Index : x.Index + 1) >= x.Pages.Count) return Signal.Return(false);
                 if (x.Pages[x.Index] is { OnNext: {} command }) return command.CanExecute;
 
-                return Observable.Return(true);
+                return Signal.Return(true);
             })
-            .Switch();
+            .SwitchTo();
         NextButton.Command = ReactiveCommand.CreateFromTask(NextPage, canGoForward);
         NextButton[!ContentProperty] = tabAndPagesChanged
             .Select(x => x.Pages?[x.Index]
                     .GetObservable(PageData.NextButtonTextProperty)
                     .Select(str => str ?? DefaultNextButtonName)
-             ?? Observable.Return(DefaultNextButtonName))
-            .Switch()
+             ?? Signal.Return(DefaultNextButtonName))
+            .SwitchTo()
             .ToBinding();
 
         var canGoBack = tabIndexChanged.Select(index => index > 0);
@@ -61,7 +49,7 @@ public partial class PageHost : ActivatableUserControl {
         BackButton[!IsVisibleProperty] = canGoBack.ToBinding();
 
         tabAndPagesChanged
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 if (x.Pages is null || x.Index < 0 || x.Index >= x.Pages.Count) return;
 
                 var dataTemplate = x.Pages[x.Index].DataTemplate;

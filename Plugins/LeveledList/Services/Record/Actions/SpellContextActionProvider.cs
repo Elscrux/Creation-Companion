@@ -11,9 +11,9 @@ using Mutagen.Bethesda.FormKeys.SkyrimSE;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
 using Mutagen.Bethesda.Strings;
-using Noggog;
 using ReactiveUI.SourceGenerators;
 using Serilog;
+using P3Int16 = Noggog.P3Int16;
 namespace LeveledList.Services.Record.Actions;
 
 public sealed partial class SpellContextActionProvider : IContextActionsProvider {
@@ -86,7 +86,7 @@ public sealed partial class SpellContextActionProvider : IContextActionsProvider
             var spellEditorIdWithoutPrefix = _recordPrefixService.RemovePrefix(spell.EditorID ?? string.Empty);
             var editorIdOption1 = spellEditorIdWithoutPrefix?.TrimStart("Spell", StringComparison.OrdinalIgnoreCase);
             var scrollEditorIDOption1 = _recordPrefixService.ApplyPrefix("Scroll" + editorIdOption1);
-            var editorIdOption2 = spellEditorIdWithoutPrefix?.TrimStringFromEnd("Spell");
+            var editorIdOption2 = spellEditorIdWithoutPrefix?.TrimEnd("Spell", StringComparison.OrdinalIgnoreCase);
             var scrollEditorIDOption2 = _recordPrefixService.ApplyPrefix("Scroll" + editorIdOption2);
             string editorId;
 

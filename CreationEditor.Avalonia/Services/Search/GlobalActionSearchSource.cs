@@ -1,6 +1,7 @@
 using CreationEditor.Avalonia.Services.Actions.Global;
 using CreationEditor.Services.Search;
 using DynamicData;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Services.Search;
 
 /// <summary>
@@ -20,7 +21,7 @@ public sealed class GlobalActionSearchSource(GlobalActionRegistry registry) : IS
             Execute: action.Command is null
                 ? null
                 : () => {
-                    using var disposable = action.Command.Execute().Subscribe();
+                    using var disposable = action.Command.Execute().SubscribePrimitives();
                     return Task.CompletedTask;
                 },
             CanExecute: action.Command?.CanExecute);

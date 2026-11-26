@@ -1,10 +1,9 @@
-﻿using System.Reactive.Linq;
-using CreationEditor.Avalonia.Models.Logging;
+﻿using CreationEditor.Avalonia.Models.Logging;
 using CreationEditor.Services.Filter;
 using DynamicData;
 using DynamicData.Binding;
 using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using Serilog.Events;
 namespace CreationEditor.Avalonia.ViewModels.Logging;
@@ -31,12 +30,12 @@ public sealed partial class LogVM : ViewModel, ILogVM {
         AutoScroll = true;
 
         observableLogSink.LogAdded
-            .Subscribe(AddLogItem)
-            .DisposeWith(this);
+            .SubscribePrimitives(AddLogItem)
+            .DisposeWith(Disposables);
 
         _logAddedCache.CountChanged
-            .Subscribe(TrimLogItems)
-            .DisposeWith(this);
+            .SubscribePrimitives(TrimLogItems)
+            .DisposeWith(Disposables);
 
         LogItems = _logAddedCache
             .Connect()
@@ -45,7 +44,7 @@ public sealed partial class LogVM : ViewModel, ILogVM {
             .Filter(this.WhenAnyValue(x => x.SearchText)
                 .Select(searchText => new Func<ILogItem, bool>(item => searchFilter.Filter(item.Text, searchText))))
             .SortBy(item => item.Time)
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
     }
 
     [ReactiveCommand]

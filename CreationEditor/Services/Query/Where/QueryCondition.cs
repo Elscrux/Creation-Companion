@@ -1,16 +1,16 @@
-﻿using System.Reactive;
-using System.Reactive.Linq;
-using System.Text;
+﻿using System.Text;
 using CreationEditor.Services.Query.Select;
 using DynamicData.Binding;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Extensions;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Services.Query.Where;
 
-public sealed partial class QueryCondition : ReactiveObject, IQueryCondition {
+[IReactiveObject]
+public sealed partial class QueryCondition : IQueryCondition, IDisposable {
     private readonly IQueryConditionFactory _queryConditionFactory;
-    private readonly DisposableBucket _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     [Reactive] public partial QueryConditionState ConditionState { get; set; }
     public IQueryFieldSelector FieldSelector { get; }
@@ -27,7 +27,7 @@ public sealed partial class QueryCondition : ReactiveObject, IQueryCondition {
     [Reactive] public partial bool IsOr { get; set; }
     [Reactive] public partial bool Negate { get; set; }
 
-    public IObservable<Unit> ConditionChanged { get; }
+    public IObservable<RxVoid> ConditionChanged { get; }
     public IObservable<string> Summary { get; }
 
     public QueryCondition(
@@ -41,16 +41,16 @@ public sealed partial class QueryCondition : ReactiveObject, IQueryCondition {
         var conditionStateChanges = this.WhenAnyValue(x => x.ConditionState);
 
         var subConditionsChanged = conditionStateChanges
-            .Select(s => s.SubConditions.SelectWhenCollectionChanges(
-                () => s.SubConditions
-                    .Select(x => x.ConditionChanged)
-                    .Merge()))
-            .Switch();
+            .Select(s => s.SubConditions.SelectWhenCollectionChanges(() => s.SubConditions
+                .Select(x => x.ConditionChanged)
+                .Merge()))
+            .SwitchTo();
 
         var functionChanged = this.WhenAnyValue(x => x.SelectedCompareFunction);
 
-        var conditionChanged = this.WhenAnyValue(x => x.ConditionState.CompareValue).Unit()
-            .Merge(functionChanged.Unit())
+        var conditionChanged = this.WhenAnyValue(x => x.ConditionState.CompareValue)
+            .Void()
+            .Merge(functionChanged.Void())
             .Merge(subConditionsChanged);
 
         ConditionChanged = this.WhenAnyValue(
@@ -58,12 +58,12 @@ public sealed partial class QueryCondition : ReactiveObject, IQueryCondition {
                 x => x.Negate,
                 x => x.IsOr,
                 x => x.FieldSelector.SelectedField)
-            .Unit()
+            .Void()
             .Merge(conditionChanged);
 
         this.WhenAnyValue(x => x.FieldSelector.SelectedField)
-            .NotNull()
-            .Subscribe(field => {
+            .WhereNotNull()
+            .SubscribePrimitives(field => {
                 if (recordType == field.Type) return;
 
                 CompareFunctions.LoadOptimized(queryCompareFunctionFactory.Get(field.Type));
@@ -74,7 +74,7 @@ public sealed partial class QueryCondition : ReactiveObject, IQueryCondition {
 
         functionChanged
             .Pairwise()
-            .Subscribe(function => {
+            .SubscribePrimitives(function => {
                 if (FieldSelector.SelectedField is null) return;
 
                 // Don't update if the fields are the same
@@ -86,7 +86,7 @@ public sealed partial class QueryCondition : ReactiveObject, IQueryCondition {
 
                 ConditionState = new QueryConditionState(function.Current, FieldSelector.SelectedField?.Type, _queryConditionFactory);
             })
-            .DisposeWith(this);
+            .DisposeWith(_disposables);
 
         Summary = this.WhenAnyValue(
                 x => x.FieldSelector.SelectedField,
@@ -97,7 +97,7 @@ public sealed partial class QueryCondition : ReactiveObject, IQueryCondition {
                 (field, negate, or, function, compareValue) => (Field: field, Negate: negate, Or: or, Function: function, CompareValue: compareValue))
             .CombineLatest(conditionStateChanges
                     .Select(s => s.SubConditions.SelectWhenCollectionChanges(() => s.Summary.Select(x => (Summaries: x, State: s))))
-                    .Switch(),
+                    .SwitchTo(),
                 (condition, x) => (Condition: condition, x.Summaries, x.State))
             .Select(CreateSummary);
     }
@@ -124,7 +124,9 @@ public sealed partial class QueryCondition : ReactiveObject, IQueryCondition {
 
     public bool Evaluate(object? obj) {
         if (SelectedCompareFunction is null
-         || FieldSelector.SelectedField is null) return false;
+         || FieldSelector.SelectedField is null) {
+            return false;
+        }
 
         var fieldValue = FieldSelector.SelectedField.GetValue(obj);
         if (fieldValue is null) return false;

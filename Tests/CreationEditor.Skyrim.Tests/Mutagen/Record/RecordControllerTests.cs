@@ -5,6 +5,7 @@ using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Tests.Mutagen.Record;
 
 using RecordModPair = (IMajorRecordGetter Record, IModGetter Mod);
@@ -22,9 +23,9 @@ public sealed class RecordControllerTests {
         IRecordController recordController,
         IEditorEnvironment editorEnvironment) {
         var created = new List<RecordModPair>();
-        using var createdSubscription = recordController.RecordCreated.Subscribe(created.Add);
+        using var createdSubscription = recordController.RecordCreated.SubscribePrimitives(created.Add);
         var activeCreated = new List<IMajorRecordGetter>();
-        using var activeSubscription = recordController.RecordInActiveModCreated.Subscribe(activeCreated.Add);
+        using var activeSubscription = recordController.RecordInActiveModCreated.SubscribePrimitives(activeCreated.Add);
 
         var armor = recordController.CreateRecord<Armor, IArmorGetter>();
 
@@ -46,10 +47,9 @@ public sealed class RecordControllerTests {
 
     [Theory] [CreationEditorAutoData]
     public void CreateRecord_InSpecificMod_DoesNotFireActiveModCreated(
-        IRecordController recordController,
-        IEditorEnvironment editorEnvironment) {
+        IRecordController recordController) {
         var activeCreated = new List<IMajorRecordGetter>();
-        using var activeSubscription = recordController.RecordInActiveModCreated.Subscribe(activeCreated.Add);
+        using var activeSubscription = recordController.RecordInActiveModCreated.SubscribePrimitives(activeCreated.Add);
         var otherMod = new SkyrimMod(ModKey.FromName("OtherMod", ModType.Plugin), SkyrimRelease.SkyrimSE);
 
         var armor = recordController.CreateRecord<Armor, IArmorGetter>(otherMod);
@@ -68,7 +68,7 @@ public sealed class RecordControllerTests {
         LoadMasterMod(editorEnvironment, masterMod);
 
         var changed = new List<RecordModPair>();
-        using var changedSubscription = recordController.RecordChanged.Subscribe(changed.Add);
+        using var changedSubscription = recordController.RecordChanged.SubscribePrimitives(changed.Add);
 
         var overrideArmor = recordController.GetOrAddOverride<IArmor, IArmorGetter>(armor);
 
@@ -88,7 +88,7 @@ public sealed class RecordControllerTests {
         LoadMasterMod(editorEnvironment, masterMod);
 
         var changed = new List<RecordModPair>();
-        using var changedSubscription = recordController.RecordChanged.Subscribe(changed.Add);
+        using var changedSubscription = recordController.RecordChanged.SubscribePrimitives(changed.Add);
 
         var override1 = recordController.GetOrAddOverride<IArmor, IArmorGetter>(armor);
         var override2 = recordController.GetOrAddOverride<IArmor, IArmorGetter>(armor);
@@ -99,12 +99,11 @@ public sealed class RecordControllerTests {
 
     [Theory] [CreationEditorAutoData]
     public void GetOrAddOverride_OfRecordInTargetMod_DoesNotFireRecordChanged(
-        IRecordController recordController,
-        IEditorEnvironment editorEnvironment) {
+        IRecordController recordController) {
         var armor = recordController.CreateRecord<Armor, IArmorGetter>();
 
         var changed = new List<RecordModPair>();
-        using var changedSubscription = recordController.RecordChanged.Subscribe(changed.Add);
+        using var changedSubscription = recordController.RecordChanged.SubscribePrimitives(changed.Add);
 
         var result = recordController.GetOrAddOverride<IArmor, IArmorGetter>(armor);
 
@@ -119,7 +118,7 @@ public sealed class RecordControllerTests {
         var armor = recordController.CreateRecord<Armor, IArmorGetter>();
 
         var changed = new List<RecordModPair>();
-        using var changedSubscription = recordController.RecordChanged.Subscribe(changed.Add);
+        using var changedSubscription = recordController.RecordChanged.SubscribePrimitives(changed.Add);
 
         recordController.RegisterUpdate(armor, () => armor.EditorID = "UpdatedArmor");
 
@@ -162,7 +161,7 @@ public sealed class RecordControllerTests {
         var activeOverride = recordController.GetOrAddOverride<IArmor, IArmorGetter>(armor);
 
         var winning = new List<RecordModPair>();
-        using var winningSubscription = recordController.WinningRecordChanged.Subscribe(winning.Add);
+        using var winningSubscription = recordController.WinningRecordChanged.SubscribePrimitives(winning.Add);
 
         recordController.RegisterUpdate(middleOverride, middleMod, () => middleOverride.EditorID = "Middle");
         Assert.Empty(winning);
@@ -181,7 +180,7 @@ public sealed class RecordControllerTests {
         LoadMasterMod(editorEnvironment, masterMod);
 
         var deleted = new List<RecordModPair>();
-        using var deletedSubscription = recordController.RecordDeleted.Subscribe(deleted.Add);
+        using var deletedSubscription = recordController.RecordDeleted.SubscribePrimitives(deleted.Add);
 
         recordController.DeleteRecord(armor);
 
@@ -201,7 +200,7 @@ public sealed class RecordControllerTests {
         LoadMasterMod(editorEnvironment, masterMod);
 
         var created = new List<RecordModPair>();
-        using var createdSubscription = recordController.RecordCreated.Subscribe(created.Add);
+        using var createdSubscription = recordController.RecordCreated.SubscribePrimitives(created.Add);
 
         var duplicate = recordController.DuplicateRecord<Armor, IArmorGetter>(armor);
 
@@ -221,7 +220,7 @@ public sealed class RecordControllerTests {
         LoadMasterMod(editorEnvironment, masterMod);
 
         var deleted = new List<RecordModPair>();
-        using var deletedSubscription = recordController.RecordDeleted.Subscribe(deleted.Add);
+        using var deletedSubscription = recordController.RecordDeleted.SubscribePrimitives(deleted.Add);
 
         var result = recordController.MarkForDeletion(armor, editorEnvironment.ActiveMod, () => []);
 
@@ -240,7 +239,7 @@ public sealed class RecordControllerTests {
         LoadMasterMod(editorEnvironment, masterMod);
 
         var deleted = new List<RecordModPair>();
-        using var deletedSubscription = recordController.RecordDeleted.Subscribe(deleted.Add);
+        using var deletedSubscription = recordController.RecordDeleted.SubscribePrimitives(deleted.Add);
 
         var result = recordController.MarkForDeletion(
             armor,
@@ -263,7 +262,7 @@ public sealed class RecordControllerTests {
         LoadMasterMod(editorEnvironment, masterMod);
 
         var deleted = new List<RecordModPair>();
-        using var deletedSubscription = recordController.RecordDeleted.Subscribe(deleted.Add);
+        using var deletedSubscription = recordController.RecordDeleted.SubscribePrimitives(deleted.Add);
 
         var result = recordController.MarkForDeletion(
             armor,

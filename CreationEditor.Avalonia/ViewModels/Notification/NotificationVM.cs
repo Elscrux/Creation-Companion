@@ -1,7 +1,7 @@
-﻿using System.Reactive.Linq;
-using CreationEditor.Services.Notification;
+﻿using CreationEditor.Services.Notification;
 using DynamicData;
 using DynamicData.Binding;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.ViewModels.Notification;
 
 public sealed class NotificationVM : ViewModel, INotificationVM {
@@ -18,7 +18,7 @@ public sealed class NotificationVM : ViewModel, INotificationVM {
 
     public NotificationVM(INotificationService notificationService) {
         notificationService.Notifications
-            .Subscribe(notification => {
+            .SubscribePrimitives(notification => {
                 if (notification.IsDone) {
                     _currentNotifications.Remove(notification);
                 } else {
@@ -31,6 +31,6 @@ public sealed class NotificationVM : ViewModel, INotificationVM {
             .Buffer(UpdateInterval)
             .FlattenBufferResult()
             .Filter(x => x.IsLive)
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
     }
 }

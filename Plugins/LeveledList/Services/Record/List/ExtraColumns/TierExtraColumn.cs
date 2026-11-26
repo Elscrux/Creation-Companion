@@ -1,5 +1,4 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using CreationEditor.Avalonia.Comparer;
@@ -9,6 +8,7 @@ using CreationEditor.Services.Mutagen.References;
 using LeveledList.Model.Tier;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
+using ReactiveUI.Primitives;
 namespace LeveledList.Services.Record.List.ExtraColumns;
 
 public sealed class TierExtraColumn(IRecordDecorationController recordDecorationController) : ExtraColumns<IItemGetter> {
@@ -25,7 +25,7 @@ public sealed class TierExtraColumn(IRecordDecorationController recordDecoration
                     }),
                     CanUserSort = true,
                     CustomSortComparer = ReferencedRecordComparers.SelectorComparer(record =>
-                        recordDecorationController.Get<Tier>(record.Record.ToFormLinkInformation())?.TierIdentifier)
+                        recordDecorationController.Get<Tier>(record.Record.ToFormLinkInformation())?.TierIdentifier),
                 },
                 149),
         ];

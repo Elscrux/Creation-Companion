@@ -1,10 +1,10 @@
 ﻿using System.Collections.Concurrent;
-using System.Reactive.Disposables;
-using System.Reactive.Subjects;
 using CreationEditor.Services.Mutagen.References.Cache;
 using CreationEditor.Services.Mutagen.References.Query;
 using CreationEditor.Services.Notification;
 using DynamicData;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 namespace CreationEditor.Services.Mutagen.References;
 
 public sealed class ReferenceController<TSource, TSourceElement, TCache, TLink, TReference, TSubscriber>
@@ -14,7 +14,7 @@ public sealed class ReferenceController<TSource, TSourceElement, TCache, TLink, 
     where TLink : notnull
     where TReference : notnull
     where TSubscriber : IReferenced {
-    private readonly CompositeDisposable _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
     private readonly INotificationService _notificationService;
     private readonly IReferenceUpdateTrigger<TSource, TSourceElement, TCache, TLink, TReference, TSubscriber> _updateTrigger;
     private readonly IReferenceCacheController<TSource, TCache, TLink, TReference> _cacheController;
@@ -26,7 +26,7 @@ public sealed class ReferenceController<TSource, TSourceElement, TCache, TLink, 
 
     private readonly ConcurrentDictionary<TSource, TCache> _caches;
 
-    private readonly BehaviorSubject<bool> _isLoading = new(true);
+    private readonly BehaviorSignal<bool> _isLoading = new(true);
     public IObservable<bool> IsLoading => _isLoading;
     public string Name => _queryConfig.Name;
 

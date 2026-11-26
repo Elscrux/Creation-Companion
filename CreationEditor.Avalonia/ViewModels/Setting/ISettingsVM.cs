@@ -1,12 +1,11 @@
-﻿using System.Reactive;
-using CreationEditor.Services.Settings;
-using Noggog;
+﻿using CreationEditor.Services.Settings;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.ViewModels.Setting;
 
-public interface ISettingsVM : IDisposableDropoff {
+public interface ISettingsVM {
     IEnumerable<ISettingNode> RootSettings { get; }
     ISettingNode? SelectedSetting { get; set; }
 
-    ReactiveCommand<Unit, Unit> SaveCommand { get; }
+    ReactiveCommand<RxVoid, RxVoid> SaveCommand { get; }
 }

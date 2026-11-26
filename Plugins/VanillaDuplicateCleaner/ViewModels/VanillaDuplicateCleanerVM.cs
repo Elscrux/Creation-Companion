@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive;
 using Avalonia.Threading;
 using CreationEditor;
 using CreationEditor.Avalonia.Models.Mod;
@@ -17,6 +16,7 @@ using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using VanillaDuplicateCleaner.Models;
 namespace VanillaDuplicateCleaner.ViewModels;
@@ -30,7 +30,7 @@ public sealed partial class VanillaDuplicateCleanerVM : ViewModel {
 
     [Reactive] public partial bool IsBusy { get; set; }
 
-    public ReactiveCommand<OrderedModItem, Unit> RunCommand { get; }
+    public ReactiveCommand<OrderedModItem, RxVoid> RunCommand { get; }
 
     public VanillaDuplicateCleanerVM(
         IEditorEnvironment<ISkyrimMod, ISkyrimModGetter> editorEnvironment,
@@ -44,8 +44,8 @@ public sealed partial class VanillaDuplicateCleanerVM : ViewModel {
         ModPickerVM.Filter = mod => !SkyrimDefinitions.SkyrimModKeys.Contains(mod.ModKey);
 
         ModPickerVM.WhenAnyValue(x => x.SelectedMod)
-            .Subscribe(UpdateSelectedMod)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateSelectedMod)
+            .DisposeWith(Disposables);
 
         RunCommand = ReactiveCommand.CreateRunInBackground<OrderedModItem>(Run);
     }

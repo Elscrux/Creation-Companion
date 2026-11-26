@@ -5,7 +5,7 @@ using CreationEditor.Avalonia.ViewModels.Record.List;
 using CreationEditor.Skyrim.Avalonia.Services.Viewport;
 using CreationEditor.Skyrim.Avalonia.ViewModels.Record.Provider;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.List;
 
 public sealed class InteriorCellsVM : ViewModel, ICellLoadStrategy {
@@ -20,13 +20,13 @@ public sealed class InteriorCellsVM : ViewModel, ICellLoadStrategy {
         InteriorCellsProvider interiorCellsProvider,
         IViewportRuntimeService viewportRuntimeService) {
         _viewportRuntimeService = viewportRuntimeService;
-        InteriorCellsProvider = interiorCellsProvider.DisposeWith(this);
+        InteriorCellsProvider = interiorCellsProvider.DisposeWith(Disposables);
 
         RecordListVM = recordListVMBuilder
             .WithExtraColumns(extraColumnsBuilder.AddRecordType<ICellGetter>())
             .BuildWithSource(InteriorCellsProvider)
             .AddSetting<ICellLoadStrategy>(this)
-            .DisposeWith(this);
+            .DisposeWith(Disposables);
     }
 
     public void LoadCell(ICellGetter cell) {

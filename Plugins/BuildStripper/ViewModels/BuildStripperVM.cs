@@ -1,8 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
-using System.Reactive;
-using System.Reactive.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -33,8 +31,8 @@ using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Mutagen.Bethesda.Skyrim.Assets;
 using Mutagen.Bethesda.Skyrim.Records.Assets.VoiceType;
-using Noggog;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 using FeatureFlagItem = BuildStripper.Models.FeatureFlag.FeatureFlagItem;
@@ -83,11 +81,11 @@ public sealed partial class BuildStripperVM : ViewModel {
 
     [Reactive] public partial bool IsBusy { get; set; }
 
-    public ReactiveCommand<Unit, Unit> BuildReferenceGraphCommand { get; }
-    public ReactiveCommand<Unit, Task> BuildRetainedLinksCommand { get; }
-    public ReactiveCommand<Unit, Unit> CleanCommand { get; }
-    public ReactiveCommand<Unit, Unit> SearchForSelectedPathCommand { get; }
-    public ReactiveCommand<IList, Unit> SearchForRecordsCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> BuildReferenceGraphCommand { get; }
+    public ReactiveCommand<RxVoid, Task> BuildRetainedLinksCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> CleanCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> SearchForSelectedPathCommand { get; }
+    public ReactiveCommand<IList, RxVoid> SearchForRecordsCommand { get; }
     public Func<FeatureFlag, FeatureFlagEditorVM> FeatureFlagEditorVMFactory { get; }
 
     public IDataSource? SelectedDataSource => CleanAssets ? CleaningDataSourcePicker.SelectedDataSource : null;
@@ -96,13 +94,13 @@ public sealed partial class BuildStripperVM : ViewModel {
 
     public BuildStripperVM(
         Func<FeatureFlag, FeatureFlagEditorVM> featureFlagEditorVMFactory,
+        Func<SingleDataSourcePickerVMOptions, SingleDataSourcePickerVM> dataSourcePickerVMFactory,
         IMainWindowProvider mainWindowProvider,
         ILogger logger,
         IEditorEnvironment<ISkyrimMod, ISkyrimModGetter> editorEnvironment,
         Services.BuildStripper buildStripper,
         IReferenceService referenceService,
         IEssentialRecordProvider essentialRecordProvider,
-        SingleDataSourcePickerVM cleaningDataSourcePicker,
         SingleModPickerVM cleaningModPickerVM,
         MultiModPickerVM dependenciesModPickerVM,
         IFeatureFlagService featureFlagService) {
@@ -116,25 +114,24 @@ public sealed partial class BuildStripperVM : ViewModel {
         DependenciesModPickerVM = dependenciesModPickerVM;
         FeatureFlagEditorVMFactory = featureFlagEditorVMFactory;
         FeatureFlagService = featureFlagService;
-        CleaningDataSourcePicker = cleaningDataSourcePicker;
-        CleaningDataSourcePicker.Filter = dataSource => !dataSource.IsReadOnly;
+        CleaningDataSourcePicker = dataSourcePickerVMFactory(new SingleDataSourcePickerVMOptions { Filter = d => !d.IsReadOnly });
 
         FeatureFlags = featureFlagService.FeatureFlagsChanged
             .Select(_ => featureFlagService.FeatureFlags.Select(kv => new FeatureFlagItem(kv.Key, kv.Value)).AsObservableChangeSet())
-            .Switch()
-            .ToObservableCollection(this);
+            .SwitchTo()
+            .ToObservableCollection(Disposables);
 
         FeatureFlags
             .ToObservableChangeSet()
             .AutoRefresh(x => x.IsSelected)
             .ToCollection()
-            .Subscribe(OnFeatureFlagsChanged)
-            .DisposeWith(this);
+            .SubscribePrimitives(OnFeatureFlagsChanged)
+            .DisposeWith(Disposables);
 
         DependenciesModPickerVM.Filter = _ => false;
         CleaningModPickerVM.SelectedModChanged
-            .Subscribe(OnCleaningModSelected)
-            .DisposeWith(this);
+            .SubscribePrimitives(OnCleaningModSelected)
+            .DisposeWith(Disposables);
 
         ReadyForProcessing = CleaningModPickerVM.HasModSelected
             .CombineLatest(FeatureFlagService.FeatureFlagsChanged, (a, _) => a && FeatureFlagService.FeatureFlags.Values.Any(x => x));

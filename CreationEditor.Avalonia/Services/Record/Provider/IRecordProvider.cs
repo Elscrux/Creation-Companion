@@ -1,9 +1,9 @@
-﻿using System.Reactive;
-using System.Reactive.Linq;
-using CreationEditor.Services.Filter;
+﻿using CreationEditor.Services.Filter;
 using CreationEditor.Services.Mutagen.References;
 using DynamicData;
 using Mutagen.Bethesda.Plugins;
+using ReactiveUI.Primitives;
+using RxVoid = ReactiveUI.Primitives.RxVoid;
 namespace CreationEditor.Avalonia.Services.Record.Provider;
 
 public interface IRecordProvider : IDisposable {
@@ -29,7 +29,7 @@ public interface IRecordProvider<TReferenced> : IRecordProvider
     static readonly Func<IRecordBrowserSettings, IObservable<Func<TReferenced, bool>>> DefaultFilter = recordBrowserSettingsVM =>
         recordBrowserSettingsVM.SettingsChanged
             .ThrottleMedium()
-            .StartWith(Unit.Default)
+            .StartWith(RxVoid.Default)
             .Select(_ => new Func<TReferenced, bool>(record => recordBrowserSettingsVM.Filter(record.Record)))
             .Replay(1)
             .RefCount();

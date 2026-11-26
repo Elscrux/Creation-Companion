@@ -1,6 +1,5 @@
 ﻿using System.IO.Abstractions;
 using System.Reflection;
-using Noggog;
 using Serilog;
 namespace CreationEditor.Services.Plugin;
 

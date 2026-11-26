@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using System.IO.Abstractions;
-using System.Reactive.Linq;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
@@ -30,7 +29,8 @@ using CreationEditor.Services.Mutagen.References;
 using FluentAvalonia.UI.Controls;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using Key = Avalonia.Input.Key;
 namespace CreationEditor.Skyrim.Avalonia.Services.Record.Actions;
@@ -231,20 +231,20 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
         }
 
         var overwriteCheckBox = new CheckBox {
-            [!ContentControl.ContentProperty] = textBox.GetObservable(TextBox.TextProperty)
-                .Select(newName => $"⚠️ '{newName}{extension}' already exists - Do you really want to overwrite it?")
+            [!ContentControl.ContentProperty] = LinqExtensions.Select(textBox.GetObservable(TextBox.TextProperty),
+                    newName => $"⚠️ '{newName}{extension}' already exists - Do you really want to overwrite it?")
                 .ToBinding(),
             IsChecked = false,
-            [!Visual.IsVisibleProperty] = textBox.GetObservable(TextBox.TextProperty)
-                .Select(newName => {
-                    newName = newName?.Trim();
+            [!Visual.IsVisibleProperty] = LinqExtensions.Select(textBox.GetObservable(TextBox.TextProperty),
+                    newName => {
+                        newName = newName?.Trim();
 
-                    // If the name doesn't change we don't care
-                    if (newName == asset.NameWithoutExtension) return false;
+                        // If the name doesn't change we don't care
+                        if (newName == asset.NameWithoutExtension) return false;
 
-                    var linkWithNewName = asset.DataSource.FileSystem.Path.Combine(asset.ParentDirectory?.FullPath ?? string.Empty, newName + extension);
-                    return asset.DataSource.FileExists(linkWithNewName) || asset.DataSource.DirectoryExists(linkWithNewName);
-                })
+                        var linkWithNewName = asset.DataSource.FileSystem.Path.Combine(asset.ParentDirectory?.FullPath ?? string.Empty, newName + extension);
+                        return asset.DataSource.FileExists(linkWithNewName) || asset.DataSource.DirectoryExists(linkWithNewName);
+                    })
                 .ToBinding(),
         };
         content.Children.Add(overwriteCheckBox);
@@ -432,9 +432,8 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
         var fromTextBox = new TextBox { Text = firstTexture, PlaceholderText = "Enter (part of) a texture file path to replace" };
         var toTextBox = new TextBox { Text = "replacement.dds", PlaceholderText = "Enter a replacement path for what you want to replace" };
 
-        var previewObservable = Observable
+        var previewObservable = fromTextBox.GetObservable(TextBox.TextProperty).Select(x => x ?? string.Empty)
             .CombineLatest(
-                fromTextBox.GetObservable(TextBox.TextProperty).Select(x => x ?? string.Empty),
                 toTextBox.GetObservable(TextBox.TextProperty).Select(x => x ?? string.Empty),
                 enableRegex.GetObservable(ToggleButton.IsCheckedProperty).Select(x => x is true),
                 (fromValue, toValue, isRegex) => new { FromValue = fromValue, ToValue = toValue, IsRegex = isRegex })
@@ -477,9 +476,9 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                             .Select(values => textures
                                 .Where(path => IsMatch(path, values.IsRegex, values.FromValue, values.ToValue))
                                 .ToArray())
-                        : Observable.Return(textures);
+                        : Signal.Return(textures);
                 })
-                .Switch()
+                .SwitchTo()
                 .ToBinding(),
             ItemTemplate = new FuncDataTemplate<string>((path, _) => {
                 var grid = new Grid {
@@ -521,7 +520,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                             try {
                                 return values.IsRegex
                                     ? Regex.Replace(currentPath, values.FromValue, values.ToValue)
-                                    : values.FromValue.IsNullOrEmpty()
+                                    : string.IsNullOrEmpty(values.FromValue)
                                         ? currentPath
                                         : currentPath.Replace(values.FromValue, values.ToValue, DataRelativePath.PathComparison);
                             } catch (Exception e) {
@@ -559,7 +558,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                         regexError = ex.Message;
                     }
                 } else {
-                    if (!values.FromValue.IsNullOrEmpty()) {
+                    if (!string.IsNullOrEmpty(values.FromValue)) {
                         replacements = textures.Select(path => path.Replace(values.FromValue, values.ToValue, DataRelativePath.PathComparison)).ToArray();
                     } else {
                         replacements = textures;
@@ -573,7 +572,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                 return (count, regexError);
             })
             .ObserveOnGui()
-            .Subscribe(x => {
+            .SubscribePrimitives(x => {
                 replacementCount.Text = $"{x.count} textures will be replaced";
                 regexErrorText.Text = x.regexError ?? string.Empty;
                 regexErrorText.IsVisible = x.regexError is not null;
@@ -618,7 +617,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                             return Regex.Replace(path, fromTextBox.Text ?? string.Empty, toTextBox.Text ?? string.Empty);
                         }
 
-                        return fromTextBox.Text.IsNullOrEmpty()
+                        return string.IsNullOrEmpty(fromTextBox.Text)
                             ? path
                             : path.Replace(fromTextBox.Text ?? string.Empty, toTextBox.Text ?? string.Empty, DataRelativePath.PathComparison);
                     });
@@ -632,7 +631,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                      && !string.Equals(path, Regex.Replace(path, fromValue, toValue), DataRelativePath.PathComparison);
                 }
 
-                return !fromValue.IsNullOrEmpty()
+                return !string.IsNullOrEmpty(fromValue)
                  && !string.Equals(path, path.Replace(fromValue, toValue, DataRelativePath.PathComparison), DataRelativePath.PathComparison);
             } catch (Exception) {
                 // If the regex is invalid, just show all textures without highlights

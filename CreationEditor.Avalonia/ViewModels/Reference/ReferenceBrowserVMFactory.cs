@@ -5,7 +5,6 @@ using CreationEditor.Services.Mutagen.FormLink;
 using CreationEditor.Services.Mutagen.References;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins;
-using Noggog;
 namespace CreationEditor.Avalonia.ViewModels.Reference;
 
 public sealed class ReferenceBrowserVMFactory(
@@ -44,7 +43,7 @@ public sealed class ReferenceBrowserVMFactory(
         var references = assetReferences
             .Select(path => new AssetReferenceVM(path, linkCacheProvider, assetTypeService, referenceService))
             .Cast<IReferenceVM>()
-            .Combine(recordReferences.Select(x => new RecordReferenceVM(x, linkCacheProvider, referenceService)))
+            .Concat(recordReferences.Select(x => new RecordReferenceVM(x, linkCacheProvider, referenceService)))
             .ToArray();
 
         if (references.Length == 0) return null;

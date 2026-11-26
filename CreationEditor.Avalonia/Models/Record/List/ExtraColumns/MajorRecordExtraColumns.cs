@@ -1,10 +1,10 @@
-﻿using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using CreationEditor.Avalonia.Comparer;
 using CreationEditor.Services.Mutagen.References;
 using Mutagen.Bethesda.Plugins.Records;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Models.Record.List.ExtraColumns;
 
 public class MajorRecordExtraColumns : ExtraColumns<IMajorRecordGetter> {
@@ -33,8 +33,7 @@ public class MajorRecordExtraColumns : ExtraColumns<IMajorRecordGetter> {
             new DataGridTemplateColumn {
                 Header = "References",
                 CellTemplate = IUntypedExtraColumns.GetTextCellTemplate(r =>
-                    // todo remove cast when Avalonia upgraded to v12
-                    (BindingBase) r.ReferenceCount
+                    r.ReferenceCount
                         .Select(x => x.ToString())
                         .ToBinding()),
                 CanUserSort = true,

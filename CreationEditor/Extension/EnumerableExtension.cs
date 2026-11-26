@@ -33,6 +33,18 @@ public static class EnumerableExtension {
         }
     }
 
+    extension<T>(IEnumerable<T?> enumerable) where T : class {
+        public IEnumerable<T> WhereNotNull() {
+            return enumerable!.Where<T>(i => i is not null);
+        }
+    }
+
+    extension<T>(IEnumerable<T?> enumerable) where T : struct {
+        public IEnumerable<T> WhereNotNull() {
+            return enumerable.Where(i => i.HasValue).Select(i => i!.Value);
+        }
+    }
+
     extension<T1, T2>(IEnumerable<IKeyValue<T1, T2>> enumerable) {
         public IEnumerable<T1> Keys() {
             return enumerable.Select(x => x.Key);

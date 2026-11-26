@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO.Abstractions;
-using System.Reactive.Linq;
 using CreationEditor.Avalonia.Services.Avalonia;
 using CreationEditor.Avalonia.ViewModels.Setting;
 using CreationEditor.Avalonia.Views.Setting;
@@ -8,6 +7,7 @@ using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.Mod.Save;
 using FluentAvalonia.UI.Controls;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Services.Actions.Global;
 
 /// <summary>

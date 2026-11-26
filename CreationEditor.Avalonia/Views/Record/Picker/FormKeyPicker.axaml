@@ -17,7 +17,8 @@
     </Design.PreviewWith>
 
     <Style Selector="Border.ButtonHover:pointerover">
-        <Setter Property="Background" Value="{DynamicResource ButtonBackgroundPointerOver}"/>
+        <Setter Property="Background"
+                Value="{DynamicResource ButtonBackgroundPointerOver}"/>
     </Style>
 
     <Style Selector="picker|FormKeyPicker">
@@ -29,28 +30,24 @@
         <Setter Property="(Interaction.Behaviors)">
             <BehaviorCollectionTemplate>
                 <BehaviorCollection>
-                    <ContextDropBehavior
-                        Handler="{StaticResource FormLinkDragDropHandler}"/>
+                    <ContextDropBehavior Handler="{StaticResource FormLinkDragDropHandler}"/>
                 </BehaviorCollection>
             </BehaviorCollectionTemplate>
         </Setter>
         <Setter Property="Template">
             <ControlTemplate>
-                <Border
-                    Background="{DynamicResource SystemControlTransparentBrush}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}">
+                <Border Background="{DynamicResource SystemControlTransparentBrush}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}">
                     <Border.Resources>
-                        <converter:ReturnParameterIfTrueConverter
-                            x:Key="ReturnGridLengthPixelIfTrue"
-                            x:TypeArguments="system:Double"
-                            Converter="{x:Static converter:DoubleConverters.ToGridLengthPixel}"
-                            DefaultValue="0"/>
-                        <converter:ReturnParameterIfTrueConverter
-                            x:Key="ReturnGridLengthStarIfTrue"
-                            x:TypeArguments="system:Double"
-                            Converter="{x:Static converter:DoubleConverters.ToGridLengthStar}"
-                            DefaultValueConverted="{x:Static GridLength.Auto}"/>
+                        <converter:ReturnParameterIfTrueConverter x:Key="ReturnGridLengthPixelIfTrue"
+                                                                  x:TypeArguments="system:Double"
+                                                                  Converter="{x:Static converter:DoubleConverters.ToGridLengthPixel}"
+                                                                  DefaultValue="0"/>
+                        <converter:ReturnParameterIfTrueConverter x:Key="ReturnGridLengthStarIfTrue"
+                                                                  x:TypeArguments="system:Double"
+                                                                  Converter="{x:Static converter:DoubleConverters.ToGridLengthStar}"
+                                                                  DefaultValueConverted="{x:Static GridLength.Auto}"/>
                     </Border.Resources>
                     <Grid Margin="1"
                           MaxWidth="{TemplateBinding MaxWidth}">
@@ -69,14 +66,16 @@
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="{TemplateBinding CornerRadius}"/>
 
-                        <TextBox Grid.Row="0" Grid.Column="0"
+                        <TextBox Grid.Row="0"
+                                 Grid.Column="0"
                                  x:Name="PART_EditorIDBox"
                                  Margin="-1"
                                  MinHeight="10"
                                  PlaceholderText="EditorID"
                                  FontSize="{TemplateBinding FontSize}"
                                  Text="{Binding EditorID, RelativeSource={RelativeSource TemplatedParent}}"/>
-                        <TextBox Grid.Row="0" Grid.Column="2"
+                        <TextBox Grid.Row="0"
+                                 Grid.Column="2"
                                  IsVisible="{TemplateBinding ShowFormKeyBox}"
                                  x:Name="PART_FormKeyBox"
                                  Margin="-1"
@@ -85,9 +84,11 @@
                                  FontSize="{TemplateBinding FontSize}"
                                  Text="{Binding FormKeyStr, RelativeSource={RelativeSource TemplatedParent}}"/>
 
-                        <Button Grid.Row="0" Grid.Column="0"
-                                Command="{TemplateBinding Clear}"
-                                Width="10" Height="10"
+                        <Button Grid.Row="0"
+                                Grid.Column="0"
+                                Command="{Binding ClearCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                Width="10"
+                                Height="10"
                                 Padding="0"
                                 Margin="5"
                                 HorizontalAlignment="Right"
@@ -101,12 +102,14 @@
                             </Button.IsVisible>
 
                             <controls:FASymbolIcon Symbol="Dismiss"
-                                                 Foreground="{DynamicResource SystemAccentColor}"
-                                                 ToolTip.Tip="Clear"/>
+                                                   Foreground="{DynamicResource SystemAccentColor}"
+                                                   ToolTip.Tip="Clear"/>
                         </Button>
 
-                        <Button Grid.Row="0" Grid.Column="2"
-                                MinWidth="10" MinHeight="10"
+                        <Button Grid.Row="0"
+                                Grid.Column="2"
+                                MinWidth="10"
+                                MinHeight="10"
                                 Padding="0"
                                 Margin="5, 1"
                                 HorizontalAlignment="Right"
@@ -114,13 +117,12 @@
                             <Button.Resources>
                                 <dragDrop:DragContext x:Key="DragContext"/>
                                 <dragDrop:DefaultDragHandler x:TypeArguments="picker:FormKeyPicker"
-                                                           x:Key="DragHandler"/>
+                                                             x:Key="DragHandler"/>
                             </Button.Resources>
                             <Interaction.Behaviors>
                                 <BehaviorCollection>
-                                    <ContextDragBehavior
-                                        Context="{StaticResource DragContext}"
-                                        Handler="{StaticResource DragHandler}"/>
+                                    <ContextDragBehavior Context="{StaticResource DragContext}"
+                                                         Handler="{StaticResource DragHandler}"/>
                                 </BehaviorCollection>
                             </Interaction.Behaviors>
                             <Button.IsVisible>
@@ -131,33 +133,34 @@
                             </Button.IsVisible>
 
                             <controls:FASymbolIcon Symbol="Target"
-                                                 Foreground="{DynamicResource SystemAccentColor}"
-                                                 ToolTip.Tip="Drag"/>
+                                                   Foreground="{DynamicResource SystemAccentColor}"
+                                                   ToolTip.Tip="Drag"/>
                         </Button>
 
                         <Grid.Resources>
-                            <Grid x:Key="FilterGrid" ColumnDefinitions="*,5,*" MaxHeight="500">
-                                <basic:SelectList Grid.Column="0" ItemsSource="{TemplateBinding SelectableTypes}">
+                            <Grid x:Key="FilterGrid"
+                                  ColumnDefinitions="*,5,*"
+                                  MaxHeight="500">
+                                <basic:SelectList Grid.Column="0"
+                                                  ItemsSource="{TemplateBinding SelectableTypes}">
                                     <DataTemplate DataType="selectables:TypeItem">
                                         <CheckBox IsChecked="{Binding IsSelected}">
                                             <CheckBox.Content>
-                                                <MultiBinding
-                                                    StringFormat="{}{0} ( {1} )">
-                                                    <Binding
-                                                        Path="Type"
-                                                        Converter="{x:Static converter:RecordTypeConverters.ToName}"
-                                                        Mode="OneWay"/>
-                                                    <Binding
-                                                        Path="Type"
-                                                        Converter="{x:Static converter:RecordTypeConverters.ToGame}"
-                                                        Mode="OneWay"/>
+                                                <MultiBinding StringFormat="{}{0} ( {1} )">
+                                                    <Binding Path="Type"
+                                                             Converter="{x:Static converter:RecordTypeConverters.ToName}"
+                                                             Mode="OneWay"/>
+                                                    <Binding Path="Type"
+                                                             Converter="{x:Static converter:RecordTypeConverters.ToGame}"
+                                                             Mode="OneWay"/>
                                                 </MultiBinding>
                                             </CheckBox.Content>
                                         </CheckBox>
                                     </DataTemplate>
                                 </basic:SelectList>
 
-                                <basic:SelectList Grid.Column="2" ItemsSource="{TemplateBinding SelectableMods}">
+                                <basic:SelectList Grid.Column="2"
+                                                  ItemsSource="{TemplateBinding SelectableMods}">
                                     <DataTemplate DataType="mod:ModItem">
                                         <CheckBox Content="{Binding ModKey.FileName}"
                                                   IsChecked="{Binding IsSelected}"/>
@@ -227,7 +230,8 @@
                                                             Padding="2"
                                                             Background="{DynamicResource SystemControlTransparentBrush}"
                                                             x:Name="Border">
-                                                        <Grid Margin="6,0,0,0" ColumnDefinitions="*,Auto">
+                                                        <Grid Margin="6,0,0,0"
+                                                              ColumnDefinitions="*,Auto">
                                                             <TextBlock Grid.Column="0"
                                                                        Text="{CompiledBinding Name}"
                                                                        TextTrimming="CharacterEllipsis"
@@ -258,7 +262,8 @@
                                             </TextBlock.IsVisible>
                                         </TextBlock>
 
-                                        <avaloniaProgressRing:ProgressRing Width="20" Height="20"
+                                        <avaloniaProgressRing:ProgressRing Width="20"
+                                                                           Height="20"
                                                                            IsActive="{Binding CollectingRecords, RelativeSource={RelativeSource TemplatedParent}}"
                                                                            IsVisible="{Binding CollectingRecords, RelativeSource={RelativeSource TemplatedParent}}"/>
 

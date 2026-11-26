@@ -1,11 +1,11 @@
-﻿using System.Reactive.Linq;
-using System.Reactive.Subjects;
-using CreationEditor.Services.Environment;
+﻿using CreationEditor.Services.Environment;
 using CreationEditor.Services.Mutagen.References;
 using CreationEditor.Services.Mutagen.Type;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Serilog;
 namespace CreationEditor.Services.Mutagen.Record;
 
@@ -37,19 +37,19 @@ public sealed class RecordController<TMod, TModGetter> : IRecordController
 
     public ILinkCacheProvider LinkCacheProvider => _editorEnvironment;
 
-    private readonly Subject<RecordModPair> _recordChanged = new();
+    private readonly Signal<RecordModPair> _recordChanged = new();
     public IObservable<IMajorRecordGetter> RecordInActiveModChanged => OnlyActiveMod(_recordChanged);
     public IObservable<RecordModPair> RecordChanged => _recordChanged;
     public IObservable<RecordModPair> WinningRecordChanged => OnlyWinningRecord(_recordChanged);
 
-    private readonly Subject<UpdateAction<RecordModPair>> _recordChangedDiff = new();
+    private readonly Signal<UpdateAction<RecordModPair>> _recordChangedDiff = new();
     public JoinedObservable<RecordModPair> RecordChangedDiff { get; }
 
-    private readonly Subject<RecordModPair> _recordCreated = new();
+    private readonly Signal<RecordModPair> _recordCreated = new();
     public IObservable<IMajorRecordGetter> RecordInActiveModCreated => OnlyActiveMod(_recordCreated);
     public IObservable<RecordModPair> RecordCreated => _recordCreated;
 
-    private readonly Subject<RecordModPair> _recordDeleted = new();
+    private readonly Signal<RecordModPair> _recordDeleted = new();
     public IObservable<IMajorRecordGetter> RecordInActiveModDeleted => OnlyActiveMod(_recordDeleted);
     public IObservable<RecordModPair> RecordDeleted => _recordDeleted;
     public IObservable<RecordModPair> WinningRecordDeleted => OnlyWinningRecord(_recordDeleted);

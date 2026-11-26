@@ -11,7 +11,6 @@ using Mutagen.Bethesda.Plugins.Assets;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Mutagen.Bethesda.Skyrim.Assets;
-using Noggog;
 using Serilog;
 using ILinkIdentifier = BuildStripper.Models.ILinkIdentifier;
 namespace BuildStripper.Services;

@@ -1,12 +1,10 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive.Linq;
 using CreationEditor.Avalonia.Models.Mod;
 using CreationEditor.Resources.Comparer;
 using CreationEditor.Services.Environment;
 using DynamicData;
 using Mutagen.Bethesda.Plugins;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Mod;
 
@@ -36,20 +34,20 @@ public sealed partial class SingleModPickerVM : ViewModel, IModPickerVM {
             .Filter(this.WhenAnyValue(x => x.Filter)
                 .Select(filter => new Func<OrderedModItem, bool>(mod => filter is null || filter(mod))))
             .Sort(new FuncComparer<OrderedModItem>((x, y) => x.LoadOrderIndex.CompareTo(y.LoadOrderIndex)))
-            .ToObservableCollection(this);
+            .ToObservableCollection(Disposables);
 
         this.WhenAnyValue(x => x.Filter)
-            .Subscribe(UpdateSelectedModFromFilter)
-            .DisposeWith(this);
+            .SubscribePrimitives(UpdateSelectedModFromFilter)
+            .DisposeWith(Disposables);
 
         // When the own mod creator creates a new mod, select it
         ModCreationVM.CreateModCommand
-            .Subscribe(mod => SelectMod(mod.ModKey))
-            .DisposeWith(this);
+            .SubscribePrimitives(mod => SelectMod(mod.ModKey))
+            .DisposeWith(Disposables);
 
         Mods.WhenCollectionChanges()
-            .Subscribe(RestoreSelectionFromText)
-            .DisposeWith(this);
+            .SubscribePrimitives(RestoreSelectionFromText)
+            .DisposeWith(Disposables);
 
         SelectedModChanged = this.WhenAnyValue(x => x.SelectedMod);
 

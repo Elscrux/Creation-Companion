@@ -1,37 +1,15 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive.Linq;
 using Avalonia;
 using CreationEditor.Avalonia.Views;
 using CreationEditor.Skyrim.Definitions;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Picker;
 
 public partial class EventDataPicker : ActivatableUserControl {
-    public static readonly StyledProperty<IQuestGetter?> QuestProperty
-        = AvaloniaProperty.Register<EventDataPicker, IQuestGetter?>(nameof(Quest));
-
-    public static readonly StyledProperty<Enum?> EventMemberProperty
-        = AvaloniaProperty.Register<EventDataPicker, Enum?>(nameof(EventMember));
-
-    public static readonly StyledProperty<ReadOnlyObservableCollection<Enum>> EventMembersProperty
-        = AvaloniaProperty.Register<EventDataPicker, ReadOnlyObservableCollection<Enum>>(nameof(EventMembers));
-
-    public Enum? EventMember {
-        get => GetValue(EventMemberProperty);
-        set => SetValue(EventMemberProperty, value);
-    }
-
-    public IQuestGetter? Quest {
-        get => GetValue(QuestProperty);
-        set => SetValue(QuestProperty, value);
-    }
-
-    public ReadOnlyObservableCollection<Enum> EventMembers {
-        get => GetValue(EventMembersProperty);
-        set => SetValue(EventMembersProperty, value);
-    }
+    [GeneratedStyledProperty] public partial Enum? EventMember { get; set; }
+    [GeneratedStyledProperty] public partial IQuestGetter? Quest { get; set; }
+    [GeneratedStyledProperty] public partial ReadOnlyObservableCollection<Enum> EventMembers { get; set; }
 
     public EventDataPicker() {
         InitializeComponent();
@@ -55,7 +33,7 @@ public partial class EventDataPicker : ActivatableUserControl {
         this.WhenAnyValue(x => x.EventMembers)
             .DistinctUntilChanged()
             .UpdateWhenCollectionChanges(EventMembers)
-            .Subscribe(eventMembers => {
+            .SubscribePrimitives(eventMembers => {
                 // Force convert the event member to the right enum type
                 if (EventMember is null) {
                     // Use the first value in the list in case the event member is null

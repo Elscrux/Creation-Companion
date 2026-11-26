@@ -7,22 +7,17 @@ using Mutagen.Bethesda.Skyrim;
 using Noggog;
 namespace CreationEditor.Skyrim.Avalonia.Services.Record.Browser.Filter;
 
-public sealed class AcousticSpaceFilter : RecordFilter<IAcousticSpaceGetter> {
-    private readonly ILinkCacheProvider _linkCacheProvider;
-
-    public AcousticSpaceFilter(
-        ILinkCacheProvider linkCacheProvider) {
-        _linkCacheProvider = linkCacheProvider;
-    }
-
+public sealed class AcousticSpaceFilter(ILinkCacheProvider linkCacheProvider) : RecordFilter<IAcousticSpaceGetter> {
     public override IEnumerable<RecordFilterListing> GetListings(Type type) {
         var finishedFormKeys = new HashSet<FormKey>();
 
-        return _linkCacheProvider.LinkCache.PriorityOrder.WinningOverrides<IAcousticSpaceGetter>()
+        return linkCacheProvider.LinkCache.PriorityOrder.WinningOverrides<IAcousticSpaceGetter>()
             .SelectWhere(acousticSpace => {
                 if (finishedFormKeys.Contains(acousticSpace.EnvironmentType.FormKey)
-                 || !acousticSpace.EnvironmentType.TryResolve(_linkCacheProvider.LinkCache, out var reverbParameters)
-                 || reverbParameters.EditorID is null) return TryGet<RecordFilterListing>.Failure;
+                 || !acousticSpace.EnvironmentType.TryResolve(linkCacheProvider.LinkCache, out var reverbParameters)
+                 || reverbParameters.EditorID is null) {
+                    return TryGet<RecordFilterListing>.Failure;
+                }
 
                 finishedFormKeys.Add(reverbParameters.FormKey);
 

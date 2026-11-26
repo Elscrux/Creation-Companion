@@ -1,19 +1,19 @@
-using System.Reactive;
-using System.Reactive.Linq;
 using System.Text;
 using CreationEditor.Services.Environment;
 using CreationEditor.Services.Query.From;
 using CreationEditor.Services.Query.Select;
 using CreationEditor.Services.Query.Where;
 using DynamicData.Binding;
-using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Services.Query;
 
-public sealed class QueryRunner : IQueryRunner, IDisposable {
+[IReactiveObject]
+public sealed partial class QueryRunner : IQueryRunner, IDisposable {
     private static readonly IReadOnlyList<Type> BlacklistedOrderTypes = [typeof(bool)];
 
-    private readonly DisposableBucket _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
     private readonly IQueryConditionFactory _queryConditionFactory;
     private readonly IQueryFieldProvider _queryFieldProvider = new ReflectionIQueryFieldProvider();
 
@@ -25,7 +25,7 @@ public sealed class QueryRunner : IQueryRunner, IDisposable {
     public IQueryFieldSelectorCollection OrderBySelector { get; }
     public IQueryFieldSelectorCollection FieldSelector { get; } = new QueryFieldSelectorCollection();
 
-    public IObservable<Unit> SettingsChanged { get; }
+    public IObservable<RxVoid> SettingsChanged { get; }
     public IObservable<string> Summary { get; }
 
     public bool EnableConditions { get; set; } = true;
@@ -55,12 +55,13 @@ public sealed class QueryRunner : IQueryRunner, IDisposable {
 
                     processedTypes.Add(currentType);
 
-                    var queryFields = _queryFieldProvider.FromType(currentType);
-                    remainingTypes.Enqueue(queryFields.Select(x => x.Type));
+                    foreach (var queryField in _queryFieldProvider.FromType(currentType)) {
+                        remainingTypes.Enqueue(queryField.Type);
+                    }
                 }
 
                 return false;
-            }
+            },
         };
 
         QueryFrom = queryFromFactory.CreateFromRecordType();
@@ -70,25 +71,25 @@ public sealed class QueryRunner : IQueryRunner, IDisposable {
             .Select(_ => QueryConditions
                 .Select(x => x.ConditionChanged)
                 .Merge())
-            .Switch()
-            .Merge(observeCollectionChanges.Unit());
+            .SwitchTo()
+            .Merge(observeCollectionChanges.Void());
 
         var selectionChanged = this.WhenAnyValue(x => x.QueryFrom.SelectedItem)
-                .CombineLatest(
-                    OrderBySelector.SelectionChanged,
-                    FieldSelector.SelectionChanged,
-                    (from, orderBy, select) => (From: from, OrderBy: orderBy, Select: select));
+            .CombineLatest(
+                OrderBySelector.SelectionChanged,
+                FieldSelector.SelectionChanged,
+                (from, orderBy, select) => (From: from, OrderBy: orderBy, Select: select));
 
         SettingsChanged = conditionChanges
-            .Merge(selectionChanged.Unit())
-            .Merge(linkCacheProvider.LinkCacheChanged.Unit());
+            .Merge(selectionChanged.Void())
+            .Merge(linkCacheProvider.LinkCacheChanged.Void());
 
         Summary = conditionChanges
             .Select(_ => QueryConditions
                 .Select(c => c.Summary)
                 .CombineLatest()
                 .StartWith(Array.Empty<string>()))
-            .Switch()
+            .SwitchTo()
             .CombineLatest(selectionChanged, (conditions, _) => conditions)
             .ThrottleMedium()
             .Select(CreateSummary)
@@ -97,8 +98,8 @@ public sealed class QueryRunner : IQueryRunner, IDisposable {
             .RefCount();
 
         this.WhenAnyValue(x => x.QueryFrom.SelectedItem)
-            .NotNull()
-            .Subscribe(item => {
+            .WhereNotNull()
+            .SubscribePrimitives(item => {
                 FieldSelector.SetRootType(item.Type);
                 OrderBySelector.SetRootType(item.Type);
                 QueryConditions.Clear();
@@ -166,7 +167,7 @@ public sealed class QueryRunner : IQueryRunner, IDisposable {
         // Select
         return EnableSelect
             ? records.Select(record => new QueryResult(record, FieldSelector.GetValue(record)))
-            : records.Select(record => new QueryResult(record, (object?)null));
+            : records.Select(record => new QueryResult(record, null));
     }
 
     public QueryRunnerMemento CreateMemento() {

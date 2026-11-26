@@ -1,6 +1,4 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using CreationEditor.Avalonia.ViewModels;
+﻿using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Services.Filter;
 using CreationEditor.Services.Mutagen.Record;
 using CreationEditor.Services.Mutagen.References;
@@ -9,13 +7,14 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
-using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 namespace CreationEditor.Avalonia.Services.Record.Provider;
 
 public sealed partial class RecordIdentifiersProvider : ViewModel, IRecordProvider<IReferencedRecord> {
-    private readonly CompositeDisposable _referencesDisposable = new();
+    private readonly MultipleDisposable _referencesDisposable = new();
     private readonly IReferenceService _referenceService;
     private readonly ILogger _logger;
 
@@ -48,19 +47,19 @@ public sealed partial class RecordIdentifiersProvider : ViewModel, IRecordProvid
             .ObserveOnTaskpool()
             .WrapInProgressMarker(w => w.Do(x => UpdateRecordCache(x.LinkCache, x.Identifiers)),
                 out var isBusy)
-            .Subscribe()
-            .DisposeWith(this);
+            .SubscribePrimitives()
+            .DisposeWith(_referencesDisposable);
 
         IsBusy = isBusy;
 
         recordController.WinningRecordChanged
             .Merge(recordController.RecordCreated)
-            .Subscribe(x => UpdateRecord(x.Record, x.Mod))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => UpdateRecord(x.Record, x.Mod))
+            .DisposeWith(_referencesDisposable);
 
         recordController.WinningRecordDeleted
-            .Subscribe(x => RemoveRecord(x.Record, x.Mod))
-            .DisposeWith(this);
+            .SubscribePrimitives(x => RemoveRecord(x.Record, x.Mod))
+            .DisposeWith(_referencesDisposable);
     }
 
     private void UpdateRecordCache(ILinkCache linkCache, IEnumerable<IFormLinkIdentifier> identifiers) {
@@ -72,7 +71,7 @@ public sealed partial class RecordIdentifiersProvider : ViewModel, IRecordProvid
                 var formKey = identifier.FormKey;
                 _recordTypes.Add(identifier.Type);
                 if (linkCache.TryResolve(formKey, identifier.Type, out var record)) {
-                    _referenceService.GetReferencedRecord(record, out var referencedRecord).DisposeWithComposite(_referencesDisposable);
+                    _referenceService.GetReferencedRecord(record, out var referencedRecord).DisposeWith(_referencesDisposable);
 
                     updater.AddOrUpdate(referencedRecord);
                 } else {

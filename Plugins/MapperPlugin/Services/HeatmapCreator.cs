@@ -14,8 +14,8 @@ using Noggog;
 using Size = Avalonia.Size;
 namespace MapperPlugin.Services;
 
-using RecordSpots = (IFormLinkIdentifier Record, Dictionary<Point, int> Spots);
 using MappingSpots = Dictionary<IFormLinkIdentifier, Dictionary<Point, int>>;
+using RecordSpots = (IFormLinkIdentifier Record, Dictionary<Point, int> Spots);
 
 public sealed class HeatmapCreator(IModService modService) {
     private const int CellSize = 4096;
@@ -145,11 +145,9 @@ public sealed class HeatmapCreator(IModService modService) {
             _spotsCache.TryAdd(record.FormKey, spots);
             return (record, spots);
 
-            Point Cluster(P3Float position) {
-                return new Point(
-                    position.X - position.X % Clustering,
-                    position.Y - position.Y % Clustering);
-            }
+            Point Cluster(P3Float position) => new(
+                position.X - position.X % Clustering,
+                position.Y - position.Y % Clustering);
         }
 
     }

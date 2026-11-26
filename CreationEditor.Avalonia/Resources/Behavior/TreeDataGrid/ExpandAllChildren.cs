@@ -28,7 +28,7 @@ public sealed class ExpandAllChildren<T> : Behavior<global::Avalonia.Controls.Tr
         if (e.Source is not StyledElement styledElement) return;
 
         var dataContext = styledElement.DataContext;
-        var row = AssociatedObject.Source?.Rows.FirstOrDefault(x => ReferenceEquals(x.Model, dataContext));
+        var row = AssociatedObject.Source?.Rows.OfType<IRow>().FirstOrDefault(x => ReferenceEquals(x.Model, dataContext));
         if (row is not HierarchicalRow<T> hierarchicalRow) return;
 
         // Expand self and all children
