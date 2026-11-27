@@ -20,7 +20,7 @@ using ScriptFileParser = CreationEditor.Services.Mutagen.References.Parser.Scrip
 namespace CreationEditor.Services.Mutagen.References;
 
 [IReactiveObject]
-public sealed class ReferenceService : IReferenceService {
+public sealed partial class ReferenceService : IReferenceService {
     private readonly MultipleDisposable _multipleDisposable = new();
     private readonly IEditorEnvironment _editorEnvironment;
     private readonly IMutagenCommonAspectsProvider _mutagenCommonAspectsProvider;
@@ -58,9 +58,9 @@ public sealed class ReferenceService : IReferenceService {
     private readonly ReferenceSubscriptionManager<IAssetLinkGetter, IFormLinkIdentifier, IReferencedAsset> _recordAssetReferenceSubscriptionManager;
     private readonly ReferenceSubscriptionManager<IAssetLinkGetter, DataRelativePath, IReferencedAsset> _assetReferenceSubscriptionManager;
 
-    public bool IsLoadingCurrently { get; private set; }
-    public bool IsLoadingAssetReferencesCurrently { get; private set; }
-    public bool IsLoadingRecordReferencesCurrently { get; private set; }
+    [ObservableAsProperty] public partial bool IsLoadingCurrently { get; }
+    [ObservableAsProperty] public partial bool IsLoadingAssetReferencesCurrently { get; }
+    [ObservableAsProperty] public partial bool IsLoadingRecordReferencesCurrently { get; }
     public IObservable<bool> IsLoading { get; }
     public IObservable<bool> IsLoadingAssetReferences { get; }
     public IObservable<bool> IsLoadingRecordReferences { get; }
@@ -258,15 +258,15 @@ public sealed class ReferenceService : IReferenceService {
             .Replay(1)
             .RefCount();
 
-        IsLoading
+        _isLoadingCurrentlyHelper = IsLoading
             .ToProperty(this, x => x.IsLoadingCurrently)
             .DisposeWith(_multipleDisposable);
 
-        IsLoadingAssetReferences
+        _isLoadingAssetReferencesCurrentlyHelper = IsLoadingAssetReferences
             .ToProperty(this, x => x.IsLoadingAssetReferencesCurrently)
             .DisposeWith(_multipleDisposable);
 
-        IsLoadingRecordReferences
+        _isLoadingRecordReferencesCurrentlyHelper = IsLoadingRecordReferences
             .ToProperty(this, x => x.IsLoadingRecordReferencesCurrently)
             .DisposeWith(_multipleDisposable);
     }
