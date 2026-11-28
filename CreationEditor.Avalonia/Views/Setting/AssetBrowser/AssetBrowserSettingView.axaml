@@ -32,6 +32,7 @@
                                 HorizontalAlignment="Left"
                                 Opacity="0.7"
                                 Padding="0"
+                                Foreground="{DynamicResource SystemAccentColor}"
                                 Background="Transparent"
                                 BorderBrush="Transparent"/>
                     </StackPanel>

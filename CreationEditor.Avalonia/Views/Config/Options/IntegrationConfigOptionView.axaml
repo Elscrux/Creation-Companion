@@ -46,6 +46,7 @@
                         Opacity="0.7"
                         Padding="0"
                         FontSize="12"
+                        Foreground="{DynamicResource SystemAccentColor}"
                         Background="Transparent"
                         BorderBrush="Transparent"/>
             </StackPanel>
