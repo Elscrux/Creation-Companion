@@ -5,33 +5,32 @@
              xmlns:controls="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
              xmlns:select="clr-namespace:CreationEditor.Services.Query.Select;assembly=CreationEditor"
              xmlns:converter="clr-namespace:CreationEditor.Avalonia.Converter"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
              x:Class="CreationEditor.Avalonia.Views.Query.QueryFieldSelectorView"
              x:DataType="select:QueryFieldSelectorCollection">
     <StackPanel Orientation="Horizontal">
         <StackPanel.Resources>
-            <converter:TypeQueryFieldsExtractor
-                x:Key="Extractor"
-                Filter="{Binding SelectorFilter}"/>
+            <converter:TypeQueryFieldsExtractor x:Key="Extractor"
+                                                Filter="{Binding SelectorFilter}"/>
         </StackPanel.Resources>
 
         <ItemsControl ItemsSource="{Binding Selectors}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel
-                        Orientation="Horizontal"
-                        Spacing="1"/>
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="1"/>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
 
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="select:IQueryFieldSelector">
-                    <controls:FAComboBox
-                        IsEditable="True"
-                        IsTextSearchEnabled="True"
-                        ItemsSource="{Binding RecordType, Converter={StaticResource Extractor}}"
-                        SelectedItem="{Binding SelectedField}"
-                        DisplayMemberBinding="{Binding Name, DataType=select:IQueryField}"/>
+                    <controls:FAComboBox IsEditable="True"
+                                         IsTextSearchEnabled="True"
+                                         ItemsSource="{Binding RecordType, Converter={StaticResource Extractor}}"
+                                         SelectedItem="{Binding SelectedField}"
+                                         DisplayMemberBinding="{Binding Name, x:DataType=select:IQueryField}"/>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

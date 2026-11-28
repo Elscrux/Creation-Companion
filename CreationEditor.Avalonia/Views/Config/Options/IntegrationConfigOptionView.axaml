@@ -15,13 +15,13 @@
             <StackPanel Orientation="Horizontal"
                         Spacing="4">
                 <!-- Integrations Selection -->
-                <ComboBox IsVisible="{Binding !!AvailableIntegrations.Count}"
-                          ItemsSource="{Binding AvailableIntegrations}"
-                          SelectedItem="{Binding SelectedIntegration}"
-                          DisplayMemberBinding="{Binding Descriptor.DisplayName}"
-                          MinWidth="220"
-                          CornerRadius="8"
-                          Padding="12,8"/>
+                <controls:FAComboBox IsVisible="{Binding !!AvailableIntegrations.Count}"
+                                     ItemsSource="{Binding AvailableIntegrations}"
+                                     SelectedItem="{Binding SelectedIntegration}"
+                                     DisplayMemberBinding="{Binding Descriptor.DisplayName}"
+                                     MinWidth="220"
+                                     CornerRadius="8"
+                                     Padding="12,8"/>
 
                 <!-- Selected Integration's Config View -->
                 <Button VerticalAlignment="Stretch"
