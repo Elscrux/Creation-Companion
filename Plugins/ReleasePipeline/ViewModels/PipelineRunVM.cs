@@ -4,7 +4,6 @@ using CreationEditor.Avalonia.ViewModels;
 using DynamicData.Binding;
 using ReactiveUI;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using ReleasePipeline.Models;
 using ReleasePipeline.Models.Actions;
@@ -18,7 +17,6 @@ namespace ReleasePipeline.ViewModels;
 public sealed partial class PipelineRunVM : ViewModel {
     private readonly PipelineContext _pipelineContext;
     private readonly PipelineRunner _pipelineRunner;
-    private readonly Signal<bool> _isRunning = new();
 
     private CancellationTokenSource? _cts;
 
@@ -27,8 +25,8 @@ public sealed partial class PipelineRunVM : ViewModel {
     /// <summary>Per-action run state, in pipeline order</summary>
     public ObservableCollectionExtended<PipelineActionRunVM> ActionRuns { get; } = [];
 
-    public IObservable<bool> IsRunning => _isRunning;
-    public IObservable<bool> IsNotRunning => _isRunning.Negate();
+    public IObservable<bool> IsRunning => StartCommand.IsExecuting;
+    public IObservable<bool> IsNotRunning => StartCommand.IsExecuting.Negate();
 
     [Reactive] public partial bool HasRun { get; set; }
     [Reactive] public partial bool Succeeded { get; set; }
@@ -55,10 +53,9 @@ public sealed partial class PipelineRunVM : ViewModel {
             .DisposeWith(Disposables);
     }
 
-    [ReactiveCommand(CanExecute = nameof(IsNotRunning))]
+    [ReactiveCommand]
     private async Task Start() {
         _cts = new CancellationTokenSource();
-        _isRunning.OnNext(true);
         HasRun = true;
         Succeeded = false;
         CompletedSteps = 0;
@@ -82,13 +79,12 @@ public sealed partial class PipelineRunVM : ViewModel {
                 run.Message = "Cancelled";
             }
         } finally {
-            _isRunning.OnNext(false);
             _cts?.Dispose();
             _cts = null;
         }
     }
 
-    [ReactiveCommand(CanExecute = nameof(IsNotRunning))]
+    [ReactiveCommand(CanExecute = nameof(IsRunning))]
     private void Cancel() => _cts?.Cancel();
 
     [ReactiveCommand]
