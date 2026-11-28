@@ -1,4 +1,5 @@
 ﻿using System.IO.Enumeration;
+using CreationEditor;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
 namespace ReleasePipeline.Models;
@@ -53,9 +54,9 @@ public sealed class AudioEncodingRule : IConfigDefinition {
         PackageFuzOption,
     ];
 
-    public bool Matches(ConfigValues configValues, string path) {
+    public static bool Matches(ConfigValues configValues, string path) {
         var fileFilter = configValues.TryGet(FileFilterOption);
-        if (string.IsNullOrWhiteSpace(fileFilter)) return true;
+        if (fileFilter.IsNullOrWhiteSpace()) return true;
 
         fileFilter = fileFilter.Replace(@"\", @"\\");
         fileFilter = "*" + fileFilter;

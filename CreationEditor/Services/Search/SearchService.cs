@@ -35,7 +35,7 @@ public sealed class SearchService(ISearchRanker ranker) : ISearchService {
     private const double SecondaryWeight = 0.5;
 
     public IReadOnlyList<SearchCategoryResult> Search(string query, IReadOnlySet<SearchScope> scopes, IEnumerable<SearchItem> items, int maxPerCategory = 8) {
-        if (string.IsNullOrWhiteSpace(query)) return [];
+        if (query.IsNullOrWhiteSpace()) return [];
 
         var buckets = BucketItems(scopes, items);
 
@@ -49,7 +49,7 @@ public sealed class SearchService(ISearchRanker ranker) : ISearchService {
     }
 
     public IObservable<SearchCategoryResult> SearchStream(string query, IReadOnlySet<SearchScope> scopes, IEnumerable<SearchItem> items, int maxPerCategory = 8) {
-        if (string.IsNullOrWhiteSpace(query)) return Signal.Empty<SearchCategoryResult>();
+        if (query.IsNullOrWhiteSpace()) return Signal.Empty<SearchCategoryResult>();
 
         // Bucket all items in one background pass, then rank each scope independently
         // and emit its results as soon as they are computed.

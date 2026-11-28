@@ -38,6 +38,6 @@ public sealed class AvaloniaUserInputService(ITaskDialogProvider taskDialogProvi
             return null;
         }
 
-        return string.IsNullOrWhiteSpace(textBox.Text) ? null : textBox.Text;
+        return textBox.Text.IsNullOrWhiteSpace() ? null : textBox.Text;
     }
 }

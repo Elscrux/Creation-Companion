@@ -143,7 +143,7 @@ public sealed partial class ModSelectionVM : ViewModel, IModSelectionVM {
             .Filter(this.WhenAnyValue(x => x.ModSearchText)
                 .ThrottleMedium()
                 .Select(searchText => new Func<LoadOrderModItem, bool>(mod =>
-                    string.IsNullOrWhiteSpace(searchText)
+                    searchText.IsNullOrWhiteSpace()
                  || mod.ModKey.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase))))
             .AddKey(item => item.ModKey)
             .SortBy(item => item.LoadOrderIndex)

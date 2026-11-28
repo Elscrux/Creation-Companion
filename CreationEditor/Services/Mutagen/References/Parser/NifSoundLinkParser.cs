@@ -50,7 +50,7 @@ public sealed class NifSoundLinkParser(
         return results;
 
         void TryAddAssetFromString(string soundEditorId) {
-            if (string.IsNullOrEmpty(soundEditorId)) return;
+            if (soundEditorId.IsNullOrEmpty()) return;
 
             results.Add(soundEditorId.Trim());
         }

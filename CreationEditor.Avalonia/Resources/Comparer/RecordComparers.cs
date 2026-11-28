@@ -17,8 +17,8 @@ public static class RecordComparers {
             var xEditorID = x.EditorID;
             var yEditorID = y.EditorID;
 
-            var xIsNullOrEmpty = string.IsNullOrEmpty(xEditorID);
-            var yIsNullOrEmpty = string.IsNullOrEmpty(yEditorID);
+            var xIsNullOrEmpty = xEditorID.IsNullOrEmpty();
+            var yIsNullOrEmpty = yEditorID.IsNullOrEmpty();
             if (xIsNullOrEmpty) {
                 if (yIsNullOrEmpty) return 0;
 
@@ -38,8 +38,8 @@ public static class RecordComparers {
                 var xName = x.Name;
                 var yName = y.Name;
 
-                var xIsNullOrEmpty = string.IsNullOrEmpty(xName);
-                var yIsNullOrEmpty = string.IsNullOrEmpty(yName);
+                var xIsNullOrEmpty = xName.IsNullOrEmpty();
+                var yIsNullOrEmpty = yName.IsNullOrEmpty();
                 if (xIsNullOrEmpty) {
                     if (yIsNullOrEmpty) return 0;
 

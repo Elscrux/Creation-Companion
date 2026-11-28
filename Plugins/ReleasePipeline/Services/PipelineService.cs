@@ -1,4 +1,5 @@
-﻿using CreationEditor.Services.State;
+﻿using CreationEditor;
+using CreationEditor.Services.State;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 using ReleasePipeline.Models;
@@ -80,7 +81,7 @@ public sealed class PipelineService : IPipelineService {
 
     /// <summary>Rehydrates a <see cref="Pipeline"/> from its persisted DTO</summary>
     private Pipeline? FromDto(PipelineDto dto) {
-        if (string.IsNullOrWhiteSpace(dto.Name)) return null;
+        if (dto.Name.IsNullOrWhiteSpace()) return null;
 
         var pipeline = new Pipeline { Name = dto.Name };
         foreach (var actionDto in dto.Actions) {

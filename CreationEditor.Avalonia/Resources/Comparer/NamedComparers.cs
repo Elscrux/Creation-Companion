@@ -8,8 +8,8 @@ public static class NamedComparers {
             var xName = x.Name;
             var yName = y.Name;
 
-            var xIsNullOrEmpty = string.IsNullOrEmpty(xName);
-            var yIsNullOrEmpty = string.IsNullOrEmpty(yName);
+            var xIsNullOrEmpty = xName.IsNullOrEmpty();
+            var yIsNullOrEmpty = yName.IsNullOrEmpty();
             if (xIsNullOrEmpty) {
                 if (yIsNullOrEmpty) return 0;
 

@@ -66,7 +66,7 @@ public sealed class ArchiveDirectory(ArchiveFileSystem archiveFileSystem) : Dire
 
     public override IDirectoryInfo? GetParent(string path) {
         var parentDirectory = archiveFileSystem.Path.GetDirectoryName(path);
-        if (string.IsNullOrEmpty(parentDirectory)) return null;
+        if (parentDirectory.IsNullOrEmpty()) return null;
         if (archiveFileSystem.GetArchiveRelativePath(parentDirectory) is null) return null;
 
         return new ArchiveDirectoryInfo(archiveFileSystem, parentDirectory);
@@ -79,7 +79,7 @@ public sealed class ArchiveDirectory(ArchiveFileSystem archiveFileSystem) : Dire
 
     public override string[] GetLogicalDrives() {
         var root = archiveFileSystem.Path.GetPathRoot(archiveFileSystem.RootPath);
-        return string.IsNullOrEmpty(root) ? [] : [root];
+        return root.IsNullOrEmpty() ? [] : [root];
     }
 
     public override DateTime GetCreationTime(string path) => throw ArchiveFileSystem.NoDateTime();

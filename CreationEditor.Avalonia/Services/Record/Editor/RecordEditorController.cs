@@ -86,7 +86,7 @@ public sealed class RecordEditorController : IRecordEditorController, IDisposabl
             .ToList();
 
         foreach (var (formKey, editorControl) in editorsToRemove) {
-            editorControl.EditorVM.Core.SaveCommand.Execute();
+            editorControl.EditorVM.Core.SaveCommand.Execute().SubscribePrimitives();
 
             _openRecordEditors.Remove(formKey);
         }

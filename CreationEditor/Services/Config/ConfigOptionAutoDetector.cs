@@ -51,7 +51,7 @@ public sealed class ConfigOptionAutoDetector(
             // Only populate options that are not set to something else already
             if (configValues.TryGetValue(option.Name, out var existing)
              && existing is string existingPath
-             && !string.IsNullOrWhiteSpace(existingPath)) {
+             && !existingPath.IsNullOrWhiteSpace()) {
                 continue;
             }
 

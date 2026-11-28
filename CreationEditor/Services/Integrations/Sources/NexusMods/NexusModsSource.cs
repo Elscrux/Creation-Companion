@@ -80,12 +80,12 @@ public sealed class NexusModsSource(
         }
 
         // Select the requested version, falling back to the latest version when no version was given.
-        var fileVersion = string.IsNullOrWhiteSpace(version)
+        var fileVersion = version.IsNullOrWhiteSpace()
             ? null
             : versions.Find(v => string.Equals(v.Version, version, StringComparison.OrdinalIgnoreCase));
         fileVersion ??= SelectLatestVersion(versions);
 
-        if (fileVersion is null || string.IsNullOrEmpty(fileVersion.Id) || string.IsNullOrEmpty(fileVersion.Name)) {
+        if (fileVersion is null || fileVersion.Id.IsNullOrEmpty() || fileVersion.Name.IsNullOrEmpty()) {
             return new Failed($"No downloadable file found for version '{version}'.");
         }
 
@@ -97,7 +97,7 @@ public sealed class NexusModsSource(
                 fileVersion.Name);
         }
 
-        if (string.IsNullOrEmpty(downloadUrl)) {
+        if (downloadUrl.IsNullOrEmpty()) {
             return new Failed($"Nexus Mods did not return a download link for '{fileVersion.Name}'.");
         }
 
@@ -133,7 +133,7 @@ public sealed class NexusModsSource(
             "No Nexus Mods API key was found on this machine.\n"
           + "Enter your personal API key (from https://www.nexusmods.com/settings/api-keys):",
             token: token);
-        if (string.IsNullOrWhiteSpace(enteredKey)) {
+        if (enteredKey.IsNullOrWhiteSpace()) {
             return null;
         }
 
@@ -155,7 +155,7 @@ public sealed class NexusModsSource(
             if (credentialCache.TryGet(ApiKeyPersona, out var credential)
              && credential is CredentialWithToken tokenCredential) {
                 var apiKey = tokenCredential.Token.WeakString;
-                if (!string.IsNullOrWhiteSpace(apiKey)) {
+                if (!apiKey.IsNullOrWhiteSpace()) {
                     return apiKey;
                 }
             }
@@ -244,9 +244,9 @@ public sealed class NexusModsSource(
 
         var disposition = response.Content.Headers.ContentDisposition?.FileNameStar
          ?? response.Content.Headers.ContentDisposition?.FileName;
-        if (!string.IsNullOrWhiteSpace(disposition)) {
+        if (!disposition.IsNullOrWhiteSpace()) {
             var extension = Path.GetExtension(disposition.Trim('"'));
-            if (!string.IsNullOrEmpty(extension)) {
+            if (!extension.IsNullOrEmpty()) {
                 return versionName + extension;
             }
         }
@@ -256,9 +256,9 @@ public sealed class NexusModsSource(
                 .Split('&')
                 .Select(p => p.Split('=', 2))
                 .FirstOrDefault(p => p.Length == 2 && p[0] == "name")?[1];
-            if (!string.IsNullOrWhiteSpace(nameParameter)) {
+            if (!nameParameter.IsNullOrWhiteSpace()) {
                 var extension = Path.GetExtension(Uri.UnescapeDataString(nameParameter));
-                if (!string.IsNullOrEmpty(extension)) {
+                if (!extension.IsNullOrEmpty()) {
                     return versionName + extension;
                 }
             }

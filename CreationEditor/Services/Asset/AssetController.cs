@@ -5,6 +5,7 @@ using CreationEditor.Services.Mutagen.Record;
 using CreationEditor.Services.Mutagen.References;
 using Mutagen.Bethesda.Assets;
 using Mutagen.Bethesda.Plugins.Assets;
+using Noggog;
 using Serilog;
 namespace CreationEditor.Services.Asset;
 

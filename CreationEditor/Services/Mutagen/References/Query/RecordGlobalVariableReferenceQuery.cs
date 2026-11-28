@@ -12,7 +12,7 @@ public sealed partial class RecordGlobalVariableReferenceQuery(IMutagenCommonAsp
     [GeneratedRegex(@"<Global(?:\.(?:Hour12|Minutes|Month|MonthWord|Day|WeekDay|Year|TimeSpan|Meridiem|Time))?=(\w+)>", RegexOptions.IgnoreCase)]
     public static partial Regex GlobalVariableRegex { get; }
 
-     public string Name => "Mod Global Variable Links";
+    public string Name => "Mod Global Variable Links";
 
     public string GetSourceName(IModGetter source) => source.ModKey.FileName;
 
@@ -74,7 +74,7 @@ public sealed partial class RecordGlobalVariableReferenceQuery(IMutagenCommonAsp
             foreach (var (_, text) in translatedString) {
                 foreach (Match match in GlobalVariableRegex.Matches(text)) {
                     var globalName = match.Groups[1].Value;
-                    if (string.IsNullOrWhiteSpace(globalName)) continue;
+                    if (globalName.IsNullOrWhiteSpace()) continue;
 
                     cache.Cache.GetOrAdd(globalName).Add(recordLink);
                 }
@@ -100,7 +100,7 @@ public sealed partial class RecordGlobalVariableReferenceQuery(IMutagenCommonAsp
             foreach (var (_, text) in translatedString) {
                 foreach (Match match in GlobalVariableRegex.Matches(text)) {
                     var globalName = match.Groups[1].Value;
-                    if (string.IsNullOrWhiteSpace(globalName)) continue;
+                    if (globalName.IsNullOrWhiteSpace()) continue;
 
                     yield return globalName;
                 }

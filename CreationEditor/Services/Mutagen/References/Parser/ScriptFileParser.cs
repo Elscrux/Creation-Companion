@@ -28,7 +28,7 @@ public sealed partial class ScriptFileParser(
                 var match = ScriptNameRegex.Match(line);
                 if (match.Success) {
                     var parentScriptName = match.Groups[2].Value;
-                    if (!string.IsNullOrWhiteSpace(parentScriptName)) {
+                    if (!parentScriptName.IsNullOrWhiteSpace()) {
                         var sourceFile = fileLink.FileSystem.Path.Combine("Scripts", "Source", parentScriptName + ".psc");
                         var sourceLink = assetTypeService.GetAssetLink(sourceFile);
                         if (sourceLink is not null) {

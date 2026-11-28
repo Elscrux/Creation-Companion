@@ -8,7 +8,7 @@ public sealed class ModItemListToStringConverter : IValueConverter {
         if (value is not IEnumerable<IModKeyed> modKeys) return null;
 
         var convert = string.Join(", ", modKeys.Select(x => x.ModKey.FileName));
-        if (string.IsNullOrEmpty(convert)) return "None";
+        if (convert.IsNullOrEmpty()) return "None";
 
         return convert;
 

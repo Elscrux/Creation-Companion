@@ -352,7 +352,7 @@ public partial class AFormKeyPicker : ActivatableTemplatedControl {
                     if (x.LinkCache is null) {
                         return new State(StatusIndicatorState.Passive, LinkCacheMissing, FormKey.Null, string.Empty);
                     }
-                    if (string.IsNullOrWhiteSpace(x.EditorID)) {
+                    if (x.EditorID.IsNullOrWhiteSpace()) {
                         return new State(StatusIndicatorState.Passive, "EditorID is empty. No lookup required", FormKey.Null, string.Empty);
                     }
 
@@ -449,7 +449,7 @@ public partial class AFormKeyPicker : ActivatableTemplatedControl {
             .ObserveOnTaskpool()
             .Select(x => {
                 try {
-                    if (string.IsNullOrWhiteSpace(x.Raw)) {
+                    if (x.Raw.IsNullOrWhiteSpace()) {
                         return new State(StatusIndicatorState.Passive, "Input is empty.  No lookup required", FormKey.Null, string.Empty);
                     }
 
@@ -611,10 +611,10 @@ public partial class AFormKeyPicker : ActivatableTemplatedControl {
                                                 return new Func<IMajorRecordIdentifierGetter, bool>(ident => {
                                                     if (data.Filter is not null && !data.Filter(ident.FormKey, ident.EditorID)) return false;
 
-                                                    if (string.IsNullOrWhiteSpace(data.EditorID)) return true;
+                                                    if (data.EditorID.IsNullOrWhiteSpace()) return true;
 
                                                     var editorID = data.NameSelector is null ? ident.EditorID : data.NameSelector(ident, data.LinkCache);
-                                                    return !string.IsNullOrWhiteSpace(editorID) && editorID.Contains(data.EditorID, StringComparison.OrdinalIgnoreCase);
+                                                    return !editorID.IsNullOrWhiteSpace() && editorID.Contains(data.EditorID, StringComparison.OrdinalIgnoreCase);
                                                 });
                                             });
                                     case FormKeyPickerSearchMode.FormKey:

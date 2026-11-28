@@ -101,7 +101,7 @@ public sealed partial class SearchVM : ViewModel {
                 IsBusy = true;
 
                 // Recents replace search results on an empty query; clear stale categories
-                if (string.IsNullOrWhiteSpace(text)) {
+                if (text.IsNullOrWhiteSpace()) {
                     Results.Clear();
                     ResetSelection();
                 }
@@ -128,7 +128,7 @@ public sealed partial class SearchVM : ViewModel {
     }
 
     private IObservable<SearchCategoryResult> ComputeResults(string? text) {
-        if (string.IsNullOrWhiteSpace(text)) {
+        if (text.IsNullOrWhiteSpace()) {
             var recents = GetRecentResults();
             return recents.Count == 0 ? Signal.Empty<SearchCategoryResult>() : Signal.Return(recents[0]);
         }
@@ -240,7 +240,7 @@ public sealed partial class SearchVM : ViewModel {
         _recentsService.Clear();
 
         // Recents are only visible on an empty query, and computing them needs no background work
-        if (!string.IsNullOrWhiteSpace(SearchText)) return;
+        if (!SearchText.IsNullOrWhiteSpace()) return;
 
         PublishResults(GetRecentResults());
     }

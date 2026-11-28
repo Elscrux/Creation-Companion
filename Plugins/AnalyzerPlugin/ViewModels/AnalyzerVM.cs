@@ -441,7 +441,7 @@ public sealed partial class AnalyzerVM : ViewModel {
         };
 
         static string EscapeCsvField(string field) {
-            if (string.IsNullOrEmpty(field)) {
+            if (field.IsNullOrEmpty()) {
                 return "\"\"";
             }
 

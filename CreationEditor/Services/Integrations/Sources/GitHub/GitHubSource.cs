@@ -43,7 +43,7 @@ public sealed class GitHubSource(
         }
 
         var asset = SelectAsset(release, integrationSourceDescriptor);
-        if (asset is null || string.IsNullOrEmpty(asset.Name) || string.IsNullOrEmpty(asset.BrowserDownloadUrl)) {
+        if (asset is null || asset.Name.IsNullOrEmpty() || asset.BrowserDownloadUrl.IsNullOrEmpty()) {
             return new Failed($"Release '{release.TagName}' has no downloadable assets.");
         }
 
@@ -66,7 +66,7 @@ public sealed class GitHubSource(
 
     private static GitHubAsset? SelectAsset(GitHubRelease release, GitHubIntegrationSourceDescriptor descriptor) {
         var pattern = descriptor.AssetNamePattern;
-        if (string.IsNullOrWhiteSpace(pattern)) return release.Assets.FirstOrDefault();
+        if (pattern.IsNullOrWhiteSpace()) return release.Assets.FirstOrDefault();
 
         return release.Assets.Find(asset => asset.Name is not null && MatchesPattern(asset.Name, pattern));
     }

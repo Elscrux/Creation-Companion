@@ -1,4 +1,5 @@
-﻿using Mutagen.Bethesda.Plugins;
+﻿using CreationEditor;
+using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Aspects;
 using Mutagen.Bethesda.Plugins.Records;
 namespace LeveledList.Model.Enchantments;
@@ -11,13 +12,13 @@ public sealed record EnchantmentTier(
     public string GetFullName(IMajorRecordGetter record) {
         if (record is not INamedGetter { Name: {} name }) return string.Empty;
 
-        if (string.IsNullOrEmpty(Prefix)) {
+        if (Prefix.IsNullOrEmpty()) {
             if (string.IsNullOrEmpty(Suffix)) return name;
 
             return $"{name} {Suffix}";
         }
 
-        if (string.IsNullOrEmpty(Suffix)) {
+        if (Suffix.IsNullOrEmpty()) {
             return $"{Prefix} {name}";
         }
 

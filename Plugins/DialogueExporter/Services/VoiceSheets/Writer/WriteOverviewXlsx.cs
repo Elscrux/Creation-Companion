@@ -18,7 +18,7 @@ public sealed class WriteOverviewXlsx(
         logger.Here().Verbose("Start writing overview voice sheet to {OutputFilePath}", outputFilePath);
 
         var directory = Path.GetDirectoryName(outputFilePath);
-        if (!string.IsNullOrEmpty(directory) && !fileSystem.Directory.Exists(directory)) {
+        if (!directory.IsNullOrEmpty() && !fileSystem.Directory.Exists(directory)) {
             fileSystem.Directory.CreateDirectory(directory);
         }
 
@@ -178,51 +178,43 @@ public sealed class WriteOverviewXlsx(
         return (uniqueLines, totalLines, questLines, nonQuestLines);
     }
 
-    private static Stylesheet CreateStylesheet() {
-        return new Stylesheet {
-            Fonts = new Fonts(
-                new Font(
-                    new FontName { Val = new StringValue("Arial") },
-                    new FontSize { Val = 10 }),
-                new Font(
-                    new Bold(),
-                    new FontName { Val = new StringValue("Arial") },
-                    new FontSize { Val = 10 })
-            ),
-            Fills = new Fills(new Fill(new PatternFill { PatternType = PatternValues.None })),
-            Borders = new Borders(new Border()),
-            CellFormats = new CellFormats(
-                new CellFormat { FontId = 0, ApplyFont = true },
-                new CellFormat { FontId = 1, ApplyFont = true }
-            ),
-        };
-    }
+    private static Stylesheet CreateStylesheet() => new() {
+        Fonts = new Fonts(
+            new Font(
+                new FontName { Val = new StringValue("Arial") },
+                new FontSize { Val = 10 }),
+            new Font(
+                new Bold(),
+                new FontName { Val = new StringValue("Arial") },
+                new FontSize { Val = 10 })
+        ),
+        Fills = new Fills(new Fill(new PatternFill { PatternType = PatternValues.None })),
+        Borders = new Borders(new Border()),
+        CellFormats = new CellFormats(
+            new CellFormat { FontId = 0, ApplyFont = true },
+            new CellFormat { FontId = 1, ApplyFont = true }
+        ),
+    };
 
-    private static Cell CreateTextCell(string cellReference, string text, uint styleIndex) {
-        return new Cell {
-            CellReference = cellReference,
-            DataType = CellValues.String,
-            CellValue = new CellValue(text),
-            StyleIndex = styleIndex,
-        };
-    }
+    private static Cell CreateTextCell(string cellReference, string text, uint styleIndex) => new() {
+        CellReference = cellReference,
+        DataType = CellValues.String,
+        CellValue = new CellValue(text),
+        StyleIndex = styleIndex,
+    };
 
-    private static Cell CreateNumberCell(string cellReference, double value, uint styleIndex) {
-        return new Cell {
-            CellReference = cellReference,
-            DataType = CellValues.Number,
-            CellValue = new CellValue(value.ToString(CultureInfo.InvariantCulture)),
-            StyleIndex = styleIndex,
-        };
-    }
+    private static Cell CreateNumberCell(string cellReference, double value, uint styleIndex) => new() {
+        CellReference = cellReference,
+        DataType = CellValues.Number,
+        CellValue = new CellValue(value.ToString(CultureInfo.InvariantCulture)),
+        StyleIndex = styleIndex,
+    };
 
-    private static Comment CreateComment(string cellReference, string text) {
-        return new Comment {
-            Reference = cellReference,
-            AuthorId = 0,
-            CommentText = new CommentText(new Run(new Text(text)))
-        };
-    }
+    private static Comment CreateComment(string cellReference, string text) => new() {
+        Reference = cellReference,
+        AuthorId = 0,
+        CommentText = new CommentText(new Run(new Text(text))),
+    };
 
     private static string BuildCommentText(IEnumerable<ExportLine> lines) {
         var transformedLines = lines
@@ -242,9 +234,7 @@ public sealed class WriteOverviewXlsx(
         return (speakerCellRef, uniqueCellRef, totalCellRef, questCellRef, nonQuestCellRef);
     }
 
-    private static string UniqueLine(ExportLine l) {
-        return l.Line;
-    }
+    private static string UniqueLine(ExportLine l) => l.Line;
 
     private static bool IsQuestLine(ExportLine x) => x.Quest.EditorID?.Contains("Dialogue", StringComparison.OrdinalIgnoreCase) is not true;
 }

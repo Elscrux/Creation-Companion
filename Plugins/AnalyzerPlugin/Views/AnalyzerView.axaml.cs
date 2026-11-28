@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using CreationEditor;
 using Mutagen.Bethesda.Analyzers.Reporting.Handlers;
 using ReactiveUI.Avalonia;
 namespace AnalyzerPlugin.Views;
@@ -11,9 +12,7 @@ public partial class AnalyzerView : ReactiveUserControl<AnalyzerVM> {
         InitializeComponent();
     }
 
-    public AnalyzerView(AnalyzerVM vm) : this() {
-        DataContext = ViewModel = vm;
-    }
+    public AnalyzerView(AnalyzerVM vm) : this() => DataContext = ViewModel = vm;
 
     public async Task SetupFilePickerFunction() {
         var topLevel = TopLevel.GetTopLevel(this);
@@ -25,13 +24,13 @@ public partial class AnalyzerView : ReactiveUserControl<AnalyzerVM> {
             DefaultExtension = ".csv",
             FileTypeChoices = [
                 new FilePickerFileType("CSV Files") { Patterns = ["*.csv"] },
-            ]
+            ],
         };
 
         var file = await topLevel.StorageProvider.SaveFilePickerAsync(filePickerOptions);
 
         var path = file?.Path.LocalPath;
-        if (string.IsNullOrEmpty(path)) return;
+        if (path.IsNullOrEmpty()) return;
 
         ViewModel?.ExportCsv(path);
     }

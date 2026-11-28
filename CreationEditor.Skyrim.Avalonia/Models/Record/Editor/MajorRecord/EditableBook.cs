@@ -69,7 +69,7 @@ public sealed partial class EditableBook : Book, IEditableRecord<Book> {
 
     public void CopyTo(Book book) {
         book.DeepCopyIn(this);
-        book.Description = Description is null || Description.All(x => string.IsNullOrEmpty(x.Value)) ? null : Description;
+        book.Description = Description is null || Description.All(x => x.Value.IsNullOrEmpty()) ? null : Description;
         book.Teaches = TeachesOption switch {
             BookTeaches.Nothing => new BookTeachesNothing {
                 RawContent = uint.MaxValue,

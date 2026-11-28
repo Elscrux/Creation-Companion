@@ -89,7 +89,7 @@ public sealed class LipGeneratorWrapper(IFileSystem fileSystem, ILogger logger, 
         var lipAnimSpeed = config.TryGetStruct(LipGeneratorWrapperRuntimeConfig.LipAnimSpeedOption);
         var lipAnimDelay = config.TryGetStruct(LipGeneratorWrapperRuntimeConfig.LipAnimDelayOption);
 
-        if (string.IsNullOrEmpty(toolPath) || !fileSystem.File.Exists(toolPath)) {
+        if (toolPath.IsNullOrEmpty() || !fileSystem.File.Exists(toolPath)) {
             return new IntegrationRunResult(false, $"LipGenerator executable not found at: {toolPath}");
         }
 

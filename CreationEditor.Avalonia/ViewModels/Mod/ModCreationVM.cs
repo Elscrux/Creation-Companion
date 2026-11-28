@@ -51,7 +51,7 @@ public sealed partial class ModCreationVM : ValidatableViewModel {
 
         this.ValidationRule(
             x => x.NewModName,
-            name => string.IsNullOrWhiteSpace(name) || name.IndexOfAny(_fileSystem.Path.GetInvalidFileNameChars()) == -1,
+            name => name.IsNullOrWhiteSpace() || name.IndexOfAny(_fileSystem.Path.GetInvalidFileNameChars()) == -1,
             name => {
                 var index = name!.IndexOfAny(_fileSystem.Path.GetInvalidFileNameChars());
                 return $"Name contains invalid character {name[index]}";
@@ -60,7 +60,7 @@ public sealed partial class ModCreationVM : ValidatableViewModel {
 
     [ReactiveCommand(CanExecute = nameof(IsValid))]
     private IMod CreateMod() {
-        var modKey = string.IsNullOrWhiteSpace(NewModName) ? new ModKey(ModNamePlaceholderText, NewModType) : new ModKey(NewModName, NewModType);
+        var modKey = NewModName.IsNullOrWhiteSpace() ? new ModKey(ModNamePlaceholderText, NewModType) : new ModKey(NewModName, NewModType);
         NewModName = null;
         return _editorEnvironment.AddNewMutableMod(modKey);
     }
@@ -80,7 +80,7 @@ public sealed partial class ModCreationVM : ValidatableViewModel {
     }
 
     private bool NameIsFree(string? modName, IEnumerable<ModKey> loadOrder) {
-        if (string.IsNullOrWhiteSpace(modName)) return true;
+        if (modName.IsNullOrWhiteSpace()) return true;
         if (loadOrder.Any(modKey => string.Equals(modKey.Name, modName, StringComparison.OrdinalIgnoreCase))) return false;
 
         return !ModExistsOnDisk(modName);

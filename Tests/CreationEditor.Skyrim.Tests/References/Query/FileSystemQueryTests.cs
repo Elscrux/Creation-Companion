@@ -25,7 +25,7 @@ public sealed class FileSystemQueryTests {
     private static void WriteFile(IFileSystem fileSystem, string relativePath, string content) {
         var fullPath = fileSystem.Path.Combine(DataDirectory, relativePath);
         var directory = fileSystem.Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrEmpty(directory)) fileSystem.Directory.CreateDirectory(directory);
+        if (!directory.IsNullOrEmpty()) fileSystem.Directory.CreateDirectory(directory);
         fileSystem.File.WriteAllText(fullPath, content);
     }
 

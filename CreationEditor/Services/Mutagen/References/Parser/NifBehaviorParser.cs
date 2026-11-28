@@ -25,7 +25,7 @@ public sealed class NifBehaviorParser(
 
             foreach (var bsBehaviorGraphExtraData in nif.Blocks.OfType<BSBehaviorGraphExtraData>()) {
                 if (bsBehaviorGraphExtraData.BehaviourGraphFile is null) continue;
-                if (string.IsNullOrEmpty(bsBehaviorGraphExtraData.BehaviourGraphFile.String)) continue;
+                if (bsBehaviorGraphExtraData.BehaviourGraphFile.String.IsNullOrEmpty()) continue;
 
                 results.Add(bsBehaviorGraphExtraData.BehaviourGraphFile.String);
             }

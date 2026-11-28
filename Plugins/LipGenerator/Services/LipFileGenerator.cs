@@ -156,7 +156,7 @@ public sealed class LipFileGenerator(
                     }
 
                     // Generate the lip using the configured lip generator integration
-                    if (!string.IsNullOrWhiteSpace(text)) {
+                    if (!text.IsNullOrWhiteSpace()) {
                         var lipResult = lipGenerator.GenerateLip(voiceFullPath, text, lipGeneratorConfig.ConfigValues, CancellationToken.None).GetAwaiter().GetResult();
                         if (!lipResult.Succeeded) {
                             logger.Here().Warning("Lip generation failed for {WavPath}: {Message}", voiceFullPath, lipResult.Message);

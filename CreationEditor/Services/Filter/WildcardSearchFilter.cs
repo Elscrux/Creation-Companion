@@ -4,7 +4,7 @@ public sealed class WildcardSearchFilter : ISearchFilter {
     private const char SplitChar = '*';
 
     public bool Filter(string content, string searchTerm) {
-        if (string.IsNullOrWhiteSpace(searchTerm)) return true;
+        if (searchTerm.IsNullOrWhiteSpace()) return true;
 
         var contentSpan = content.AsSpan();
         var searchTermSpan = searchTerm.AsSpan();

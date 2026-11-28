@@ -1,6 +1,8 @@
-﻿using CreationEditor.Avalonia.ViewModels;
+﻿using CreationEditor;
+using CreationEditor.Avalonia.ViewModels;
 using ReactiveUI;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using ReleasePipeline.Models;
 using ReleasePipeline.Services;
@@ -64,7 +66,7 @@ public sealed partial class PipelineCardVM : ViewModel {
         this.WhenAnyValue(x => x.Name)
             .Where(name => name != previousName)
             .SubscribePrimitives(name => {
-                if (string.IsNullOrWhiteSpace(name)) {
+                if (name.IsNullOrWhiteSpace()) {
                     Name = previousName;
                     return;
                 }
@@ -128,7 +130,7 @@ public sealed partial class PipelineCardVM : ViewModel {
         step.ViewingRun = false;
 
         // Run the pipeline on the thread pool so the UI thread stays responsive.
-        await Task.Run(() => Run.StartCommand.Execute());
+        await Task.Run(async () => await Run.StartCommand.Execute());
     }
 
     [ReactiveCommand(CanExecute = nameof(IsRunning))]

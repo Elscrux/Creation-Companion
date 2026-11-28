@@ -181,7 +181,7 @@ public sealed class HtmlConverter(
                     inlinedTextBlock.Inlines.AddRange(inlines);
                     break;
                 case TextBlock text:
-                    if (string.IsNullOrEmpty(text.Text)) break;
+                    if (text.Text.IsNullOrEmpty()) break;
 
                     inlinedTextBlock.Inlines.Add(new Run {
                         Theme = text.Theme,
@@ -250,10 +250,12 @@ public sealed class HtmlConverter(
     private IEnumerable<Control> ProcessText(string nodeText, TextOptions textOptions) {
         // Handle spaces before and after [pagebreak]
         const string pagebreak = "[pagebreak]";
-        while (nodeText.Contains(" " + pagebreak, StringComparison.OrdinalIgnoreCase))
+        while (nodeText.Contains(" " + pagebreak, StringComparison.OrdinalIgnoreCase)) {
             nodeText = nodeText.Replace(" " + pagebreak, pagebreak, StringComparison.OrdinalIgnoreCase);
-        while (nodeText.Contains(pagebreak + " ", StringComparison.OrdinalIgnoreCase))
+        }
+        while (nodeText.Contains(pagebreak + " ", StringComparison.OrdinalIgnoreCase)) {
             nodeText = nodeText.Replace(pagebreak + " ", pagebreak, StringComparison.OrdinalIgnoreCase);
+        }
 
         // Add newlines around pagebreaks to ensure the split works in all valid cases
         if (nodeText.StartsWith(pagebreak, StringComparison.OrdinalIgnoreCase)) nodeText = "\n" + nodeText;
@@ -268,7 +270,7 @@ public sealed class HtmlConverter(
                 // At the start of a new page, add a separator
                 yield return new Separator();
 
-                if (string.IsNullOrEmpty(text)) yield break;
+                if (text.IsNullOrEmpty()) yield break;
             }
 
             // Splitting on \n will create two text blocks instead of one

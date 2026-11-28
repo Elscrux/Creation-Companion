@@ -1,5 +1,6 @@
 ﻿using Avalonia.Data.Converters;
 using Avalonia.Media;
+using CreationEditor;
 using CreationEditor.Services.Integrations.Sources;
 using FluentAvalonia.UI.Controls;
 using ReleasePipeline.Models.Actions;
@@ -49,5 +50,5 @@ public static class RunStatusConverters {
 
     /// <summary>True when a message is present (used to show/hide the info line)</summary>
     public static readonly FuncValueConverter<string?, bool> HasMessage
-        = new(message => !string.IsNullOrWhiteSpace(message));
+        = new(message => !message.IsNullOrWhiteSpace());
 }

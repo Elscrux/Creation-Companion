@@ -93,7 +93,7 @@ public sealed class TexConv(IFileSystem fileSystem, ILogger logger, ConfigValues
         }
 
         var toolPath = registrationConfigValues.Get(TexConvRegistrationConfig.ToolPathOption);
-        if (string.IsNullOrEmpty(toolPath) || !fileSystem.File.Exists(toolPath)) {
+        if (toolPath.IsNullOrEmpty() || !fileSystem.File.Exists(toolPath)) {
             return TextureProcessResult.Fail($"TexConv executable not found at: {toolPath}");
         }
 
@@ -163,7 +163,5 @@ public sealed class TexConv(IFileSystem fileSystem, ILogger logger, ConfigValues
         string targetFolder,
         TextureFormat targetFormat,
         ConfigValues config,
-        CancellationToken token) {
-        return ProcessTexture(sourceFilePath, targetFolder, targetFormat, null, null, config, token);
-    }
+        CancellationToken token) => ProcessTexture(sourceFilePath, targetFolder, targetFormat, null, null, config, token);
 }

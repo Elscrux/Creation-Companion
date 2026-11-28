@@ -21,7 +21,7 @@ public sealed class ScriptFileParserTests {
     private static DataSourceFileLink CreateScriptFile(MockFileSystem fileSystem, FileSystemDataSource dataSource, string relativePath, string content) {
         var link = new DataSourceFileLink(dataSource, relativePath);
         var directory = fileSystem.Path.GetDirectoryName(link.FullPath);
-        if (!string.IsNullOrEmpty(directory)) fileSystem.Directory.CreateDirectory(directory);
+        if (!directory.IsNullOrEmpty()) fileSystem.Directory.CreateDirectory(directory);
         fileSystem.File.WriteAllText(link.FullPath, content);
         return link;
     }

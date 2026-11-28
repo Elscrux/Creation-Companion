@@ -68,7 +68,7 @@ public sealed class XwmEncoderWrapper(ILogger logger, IFileSystem fileSystem, Co
         ConfigValues config,
         CancellationToken token) {
         var toolPath = registrationConfigValues.Get(XwmEncoderWrapperRegistrationConfig.ToolPathOption);
-        if (string.IsNullOrEmpty(toolPath)) {
+        if (toolPath.IsNullOrEmpty()) {
             return new IntegrationRunResult(false, $"xwmaencode executable not found at: {toolPath}");
         }
 
@@ -116,7 +116,7 @@ public sealed class XwmEncoderWrapper(ILogger logger, IFileSystem fileSystem, Co
 
     public async Task<IntegrationRunResult> Decode(string encodedPath, string targetPath, ConfigValues config, CancellationToken token) {
         var toolPath = registrationConfigValues.Get(XwmEncoderWrapperRegistrationConfig.ToolPathOption);
-        if (string.IsNullOrEmpty(toolPath)) {
+        if (toolPath.IsNullOrEmpty()) {
             return new IntegrationRunResult(false, $"xwmaencode executable not found at: {toolPath}");
         }
 

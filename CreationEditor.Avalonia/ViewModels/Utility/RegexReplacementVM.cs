@@ -17,7 +17,7 @@ public sealed partial class RegexReplacementVM : ViewModel {
     }
 
     public string Replace(string name) {
-        if (string.IsNullOrWhiteSpace(Pattern)) return name;
+        if (Pattern.IsNullOrWhiteSpace()) return name;
 
         return Regex.Replace(name, Pattern, Replacement);
     }

@@ -129,7 +129,7 @@ public sealed class BSArch(IFileSystem fileSystem, ILogger logger, IGameReleaseC
         }
 
         var toolPath = registrationConfigValues.Get(BSArchRegistrationConfig.ToolPathOption);
-        if (string.IsNullOrEmpty(toolPath) || !fileSystem.File.Exists(toolPath)) {
+        if (toolPath.IsNullOrEmpty() || !fileSystem.File.Exists(toolPath)) {
             return new IntegrationRunResult(false, $"BSArch executable not found at: {toolPath}");
         }
 
@@ -181,7 +181,7 @@ public sealed class BSArch(IFileSystem fileSystem, ILogger logger, IGameReleaseC
             }
 
             // File filters.
-            if (!string.IsNullOrWhiteSpace(filters)) {
+            if (!filters.IsNullOrWhiteSpace()) {
                 arguments += $" -f:{filters}";
             }
 
@@ -196,11 +196,11 @@ public sealed class BSArch(IFileSystem fileSystem, ILogger logger, IGameReleaseC
             }
 
             // Archive and file flag overrides.
-            if (!string.IsNullOrWhiteSpace(archiveFlags)) {
+            if (!archiveFlags.IsNullOrWhiteSpace()) {
                 arguments += $" -af:{archiveFlags}";
             }
 
-            if (!string.IsNullOrWhiteSpace(fileFlags)) {
+            if (!fileFlags.IsNullOrWhiteSpace()) {
                 arguments += $" -ff:{fileFlags}";
             }
 
@@ -267,7 +267,7 @@ public sealed class BSArch(IFileSystem fileSystem, ILogger logger, IGameReleaseC
         Func<string, string?, string> buildArguments,
         CancellationToken token) {
         var targetDirectory = fileSystem.Path.GetDirectoryName(targetArchivePath);
-        if (string.IsNullOrEmpty(targetDirectory)) {
+        if (targetDirectory.IsNullOrEmpty()) {
             return new IntegrationRunResult(false, $"Invalid archive path: {targetArchivePath}");
         }
 

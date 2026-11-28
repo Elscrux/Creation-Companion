@@ -265,7 +265,7 @@ public sealed class DockLayoutPersistence(
     private static bool IsSplitterBand(DockGrid dockGrid, GridLength length) => length.IsAbsolute && length.Value < dockGrid.MinLayoutSize;
 
     private static GridLength ParseGridLength(string value) {
-        if (string.IsNullOrEmpty(value)) return GridLength.Star;
+        if (value.IsNullOrEmpty()) return GridLength.Star;
 
         if (value.EndsWith('*')) {
             var number = value[..^1];

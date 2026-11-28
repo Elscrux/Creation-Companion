@@ -89,7 +89,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
             new ContextAction(
                 context => context is
                         { SelectedRecords: [{ ReferencedRecord.Record: IModeledGetter { Model.File.DataRelativePath: var rawFilePath } }], SelectedAssets.Count: 0 }
-                 && !string.IsNullOrWhiteSpace(rawFilePath.Path),
+                 && !rawFilePath.Path.IsNullOrWhiteSpace(),
                 50,
                 ContextActionGroup.Linking,
                 GoToAssetCommand,
@@ -520,7 +520,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                             try {
                                 return values.IsRegex
                                     ? Regex.Replace(currentPath, values.FromValue, values.ToValue)
-                                    : string.IsNullOrEmpty(values.FromValue)
+                                    : values.FromValue.IsNullOrEmpty()
                                         ? currentPath
                                         : currentPath.Replace(values.FromValue, values.ToValue, DataRelativePath.PathComparison);
                             } catch (Exception e) {
@@ -558,7 +558,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                         regexError = ex.Message;
                     }
                 } else {
-                    if (!string.IsNullOrEmpty(values.FromValue)) {
+                    if (!values.FromValue.IsNullOrEmpty()) {
                         replacements = textures.Select(path => path.Replace(values.FromValue, values.ToValue, DataRelativePath.PathComparison)).ToArray();
                     } else {
                         replacements = textures;
@@ -617,7 +617,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                             return Regex.Replace(path, fromTextBox.Text ?? string.Empty, toTextBox.Text ?? string.Empty);
                         }
 
-                        return string.IsNullOrEmpty(fromTextBox.Text)
+                        return fromTextBox.Text.IsNullOrEmpty()
                             ? path
                             : path.Replace(fromTextBox.Text ?? string.Empty, toTextBox.Text ?? string.Empty, DataRelativePath.PathComparison);
                     });
@@ -631,7 +631,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
                      && !string.Equals(path, Regex.Replace(path, fromValue, toValue), DataRelativePath.PathComparison);
                 }
 
-                return !string.IsNullOrEmpty(fromValue)
+                return !fromValue.IsNullOrEmpty()
                  && !string.Equals(path, path.Replace(fromValue, toValue, DataRelativePath.PathComparison), DataRelativePath.PathComparison);
             } catch (Exception) {
                 // If the regex is invalid, just show all textures without highlights

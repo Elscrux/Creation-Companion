@@ -81,7 +81,7 @@ public sealed partial class RecordSearchSource : ISearchItemSource {
 
     private SearchItem CreateItem(IMajorRecordGetter record, ILinkCache linkCache) {
         var typeName = _mutagenTypeProvider.GetTypeName(record.Type);
-        var title = string.IsNullOrEmpty(record.EditorID) ? record.FormKey.ToString() : record.EditorID;
+        var title = record.EditorID.IsNullOrEmpty() ? record.FormKey.ToString() : record.EditorID;
         var formKey = record.FormKey;
 
         return new SearchItem(

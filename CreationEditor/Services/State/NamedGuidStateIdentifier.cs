@@ -15,7 +15,7 @@ public sealed class NamedGuidStateIdentifier : IStateIdentifier<NamedGuid> {
 
         return new NamedGuid(Guid.Parse(guidSpan), name.ToString());
     }
-    public string AsFileName(NamedGuid t) => string.IsNullOrEmpty(t.Name)
+    public string AsFileName(NamedGuid t) => t.Name.IsNullOrEmpty()
         ? t.Id.ToString()
         : t.Name + Separator + t.Id;
 }

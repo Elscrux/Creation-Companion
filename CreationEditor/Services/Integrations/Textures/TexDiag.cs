@@ -42,12 +42,12 @@ public sealed class TexDiag(IFileSystem fileSystem, ILogger logger, ConfigValues
     public IntegrationDescriptor Descriptor => StaticDescriptor;
 
     public async Task<TextureInfoResult> GetTextureInfo(string wildcard, CancellationToken token) {
-        if (string.IsNullOrEmpty(wildcard)) {
+        if (wildcard.IsNullOrEmpty()) {
             return TextureInfoResult.Fail("No wildcard provided.");
         }
 
         var toolPath = registrationConfigValues.Get(TexDiagRegistrationConfig.ToolPathOption);
-        if (string.IsNullOrEmpty(toolPath) || !fileSystem.File.Exists(toolPath)) {
+        if (toolPath.IsNullOrEmpty() || !fileSystem.File.Exists(toolPath)) {
             return TextureInfoResult.Fail($"TexDiag executable not found at: {toolPath}");
         }
 

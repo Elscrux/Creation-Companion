@@ -53,7 +53,7 @@ public sealed class NifTextureParser(
             if (asset is null) return;
 
             var assetString = asset.Content;
-            if (string.IsNullOrEmpty(assetString)) return;
+            if (assetString.IsNullOrEmpty()) return;
 
             results.Add(assetString);
         }

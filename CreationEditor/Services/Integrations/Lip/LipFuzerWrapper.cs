@@ -68,14 +68,14 @@ public sealed class LipFuzerWrapper(IFileSystem fileSystem, ILogger logger, Conf
         ConfigValues config,
         CancellationToken token) {
         var toolPath = registrationConfigValues.Get(LipFuzerWrapperRegistrationConfig.ToolPathOption);
-        if (string.IsNullOrEmpty(toolPath) || !fileSystem.File.Exists(toolPath)) {
+        if (toolPath.IsNullOrEmpty() || !fileSystem.File.Exists(toolPath)) {
             return new IntegrationRunResult(false, $"LipFuzer executable not found at: {toolPath}");
         }
 
         var arguments = $"-s \"{dir}\" -d \"{dir}\" {extraArgs}";
 
         var audioExt = config.TryGet(LipFuzerWrapperRuntimeRuntimeConfig.AudioExtensionOption);
-        if (!string.IsNullOrEmpty(audioExt)) {
+        if (!audioExt.IsNullOrEmpty()) {
             arguments += $" -a {audioExt}";
         }
 
@@ -116,7 +116,7 @@ public sealed class LipFuzerWrapper(IFileSystem fileSystem, ILogger logger, Conf
 
     public async Task<IntegrationRunResult> ExtractFuz(string dir, string extraArgs, ConfigValues config, CancellationToken token) {
         var toolPath = registrationConfigValues.Get(LipFuzerWrapperRegistrationConfig.ToolPathOption);
-        if (string.IsNullOrEmpty(toolPath) || !fileSystem.File.Exists(toolPath)) {
+        if (toolPath.IsNullOrEmpty() || !fileSystem.File.Exists(toolPath)) {
             return new IntegrationRunResult(false, $"LipFuzer executable not found at: {toolPath}");
         }
 

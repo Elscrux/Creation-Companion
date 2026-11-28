@@ -1,4 +1,5 @@
 ﻿using System.Runtime.InteropServices;
+using CreationEditor;
 using Mutagen.Bethesda.Plugins;
 using ReactiveUI.Primitives.Disposables;
 namespace ProjectBSE.Interop;
@@ -10,7 +11,7 @@ public static class InteropUtility {
             for (var i = 0; i < count; i++) {
                 var ptr = Marshal.ReadIntPtr(pointer, i * IntPtr.Size);
                 var str = Marshal.PtrToStringAnsi(ptr);
-                managedArray[i] = string.IsNullOrWhiteSpace(str) ? FormKey.Null : FormKey.Factory(str);
+                managedArray[i] = str.IsNullOrWhiteSpace() ? FormKey.Null : FormKey.Factory(str);
             }
             return managedArray;
         }

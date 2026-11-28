@@ -1,4 +1,5 @@
 ﻿using System.Text.RegularExpressions;
+using CreationEditor;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
 using CreationEditor.Services.Integrations.Textures;
@@ -88,7 +89,7 @@ public sealed class TextureRule : IConfigDefinition {
     /// </summary>
     public bool Matches(ConfigValues configValues, TextureInfo info, string relativePath) {
         var pathPattern = configValues.Get(SourcePathPatternOption);
-        if (!string.IsNullOrWhiteSpace(pathPattern) && !MatchesGlob(relativePath, pathPattern)) return false;
+        if (!pathPattern.IsNullOrWhiteSpace() && !MatchesGlob(relativePath, pathPattern)) return false;
 
         var sourceFormat = configValues.TryGetStruct<TextureFormat>(SourceFormatOption);
         if (sourceFormat.HasValue && !info.FormatName.Equals(sourceFormat.ToString(), StringComparison.OrdinalIgnoreCase)) return false;

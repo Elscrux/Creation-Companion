@@ -19,7 +19,7 @@ public sealed class FuzzySearchRanker : ISearchRanker {
     private static readonly char[] Separators = [' ', '_', '-', '.', '/', '\\', '(', ')', '[', ']'];
 
     public SearchMatch? Match(string content, string query, double weight = 1.0) {
-        if (string.IsNullOrWhiteSpace(query) || string.IsNullOrEmpty(content)) return null;
+        if (query.IsNullOrWhiteSpace() || content.IsNullOrEmpty()) return null;
 
         var terms = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (terms.Length == 0) return null;

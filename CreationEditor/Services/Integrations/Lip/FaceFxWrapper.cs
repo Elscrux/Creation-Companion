@@ -64,10 +64,10 @@ public sealed class FaceFxWrapper(IFileSystem fileSystem, ILogger logger, Config
         var fonixDataPath = registrationConfigValues.Get(FaceFxWrapperRegistrationConfig.FonixDataOption);
         var language = config.Get<Language>(FaceFxWrapperRuntimeConfig.LanguageOption);
 
-        if (string.IsNullOrEmpty(toolPath) || !fileSystem.File.Exists(toolPath)) {
+        if (toolPath.IsNullOrEmpty() || !fileSystem.File.Exists(toolPath)) {
             return new IntegrationRunResult(false, $"FaceFXWrapper executable not found at: {toolPath}");
         }
-        if (string.IsNullOrEmpty(fonixDataPath) || !fileSystem.File.Exists(fonixDataPath)) {
+        if (fonixDataPath.IsNullOrEmpty() || !fileSystem.File.Exists(fonixDataPath)) {
             return new IntegrationRunResult(false, $"FonixData.cdf not found at: {fonixDataPath}");
         }
 
