@@ -12,7 +12,7 @@ public sealed partial class ModKeyConfigOptionVM(ModKeyConfigOption option, Sing
 
     public SingleModPickerVM ModPicker { get; } = singleModPickerVM;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial ModKey ModKey { get; set; } = option.DefaultValue;
 

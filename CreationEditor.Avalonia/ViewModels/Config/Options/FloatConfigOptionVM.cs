@@ -8,7 +8,7 @@ public sealed partial class FloatConfigOptionVM(FloatConfigOption option) : View
     public IConfigOption Option => FloatOption;
     public FloatConfigOption FloatOption { get; } = option;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial float Float { get; set; } = option.DefaultValue;
 

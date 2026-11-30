@@ -11,7 +11,7 @@ public sealed partial class FileConfigOptionVM(
     public IConfigOption Option => FileOption;
     public FileConfigOption FileOption { get; } = option;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial string FilePath { get; set; } = option.DefaultValue;
 

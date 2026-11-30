@@ -18,12 +18,14 @@ public sealed class ListConfigOption<TDefinition>(
     string name,
     string? description = null,
     bool isOptional = false,
+    bool isOptionalInitiallyActive = false,
     Func<IReadOnlyList<ConfiguredValues<TDefinition>>, ConfigOptionValidationError?>? validate = null)
     : IListConfigOption, IConfigOption<IReadOnlyList<ConfiguredValues<TDefinition>>>
     where TDefinition : IConfigDefinition, new() {
     public string Name { get; } = name;
     public string? Description { get; } = description;
     public bool IsOptional { get; } = isOptional;
+    public bool IsOptionalInitiallyActive { get; } = isOptionalInitiallyActive;
     public IReadOnlyList<ConfiguredValues<TDefinition>> DefaultValue { get; } = [];
     public object DefaultObjectValue => DefaultValue;
     public Type ValueType => typeof(List<ConfiguredValues<TDefinition>>);

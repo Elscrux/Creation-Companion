@@ -24,7 +24,8 @@ public sealed class LipGeneratorConfig : IConfigDefinition {
         "Audio Encoder",
         typeof(IAudioEncoder),
         " If no audio encoder is selected, the available original WAV files will be used to fuze lips files without additional compression",
-        isOptional: true
+        isOptional: true,
+        isOptionalInitiallyActive: true
     );
 
     public IReadOnlyList<IConfigOption> Options { get; } = [

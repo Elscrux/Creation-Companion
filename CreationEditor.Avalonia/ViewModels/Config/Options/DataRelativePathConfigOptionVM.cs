@@ -9,7 +9,7 @@ public sealed partial class DataRelativePathConfigOptionVM(DataRelativePathConfi
     public IConfigOption Option => DataRelativePathOption;
     public DataRelativePathConfigOption DataRelativePathOption { get; } = option;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial DataRelativePath DataRelativePath { get; set; } = option.DefaultValue;
 

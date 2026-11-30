@@ -8,7 +8,7 @@ public sealed partial class BoolConfigOptionVM(BoolConfigOption option) : ViewMo
     public IConfigOption Option => BoolOption;
     public BoolConfigOption BoolOption { get; } = option;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial bool State { get; set; } = option.DefaultValue;
 

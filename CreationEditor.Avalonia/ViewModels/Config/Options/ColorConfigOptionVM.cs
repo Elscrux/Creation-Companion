@@ -9,7 +9,7 @@ public sealed partial class ColorConfigOptionVM(ColorConfigOption option) : View
     public IConfigOption Option => ColorOption;
     public ColorConfigOption ColorOption { get; } = option;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial Color Color { get; set; } = new(option.DefaultValue.A, option.DefaultValue.R, option.DefaultValue.G, option.DefaultValue.B);
 

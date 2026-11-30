@@ -8,7 +8,7 @@ public sealed partial class TextConfigOptionVM(TextConfigOption option) : ViewMo
     public IConfigOption Option => TextOption;
     public TextConfigOption TextOption { get; } = option;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial string Text { get; set; } = option.DefaultValue;
 

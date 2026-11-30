@@ -1,9 +1,15 @@
-﻿namespace CreationEditor.Services.Config;
+namespace CreationEditor.Services.Config;
 
 public interface IConfigOption {
     string Name { get; }
     string? Description { get; }
     bool IsOptional { get; }
+
+    /// <summary>
+    /// Whether an optional option is enabled (active) by default.
+    /// Ignored for non-optional options, which are always active.
+    /// </summary>
+    bool IsOptionalInitiallyActive { get; }
     object DefaultObjectValue { get; }
     Type ValueType { get; }
 }

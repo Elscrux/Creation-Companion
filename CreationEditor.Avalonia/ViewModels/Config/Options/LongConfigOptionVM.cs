@@ -8,7 +8,7 @@ public sealed partial class LongConfigOptionVM(LongConfigOption option) : ViewMo
     public IConfigOption Option => LongOption;
     public LongConfigOption LongOption { get; } = option;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial long Long { get; set; } = option.DefaultValue;
 

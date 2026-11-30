@@ -1,4 +1,4 @@
-﻿using CreationEditor.Avalonia.Services.Integrations;
+using CreationEditor.Avalonia.Services.Integrations;
 using CreationEditor.Avalonia.ViewModels.Integrations;
 using CreationEditor.Services.Config;
 using CreationEditor.Services.Config.Options;
@@ -54,7 +54,7 @@ public sealed partial class IntegrationConfigOptionVM : ViewModel, IConfigOption
         _configVMFactory = configVMFactory;
         _integrationsWindowService = integrationsWindowService;
         IntegrationOption = option;
-        IsActive = !option.IsOptional;
+        IsActive = !option.IsOptional || option.IsOptionalInitiallyActive;
 
         var selectedIntegrationId = (option.DefaultObjectValue as IntegrationConfiguration)?.IntegrationId;
         RefreshIntegrations(selectedIntegrationId);

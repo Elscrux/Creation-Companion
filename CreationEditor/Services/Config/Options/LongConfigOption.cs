@@ -8,11 +8,13 @@ public sealed class LongConfigOption(
     long maxValue = long.MaxValue,
     long increment = 1,
     bool isOptional = false,
+    bool isOptionalInitiallyActive = false,
     Func<long, ConfigOptionValidationError?>? validate = null)
     : IConfigOption<long> {
     public string Name { get; } = name;
     public string? Description { get; } = description;
     public bool IsOptional { get; } = isOptional;
+    public bool IsOptionalInitiallyActive { get; } = isOptionalInitiallyActive;
     public long DefaultValue => defaultValue;
     public object DefaultObjectValue => defaultValue;
     public long MinValue { get; } = minValue;

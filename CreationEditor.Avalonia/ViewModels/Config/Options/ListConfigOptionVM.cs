@@ -83,7 +83,7 @@ public sealed partial class ListConfigOptionVM : ViewModel, IConfigOptionVM {
     public ListConfigOptionVM(IListConfigOption option, IConfigVMFactory configVMFactory) {
         ListOption = option;
         _configVMFactory = configVMFactory;
-        IsActive = !option.IsOptional;
+        IsActive = !option.IsOptional || option.IsOptionalInitiallyActive;
 
         Items.Events().CollectionChanged
             .SubscribePrimitives(_ => _valueChanged.OnNext(Value))

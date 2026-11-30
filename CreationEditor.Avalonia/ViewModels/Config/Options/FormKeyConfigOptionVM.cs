@@ -11,7 +11,7 @@ public sealed partial class FormKeyConfigOptionVM(FormKeyConfigOption option, IL
     public FormKeyConfigOption FormKeyOption { get; } = option;
     public ILinkCacheProvider LinkCacheProvider { get; } = linkCacheProvider;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial FormKey FormKey { get; set; } = option.DefaultValue;
 

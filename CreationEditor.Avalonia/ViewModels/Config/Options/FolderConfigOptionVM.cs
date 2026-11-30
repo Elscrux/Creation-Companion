@@ -11,7 +11,7 @@ public sealed partial class FolderConfigOptionVM(
     public IConfigOption Option => FolderOption;
     public FolderConfigOption FolderOption { get; } = option;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial string FolderPath { get; set; } = option.DefaultValue;
 

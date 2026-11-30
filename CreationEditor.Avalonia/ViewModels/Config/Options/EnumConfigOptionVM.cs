@@ -8,7 +8,7 @@ public sealed partial class EnumConfigOptionVM(EnumConfigOption option) : ViewMo
     public IConfigOption Option => EnumOption;
     public EnumConfigOption EnumOption { get; } = option;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial Enum? Enum { get; set; } = option.DefaultValue;
 

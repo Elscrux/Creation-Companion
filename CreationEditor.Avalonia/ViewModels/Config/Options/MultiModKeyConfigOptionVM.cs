@@ -12,7 +12,7 @@ public sealed partial class MultiModKeyConfigOptionVM(MultiModKeyConfigOption op
 
     public MultiModPickerVM ModPicker { get; } = multiModPickerVM;
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional;
+    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
 
     [Reactive] public partial ModKey[] ModKeys { get; set; } = option.DefaultValue;
 
