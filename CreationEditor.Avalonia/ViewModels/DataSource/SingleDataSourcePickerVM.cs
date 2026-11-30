@@ -52,7 +52,7 @@ public sealed partial class SingleDataSourcePickerVM : ViewModel, IDataSourcePic
                     var defaultValueFilter = options?.DefaultValueFilter;
                     SelectedDataSource = selectedDataSource ?? (defaultValueFilter is null
                         ? DataSources.FirstOrDefault()
-                        : DataSources.FirstOrDefault(defaultValueFilter));
+                        : DataSources.FirstOrDefault(defaultValueFilter) ?? DataSources.FirstOrDefault());
                 }
             })
             .DisposeWith(Disposables);
