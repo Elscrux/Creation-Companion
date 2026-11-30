@@ -20,7 +20,7 @@ public sealed partial class EnumConfigOptionVM(EnumConfigOption option) : ViewMo
             if (value is Enum e) {
                 Enum = e;
             } else if (value is not null) {
-                Enum = (Enum) Enum.ToObject(option.ValueType, value);
+                Enum = (Enum) Enum.ToObject(EnumOption.ValueType, value);
             }
         }
     }

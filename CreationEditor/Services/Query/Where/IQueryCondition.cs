@@ -1,6 +1,7 @@
 using CreationEditor.Core;
 using CreationEditor.Services.Query.Select;
 using DynamicData.Binding;
+using ReactiveUI;
 using ReactiveUI.Primitives;
 namespace CreationEditor.Services.Query.Where;
 
@@ -12,7 +13,7 @@ public sealed record QueryConditionMemento(
     bool IsOr,
     bool Negate);
 
-public interface IQueryCondition : IMementoProvider<QueryConditionMemento>, IMementoReceiver<QueryConditionMemento> {
+public interface IQueryCondition : IReactiveObject, IMementoProvider<QueryConditionMemento>, IMementoReceiver<QueryConditionMemento> {
     IObservableCollection<IQueryCompareFunction> CompareFunctions { get; }
     IQueryCompareFunction? SelectedCompareFunction { get; }
 

@@ -15,7 +15,6 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using VanillaDuplicateCleaner.Models;
@@ -29,8 +28,6 @@ public sealed partial class VanillaDuplicateCleanerVM : ViewModel {
     public ObservableCollection<SelectableRecordDiff> Records { get; } = [];
 
     [Reactive] public partial bool IsBusy { get; set; }
-
-    public ReactiveCommand<OrderedModItem, RxVoid> RunCommand { get; }
 
     public VanillaDuplicateCleanerVM(
         IEditorEnvironment<ISkyrimMod, ISkyrimModGetter> editorEnvironment,
@@ -46,10 +43,9 @@ public sealed partial class VanillaDuplicateCleanerVM : ViewModel {
         ModPickerVM.WhenAnyValue(x => x.SelectedMod)
             .SubscribePrimitives(UpdateSelectedMod)
             .DisposeWith(Disposables);
-
-        RunCommand = ReactiveCommand.CreateRunInBackground<OrderedModItem>(Run);
     }
 
+    [ReactiveCommand(RunInBackground = true)]
     private void Run(OrderedModItem mod) {
         Dispatcher.UIThread.Post(() => IsBusy = true);
         Save(mod.ModKey);

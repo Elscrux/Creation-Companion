@@ -14,7 +14,6 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Assets;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace PromoteToMaster.ViewModels;
@@ -41,9 +40,6 @@ public sealed partial class PromoteToMasterVM : ViewModel {
     [Reactive] public partial string? AddPrefix { get; set; }
 
     [Reactive] public partial bool ForceDelete { get; set; }
-
-    public ReactiveCommand<RxVoid, RxVoid> LoadPromotionChangesCommand { get; }
-    public ReactiveCommand<RxVoid, RxVoid> PromoteCommand { get; }
 
     public AssetPromotionMode AssetPromotionMode { get; set; } = AssetPromotionMode.ForceMove;
     public IObservable<bool> NoAssetTarget { get; }
@@ -90,8 +86,6 @@ public sealed partial class PromoteToMasterVM : ViewModel {
             InjectedRecordCreationMod.HasModSelected,
             EditMod.HasModSelected,
             (a, b, c) => a && b && c);
-        LoadPromotionChangesCommand = ReactiveCommand.CreateRunInBackground(LoadPromotionChanges, AllModsSelected);
-        PromoteCommand = ReactiveCommand.CreateRunInBackground(Promote, AllModsSelected);
 
         var assetTargetCountChanges = this.WhenAnyValue(x => x.AssetTargets.Count);
 
@@ -107,6 +101,7 @@ public sealed partial class PromoteToMasterVM : ViewModel {
             .DisposeWith(Disposables);
     }
 
+    [ReactiveCommand(RunInBackground = true, CanExecute = nameof(AllModsSelected))]
     private void LoadPromotionChanges() {
         if (InjectToMod.SelectedMod is null) return;
 
@@ -121,6 +116,7 @@ public sealed partial class PromoteToMasterVM : ViewModel {
         Dispatcher.UIThread.Post(() => AssetPromotionChanges.LoadOptimized(assetPromotionChanges));
     }
 
+    [ReactiveCommand(RunInBackground = true, CanExecute = nameof(AllModsSelected))]
     private void Promote() {
         Save(RemovePrefix is null
             ? record => record.EditorID

@@ -31,7 +31,6 @@ using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
 using Mutagen.Bethesda.Skyrim.Assets;
 using Mutagen.Bethesda.Skyrim.Records.Assets.VoiceType;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using Serilog;
@@ -81,11 +80,6 @@ public sealed partial class BuildStripperVM : ViewModel {
 
     [Reactive] public partial bool IsBusy { get; set; }
 
-    public ReactiveCommand<RxVoid, RxVoid> BuildReferenceGraphCommand { get; }
-    public ReactiveCommand<RxVoid, Task> BuildRetainedLinksCommand { get; }
-    public ReactiveCommand<RxVoid, RxVoid> CleanCommand { get; }
-    public ReactiveCommand<RxVoid, RxVoid> SearchForSelectedPathCommand { get; }
-    public ReactiveCommand<IList, RxVoid> SearchForRecordsCommand { get; }
     public Func<FeatureFlag, FeatureFlagEditorVM> FeatureFlagEditorVMFactory { get; }
 
     public IDataSource? SelectedDataSource => CleanAssets ? CleaningDataSourcePicker.SelectedDataSource : null;
@@ -140,14 +134,9 @@ public sealed partial class BuildStripperVM : ViewModel {
             .CombineLatest(
                 CleaningDataSourcePicker.HasDataSourceSelected,
                 (cleanAssets, dataSourceSelected) => !cleanAssets || dataSourceSelected);
-
-        BuildReferenceGraphCommand = ReactiveCommand.CreateRunInBackground(BuildReferenceGraph, ReadyForProcessing);
-        BuildRetainedLinksCommand = ReactiveCommand.CreateRunInBackground(BuildRetainedLinks, ReadyForProcessing);
-        CleanCommand = ReactiveCommand.CreateRunInBackground(Clean, CanClean);
-        SearchForSelectedPathCommand = ReactiveCommand.CreateRunInBackground(SearchForSelectedPath);
-        SearchForRecordsCommand = ReactiveCommand.CreateRunInBackground<IList>(SearchForRecords);
     }
 
+    [ReactiveCommand(RunInBackground = true)]
     private void SearchForRecords(IList parameter) {
         if (parameter is not [FormLinkIdentifier source, IMajorRecordGetter targetRecord]) return;
 
@@ -255,6 +244,7 @@ public sealed partial class BuildStripperVM : ViewModel {
         });
     }
 
+    [ReactiveCommand(RunInBackground = true)]
     private void SearchForSelectedPath() {
         if (SourceLink is null || TargetLink is null) return;
 
@@ -390,6 +380,7 @@ public sealed partial class BuildStripperVM : ViewModel {
         return true;
     }
 
+    [ReactiveCommand(RunInBackground = true, CanExecute = nameof(ReadyForProcessing))]
     private void BuildReferenceGraph() {
         if (!GetModAndDependencies(out var mod, out var dependencies)) return;
 
@@ -399,6 +390,7 @@ public sealed partial class BuildStripperVM : ViewModel {
         Dispatcher.UIThread.Post(() => IsBusy = false);
     }
 
+    [ReactiveCommand(RunInBackground = true, CanExecute = nameof(ReadyForProcessing))]
     public async Task BuildRetainedLinks() {
         if (CleaningModPickerVM.SelectedMod is null) return;
         if (ReferenceGraph is null) return;
@@ -423,7 +415,7 @@ public sealed partial class BuildStripperVM : ViewModel {
             .Select(link => EditorEnvironment.LinkCache.TryResolveIdentifier(link.FormLink, out var editorId) && editorId is not null
                 ? new FormLinkWithEditorID(link, editorId) : null)
             .WhereNotNull()
-            .OrderBy(r => r.EditorID)
+            .OrderBy(r => r.EditorID, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         await UpdateInvalidRecords(_retainedLinks);
@@ -435,6 +427,7 @@ public sealed partial class BuildStripperVM : ViewModel {
         });
     }
 
+    [ReactiveCommand(RunInBackground = true, CanExecute = nameof(CanClean))]
     private void Clean() {
         if (_retainedLinks is null) return;
         if (!GetModAndDependencies(out var mod, out _)) return;

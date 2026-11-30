@@ -7,7 +7,6 @@ using CreationEditor.Services.Mutagen.References;
 using DialogueExporter.Services.VaSynth;
 using DialogueExporter.Services.VoiceSheets;
 using DialogueExporter.Services.VoiceSheets.Writer;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace DialogueExporter.ViewModels;
@@ -33,8 +32,6 @@ public sealed partial class DialogueExporterVM : ViewModel {
     public IReferenceService ReferenceService { get; }
     public SingleModPickerVM ExportModPickerVM { get; }
 
-    public ReactiveCommand<RxVoid, RxVoid> ExportVoiceSheetsCommand { get; }
-    public ReactiveCommand<RxVoid, RxVoid> ExportVaSynthCommand { get; }
     public IObservable<bool> CanExportVoiceSheets { get; set; }
     public IObservable<bool> CanExportVaSynth { get; set; }
 
@@ -66,7 +63,6 @@ public sealed partial class DialogueExporterVM : ViewModel {
                 voiceLineOutputValid,
                 (a, b, c) => a && b && c)
             .ObserveOnGui();
-        ExportVoiceSheetsCommand = ReactiveCommand.CreateRunInBackground(ExportVoiceSheets, CanExportVoiceSheets);
 
         var csvValid = this.WhenAnyValue(x => x.VoiceTypeMappingCsvFile).Select(csv => fileSystem.File.Exists(csv));
         var vocoderValid = this.WhenAnyValue(x => x.Vocoder).Select(vocoder => !vocoder.IsNullOrEmpty());
@@ -79,9 +75,9 @@ public sealed partial class DialogueExporterVM : ViewModel {
                 voiceTypeMappingCsvValid,
                 (a, b, c, d, e, f) => a && b && c && d && e && f)
             .ObserveOnGui();
-        ExportVaSynthCommand = ReactiveCommand.CreateRunInBackground(ExportVaSynth, CanExportVaSynth);
     }
 
+    [ReactiveCommand(RunInBackground = true, CanExecute = nameof(CanExportVoiceSheets))]
     private void ExportVoiceSheets() {
         var selectedMod = _editorEnvironment.ResolveMod(ExportModPickerVM.SelectedMod?.ModKey);
         if (selectedMod is null) return;
@@ -98,6 +94,7 @@ public sealed partial class DialogueExporterVM : ViewModel {
         _writeOverviewXlsx.WriteOverview(lines, overviewPath);
     }
 
+    [ReactiveCommand(RunInBackground = true, CanExecute = nameof(CanExportVaSynth))]
     private void ExportVaSynth() {
         var selectedMod = _editorEnvironment.ResolveMod(ExportModPickerVM.SelectedMod?.ModKey);
         if (selectedMod is null) return;

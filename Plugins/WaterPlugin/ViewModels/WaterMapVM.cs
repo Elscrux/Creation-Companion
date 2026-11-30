@@ -9,7 +9,6 @@ using DynamicData.Binding;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
 using Noggog;
-using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using Serilog;
@@ -35,7 +34,6 @@ public sealed partial class WaterMapVM : ViewModel {
 
     public ObservableCollectionExtended<PresetVM> Presets { get; } = [];
 
-    public ReactiveCommand<RxVoid, RxVoid> GenerateWaterMapCommand { get; }
     [Reactive] public partial float ReflectivityAmount { get; set; }
     [Reactive] public partial float ReflectionMagnitude { get; set; }
     public IObservable<bool> CanGenerate { get; set; }
@@ -77,9 +75,9 @@ public sealed partial class WaterMapVM : ViewModel {
              && presets.DistinctBy(x => x.WaterType).Count() == presets.Count);
 
         CanGenerate = worldspaceValid.CombineLatest(imagesValid, presetsValid, (x, y, z) => x && y && z);
-        GenerateWaterMapCommand = ReactiveCommand.CreateRunInBackground(GenerateWaterMap, CanGenerate);
     }
 
+    [ReactiveCommand(RunInBackground = true, CanExecute = nameof(CanGenerate))]
     private void GenerateWaterMap() {
         var waterPresets = new Dictionary<System.Drawing.Color, IWaterGetter>();
         foreach (var preset in Presets) {
