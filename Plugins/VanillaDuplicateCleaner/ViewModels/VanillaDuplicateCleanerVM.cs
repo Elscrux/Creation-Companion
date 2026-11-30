@@ -33,12 +33,14 @@ public sealed partial class VanillaDuplicateCleanerVM : ViewModel {
         IEditorEnvironment<ISkyrimMod, ISkyrimModGetter> editorEnvironment,
         IRecordController recordController,
         IReferenceService referenceService,
-        SingleModPickerVM modPickerVM) {
+        Func<SingleModPickerVMOptions, SingleModPickerVM> modPickerVMFactory) {
         _editorEnvironment = editorEnvironment;
         _recordController = recordController;
         ReferenceService = referenceService;
-        ModPickerVM = modPickerVM;
-        ModPickerVM.Filter = mod => !SkyrimDefinitions.SkyrimModKeys.Contains(mod.ModKey);
+        ModPickerVM = modPickerVMFactory(new SingleModPickerVMOptions {
+            Filter = mod => !SkyrimDefinitions.SkyrimModKeys.Contains(mod.ModKey),
+            DefaultValueFilter = mod => !SkyrimDefinitions.SkyrimModKeys.Contains(mod.ModKey),
+        });
 
         ModPickerVM.WhenAnyValue(x => x.SelectedMod)
             .SubscribePrimitives(UpdateSelectedMod)

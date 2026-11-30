@@ -95,7 +95,7 @@ public sealed partial class BuildStripperVM : ViewModel {
         Services.BuildStripper buildStripper,
         IReferenceService referenceService,
         IEssentialRecordProvider essentialRecordProvider,
-        SingleModPickerVM cleaningModPickerVM,
+        Func<SingleModPickerVMOptions, SingleModPickerVM> modPickerVMFactory,
         MultiModPickerVM dependenciesModPickerVM,
         IFeatureFlagService featureFlagService) {
         _mainWindowProvider = mainWindowProvider;
@@ -104,7 +104,9 @@ public sealed partial class BuildStripperVM : ViewModel {
         _essentialRecordProvider = essentialRecordProvider;
         EditorEnvironment = editorEnvironment;
         ReferenceService = referenceService;
-        CleaningModPickerVM = cleaningModPickerVM;
+        CleaningModPickerVM = modPickerVMFactory(new SingleModPickerVMOptions {
+            DefaultValueFilter = mod => mod.ModKey == editorEnvironment.ActiveMod.ModKey,
+        });
         DependenciesModPickerVM = dependenciesModPickerVM;
         FeatureFlagEditorVMFactory = featureFlagEditorVMFactory;
         FeatureFlagService = featureFlagService;

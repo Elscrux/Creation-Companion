@@ -8,10 +8,23 @@ using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Mod;
 
+public sealed class SingleModPickerVMOptions {
+    /// <summary>Filter restricting which mods are selectable.</summary>
+    public Func<OrderedModItem, bool>? Filter { get; init; }
+
+    /// <summary>
+    /// When set, selects the first matching mod by default as soon as mods are available and nothing is selected.
+    /// Never overrides an existing selection.
+    /// </summary>
+    public Func<OrderedModItem, bool>? DefaultValueFilter { get; init; }
+}
+
 public sealed partial class SingleModPickerVM : ViewModel, IModPickerVM {
     public ModCreationVM ModCreationVM { get; }
 
     [Reactive] public partial Func<OrderedModItem, bool>? Filter { get; set; }
+
+    [Reactive] public partial Func<OrderedModItem, bool>? DefaultSelectionFilter { get; set; }
 
     public ReadOnlyObservableCollection<OrderedModItem> Mods { get; }
 
@@ -23,9 +36,11 @@ public sealed partial class SingleModPickerVM : ViewModel, IModPickerVM {
 
     public IObservable<bool> HasModSelected { get; }
 
-    public SingleModPickerVM(ILinkCacheProvider linkCacheProvider, ModCreationVM modCreationVM) {
+    public SingleModPickerVM(ILinkCacheProvider linkCacheProvider, ModCreationVM modCreationVM, SingleModPickerVMOptions? options = null) {
         SelectionText = string.Empty;
         ModCreationVM = modCreationVM;
+        Filter = options?.Filter;
+        DefaultSelectionFilter = options?.DefaultValueFilter;
 
         Mods = linkCacheProvider.LinkCacheChanged
             .Select(x => x.ListedOrder.AsObservableChangeSet())
@@ -74,8 +89,18 @@ public sealed partial class SingleModPickerVM : ViewModel, IModPickerVM {
     }
 
     private void RestoreSelectionFromText() {
-        if (SelectedMod is null || (Filter is not null && !Filter(SelectedMod))) {
-            SelectedMod = Mods.FirstOrDefault(mod => mod.ModKey.FileName.String.Equals(SelectionText, StringComparison.OrdinalIgnoreCase));
+        if (SelectedMod is not null && (Filter is null || Filter(SelectedMod))) return;
+
+        var matchingSelection = Mods.FirstOrDefault(mod => mod.ModKey.FileName.String.Equals(SelectionText, StringComparison.OrdinalIgnoreCase));
+        if (matchingSelection is null) {
+            var filter = DefaultSelectionFilter ?? Filter;
+            if (filter is not null) {
+                SelectedMod = Mods.FirstOrDefault(filter) ?? Mods.FirstOrDefault();
+            } else {
+                SelectedMod = Mods.FirstOrDefault();
+            }
+        } else {
+            SelectedMod = matchingSelection;
         }
     }
 }

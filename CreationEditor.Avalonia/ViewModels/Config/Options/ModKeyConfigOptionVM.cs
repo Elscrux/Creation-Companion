@@ -6,15 +6,15 @@ using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Config.Options;
 
-public sealed partial class ModKeyConfigOptionVM(ModKeyConfigOption option, SingleModPickerVM singleModPickerVM) : ViewModel, IConfigOptionVM {
+public sealed partial class ModKeyConfigOptionVM : ViewModel, IConfigOptionVM {
     public IConfigOption Option => ModKeyOption;
-    public ModKeyConfigOption ModKeyOption { get; } = option;
+    public ModKeyConfigOption ModKeyOption { get; }
 
-    public SingleModPickerVM ModPicker { get; } = singleModPickerVM;
+    public SingleModPickerVM ModPicker { get; }
 
-    [Reactive] public partial bool IsActive { get; set; } = !option.IsOptional || option.IsOptionalInitiallyActive;
+    [Reactive] public partial bool IsActive { get; set; }
 
-    [Reactive] public partial ModKey ModKey { get; set; } = option.DefaultValue;
+    [Reactive] public partial ModKey ModKey { get; set; }
 
     public IObservable<object?> ValueChanged => this.WhenAnyValue(x => x.ModKey).Select(x => (object?) x);
 
@@ -29,4 +29,26 @@ public sealed partial class ModKeyConfigOptionVM(ModKeyConfigOption option, Sing
 
     public IObservable<ConfigOptionValidationError?> ValidationErrorChanged => this.WhenAnyValue(x => x.ModKey)
         .Select(s => ModKeyOption?.Validate?.Invoke(s));
+
+    public ModKeyConfigOptionVM(
+        ModKeyConfigOption option,
+        Func<SingleModPickerVMOptions, SingleModPickerVM> modPickerVMFactory) {
+        ModKeyOption = option;
+        IsActive = !option.IsOptional || option.IsOptionalInitiallyActive;
+        ModKey = option.DefaultValue;
+
+        ModPicker = modPickerVMFactory(new SingleModPickerVMOptions {
+            DefaultValueFilter = mod => mod.ModKey == ModKey,
+        });
+
+        ModPicker.SelectedModChanged
+            .SubscribePrimitives(mod => {
+                if (mod is not null && mod.ModKey != ModKey) ModKey = mod.ModKey;
+            })
+            .DisposeWith(Disposables);
+
+        this.WhenAnyValue(x => x.ModKey)
+            .SubscribePrimitives(modKey => ModPicker.SelectMod(modKey))
+            .DisposeWith(Disposables);
+    }
 }

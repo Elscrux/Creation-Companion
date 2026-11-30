@@ -1,11 +1,14 @@
 using System.IO.Abstractions;
 using CreationEditor;
 using CreationEditor.Avalonia.ViewModels;
+using CreationEditor.Avalonia.ViewModels.Asset.Picker.File;
 using CreationEditor.Avalonia.ViewModels.Config;
 using CreationEditor.Avalonia.ViewModels.Config.Options;
 using CreationEditor.Avalonia.ViewModels.DataSource;
 using CreationEditor.Services.Config;
+using CreationEditor.Services.DataSource;
 using LipGenerator.Services;
+using Mutagen.Bethesda.Skyrim.Assets;
 using Noggog;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
@@ -18,6 +21,7 @@ public sealed partial class LipGeneratorVM : ViewModel {
     private readonly LipFileGenerator _lipFileGenerator;
 
     public SingleDataSourcePickerVM DataSourcePicker { get; }
+    public MultiFilePickerVM MultiFilePicker { get; }
 
     /// <summary>Config view model for the lip generator, lip fuzer and audio encoder integrations</summary>
     public ConfigVM ConfigVM { get; }
@@ -37,6 +41,7 @@ public sealed partial class LipGeneratorVM : ViewModel {
 
     public LipGeneratorVM(
         Func<SingleDataSourcePickerVMOptions, SingleDataSourcePickerVM> dataSourcePickerVMFactory,
+        Func<MultiFilePickerVMOptions, MultiFilePickerVM> multiFilePickerVMFactory,
         IFileSystem fileSystem,
         ILogger logger,
         LipFileGenerator lipFileGenerator,
@@ -44,14 +49,31 @@ public sealed partial class LipGeneratorVM : ViewModel {
         _fileSystem = fileSystem;
         _logger = logger;
         _lipFileGenerator = lipFileGenerator;
-        DataSourcePicker = dataSourcePickerVMFactory(new SingleDataSourcePickerVMOptions { Filter = d => !d.IsReadOnly });
+        DataSourcePicker = dataSourcePickerVMFactory(new SingleDataSourcePickerVMOptions {
+            Filter = d => !d.IsReadOnly,
+            DefaultValueFilter = d => EnumerateVoiceFileEntries(d).Any(),
+        });
+        MultiFilePicker = multiFilePickerVMFactory(new MultiFilePickerVMOptions {
+            FileSystem = fileSystem,
+            FileEntriesProvider = () => EnumerateVoiceFileEntries(DataSourcePicker.SelectedDataSource),
+        });
+
+        // Rebuild the file selection whenever the data source changes
+        DataSourcePicker.SelectedDataSourceChanged
+            .ThrottleShort()
+            .SubscribePrimitives(dataSource => {
+                MultiFilePicker.RootDirectory = GetWatchedVoiceDirectory(dataSource);
+            })
+            .DisposeWith(Disposables);
 
         ConfigVM = configVMFactory.Create(new LipGeneratorConfig());
         ConfigVM.DisposeWith(Disposables);
 
         CanGenerateLip = this.WhenAnyValue(x => x.DataSourcePicker.SelectedDataSource)
-            .CombineLatest(ConfigVM.ConfigChanged,
-                (dataSource, _) => dataSource is not null
+            .CombineLatest(MultiFilePicker.HasSelection,
+                ConfigVM.ConfigChanged,
+                (dataSource, hasSelection, _) => dataSource is not null
+                 && hasSelection
                  && ConfigVM.OptionVMs
                         .OfType<IntegrationConfigOptionVM>()
                         .All(x => x.SelectedIntegration is not null))
@@ -81,6 +103,11 @@ public sealed partial class LipGeneratorVM : ViewModel {
             return;
         }
 
+        var selectedFilePaths = MultiFilePicker.GetSelectedFilePaths();
+        Func<string, bool>? fileFilter = selectedFilePaths is null
+            ? null
+            : FileFilter;
+
         IsGenerating = true;
         ProgressValue = 0;
         ProgressText = "Initializing...";
@@ -96,7 +123,8 @@ public sealed partial class LipGeneratorVM : ViewModel {
                     (value, text) => {
                         ProgressValue = value;
                         ProgressText = text;
-                    });
+                    },
+                    fileFilter);
 
                 ProgressText = "Completed!";
                 IsGenerating = false;
@@ -106,5 +134,42 @@ public sealed partial class LipGeneratorVM : ViewModel {
                 ProgressText = $"Error: {e.Message}";
                 IsGenerating = false;
             });
+
+        bool FileFilter(string filePath) {
+            // Any file path that matches a selected file path (ignoring extension) is included
+            return SkyrimSoundAssetType.Instance.FileExtensions.Except([".fuz"])
+                .Select(ext => _fileSystem.Path.ChangeExtension(filePath, ext))
+                .Any(path => selectedFilePaths.Any(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase)));
+        }
+    }
+
+    private static bool IsVoiceFile(DataSourceFileLink fileLink) {
+        var extension = fileLink.FileSystem.Path.GetExtension(fileLink.DataRelativePath.Path);
+        return SkyrimSoundAssetType.Instance.FileExtensions.Except([".fuz"]).Contains(extension, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private IEnumerable<MultiFilePickerEntry> EnumerateVoiceFileEntries(IDataSource? dataSource) {
+        if (dataSource?.Path is null || !_fileSystem.Directory.Exists(dataSource.Path)) return [];
+
+        var path = dataSource.FileSystem.Path;
+        var rootPath = path.Combine(SkyrimSoundAssetType.Instance.BaseFolder, "Voice");
+        var rootLink = new DataSourceDirectoryLink(dataSource, rootPath);
+
+        return rootLink.EnumerateFileLinks(true)
+            .Where(IsVoiceFile)
+            .Select(fileLink => {
+                var relativePath = fileLink.DataRelativePath.Path;
+                var parentDirectory = path.GetDirectoryName(path.GetRelativePath(rootPath, relativePath));
+                return new MultiFilePickerEntry(
+                    relativePath,
+                    fileLink.Name,
+                    string.IsNullOrEmpty(parentDirectory) ? null : parentDirectory);
+            });
+    }
+
+    private string? GetWatchedVoiceDirectory(IDataSource? dataSource) {
+        if (dataSource?.Path is null || !_fileSystem.Directory.Exists(dataSource.Path)) return null;
+
+        return dataSource.FileSystem.Path.Combine(dataSource.Path, SkyrimSoundAssetType.Instance.BaseFolder, "Voice");
     }
 }

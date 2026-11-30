@@ -54,9 +54,7 @@ public sealed partial class PromoteToMasterVM : ViewModel {
         IRecordController recordController,
         IAssetController assetController,
         IAssetTypeService assetTypeService,
-        SingleModPickerVM injectToMod,
-        SingleModPickerVM injectedRecordCreationMod,
-        SingleModPickerVM editMod,
+        Func<SingleModPickerVMOptions, SingleModPickerVM> modPickerVMFactory,
         IReadOnlyList<IReferencedRecord> recordsToPromote) {
         _editorEnvironment = editorEnvironment;
         _assetController = assetController;
@@ -65,17 +63,22 @@ public sealed partial class PromoteToMasterVM : ViewModel {
         ReferenceService = referenceService;
         RecordController = recordController;
 
-        InjectToMod = injectToMod;
-        InjectToMod.Filter = FilterInjectToMod;
+        InjectToMod = modPickerVMFactory(new SingleModPickerVMOptions {
+            Filter = FilterInjectToMod,
+            DefaultValueFilter = FilterInjectToMod,
+        });
 
-        InjectedRecordCreationMod = injectedRecordCreationMod;
+        InjectedRecordCreationMod = modPickerVMFactory(new SingleModPickerVMOptions {
+            Filter = MutableModsFilter,
+            DefaultValueFilter = MutableModsFilter,
+        });
         InjectedRecordCreationMod.CanCreateNewMod = true;
-        InjectedRecordCreationMod.Filter = MutableModsFilter;
 
-        EditMod = editMod;
-        EditMod.SelectMod(_editorEnvironment.ActiveMod.ModKey);
+        EditMod = modPickerVMFactory(new SingleModPickerVMOptions {
+            Filter = MutableModsFilter,
+            DefaultValueFilter = mod => mod.ModKey == _editorEnvironment.ActiveMod.ModKey,
+        });
         EditMod.CanCreateNewMod = true;
-        EditMod.Filter = MutableModsFilter;
 
         dataSourceService
             .DataSourcesChanged

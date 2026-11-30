@@ -43,7 +43,7 @@ public sealed partial class DialogueExporterVM : ViewModel {
         ExportVoiceSheets exportVoiceSheets,
         WriteXlsx writeXlsx,
         WriteOverviewXlsx writeOverviewXlsx,
-        SingleModPickerVM singleModPickerVM) {
+        Func<SingleModPickerVMOptions, SingleModPickerVM> modPickerVMFactory) {
         _fileSystem = fileSystem;
         _editorEnvironment = editorEnvironment;
         _exportVaSynth = exportVaSynth;
@@ -51,7 +51,9 @@ public sealed partial class DialogueExporterVM : ViewModel {
         _writeXlsx = writeXlsx;
         _writeOverviewXlsx = writeOverviewXlsx;
         ReferenceService = referenceService;
-        ExportModPickerVM = singleModPickerVM;
+        ExportModPickerVM = modPickerVMFactory(new SingleModPickerVMOptions {
+            DefaultValueFilter = mod => mod.ModKey == editorEnvironment.ActiveMod.ModKey,
+        });
 
         var voiceLineOutputValid = this.WhenAnyValue(x => x.VoiceLineOutputFolder).Select(x => !x.IsNullOrWhiteSpace());
         var xVaSynthOutputValid = this.WhenAnyValue(x => x.VaSynthOutputFile).Select(x => !x.IsNullOrWhiteSpace());
