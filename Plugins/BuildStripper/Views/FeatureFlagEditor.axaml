@@ -249,6 +249,56 @@
                 </StackPanel>
             </basic:Card>
 
+            <!-- Keywords -->
+            <basic:Card Header="Keywords"
+                        Icon="Tag">
+                <StackPanel Orientation="Horizontal"
+                            Spacing="16">
+                    <StackPanel.DataTemplates>
+                        <DataTemplate DataType="skyrim:IKeywordGetter">
+                            <TextBlock Text="{Binding EditorID}"
+                                       avalonia:Sortable.IsDroppable="True"/>
+                        </DataTemplate>
+                    </StackPanel.DataTemplates>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Essential Keywords"
+                                   FontWeight="SemiBold"/>
+
+                        <ScrollViewer Width="400"
+                                      Height="400"
+                                      Background="{DynamicResource ControlFillColorSecondary}"
+                                      CornerRadius="4">
+                            <ItemsControl ItemsSource="{Binding EssentialKeywords}"
+                                          Padding="10"
+                                          avalonia:Sortable.Droppable="True"
+                                          avalonia:Sortable.Sortable="True"
+                                          avalonia:Sortable.Group="FeatureFlagKeywords"
+                                          avalonia:Sortable.UpdateCommand="{x:Static command:SortableCommands.UpdateCommand}"
+                                          avalonia:Sortable.DropCommand="{x:Static command:SortableCommands.DropCommand}"/>
+                        </ScrollViewer>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Unused Keywords"
+                                   FontWeight="SemiBold"/>
+
+                        <ScrollViewer Width="400"
+                                      Height="400"
+                                      Background="{DynamicResource ControlFillColorSecondary}"
+                                      CornerRadius="4">
+                            <ItemsControl ItemsSource="{Binding UnusedKeywords}"
+                                          Padding="10"
+                                          avalonia:Sortable.Droppable="True"
+                                          avalonia:Sortable.Sortable="True"
+                                          avalonia:Sortable.Group="FeatureFlagKeywords"
+                                          avalonia:Sortable.UpdateCommand="{x:Static command:SortableCommands.UpdateCommand}"
+                                          avalonia:Sortable.DropCommand="{x:Static command:SortableCommands.DropCommand}"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </StackPanel>
+            </basic:Card>
+
             <!-- Load Screens -->
             <basic:Card Header="Load Screens"
                         Icon="Image">

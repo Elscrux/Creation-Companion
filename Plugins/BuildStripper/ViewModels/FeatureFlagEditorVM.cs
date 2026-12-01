@@ -39,6 +39,8 @@ public sealed partial class FeatureFlagEditorVM : ViewModel {
     public SingleModPickerVM ModPickerVM { get; }
     public IObservableCollection<IQuestGetter> EssentialQuests { get; }
     public IObservableCollection<IQuestGetter> UnusedQuests { get; }
+    public IObservableCollection<IKeywordGetter> EssentialKeywords { get; }
+    public IObservableCollection<IKeywordGetter> UnusedKeywords { get; }
     public IObservableCollection<ICellGetter> EssentialInteriorCells { get; }
     public IObservableCollection<ICellGetter> UnusedInteriorCells { get; }
     public IObservableCollection<ILoadScreenGetter> EssentialLoadScreens { get; }
@@ -51,13 +53,14 @@ public sealed partial class FeatureFlagEditorVM : ViewModel {
 
     public FeatureFlagEditorVM(
         FeatureFlag featureFlag,
-        SingleModPickerVM modPickerVM,
+        Func<SingleModPickerVMOptions, SingleModPickerVM> modPickerVMFactory,
         ILinkCacheProvider linkCacheProvider) {
-        ModPickerVM = modPickerVM;
         LinkCacheProvider = linkCacheProvider;
         Name = featureFlag.Name;
         ModKey = featureFlag.ModKey;
-        ModPickerVM.SelectedMod = ModPickerVM.Mods.FirstOrDefault(m => m.ModKey == featureFlag.ModKey);
+        ModPickerVM = modPickerVMFactory(new SingleModPickerVMOptions {
+            DefaultValueFilter = mod => mod.ModKey == featureFlag.ModKey,
+        });
 
         var mod = LinkCacheProvider.LinkCache.ResolveMod(ModPickerVM.SelectedMod?.ModKey);
 
@@ -65,6 +68,9 @@ public sealed partial class FeatureFlagEditorVM : ViewModel {
 
         EssentialQuests = GetEssentialRecords<IQuestGetter>();
         UnusedQuests = GetUnusedRecords(EssentialQuests, mod);
+
+        EssentialKeywords = GetEssentialRecords<IKeywordGetter>();
+        UnusedKeywords = GetUnusedRecords(EssentialKeywords, mod);
 
         EssentialInteriorCells = GetEssentialRecords<ICellGetter>();
         UnusedInteriorCells = GetUnusedRecords(EssentialInteriorCells, mod);
@@ -100,11 +106,13 @@ public sealed partial class FeatureFlagEditorVM : ViewModel {
         if (selectedMod is { ModKey: var modKey }) {
             var newMod = LinkCacheProvider.LinkCache.ResolveMod(modKey);
             UnusedQuests.ReplaceWith(GetUnusedRecords(EssentialQuests, newMod));
+            UnusedKeywords.ReplaceWith(GetUnusedRecords(EssentialKeywords, newMod));
             UnusedInteriorCells.ReplaceWith(GetUnusedRecords(EssentialInteriorCells, newMod));
             UnusedLoadScreens.ReplaceWith(GetUnusedRecords(EssentialLoadScreens, newMod));
             UnusedIdleAnimations.ReplaceWith(GetUnusedRecords(EssentialIdleAnimations, newMod));
         } else {
             UnusedQuests.ReplaceWith([]);
+            UnusedKeywords.ReplaceWith([]);
             UnusedInteriorCells.ReplaceWith([]);
             UnusedLoadScreens.ReplaceWith([]);
             UnusedIdleAnimations.ReplaceWith([]);
@@ -133,6 +141,8 @@ public sealed partial class FeatureFlagEditorVM : ViewModel {
             )).ToList(),
             EssentialQuests
                 .Select(FormLinkInformation (r) => new FormLinkInformation(r.FormKey, typeof(ISkyrimMajorRecordGetter)))
+                .Concat(EssentialKeywords
+                    .Select(FormLinkInformation (r) => new FormLinkInformation(r.FormKey, typeof(ISkyrimMajorRecordGetter))))
                 .Concat(EssentialInteriorCells
                     .Select(FormLinkInformation (r) => new FormLinkInformation(r.FormKey, typeof(ISkyrimMajorRecordGetter))))
                 .Concat(EssentialLoadScreens
