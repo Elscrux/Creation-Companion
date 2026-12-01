@@ -452,7 +452,6 @@ public sealed class RecordCleaner(
                             c.EncounterZone.SetToNull();
                             c.ImageSpace.SetToNull();
                             c.Music.SetToNull();
-                            c.Water.SetToNull();
                             c.LightingTemplate.SetToNull();
                             c.NavigationMeshes.Clear();
                         }
