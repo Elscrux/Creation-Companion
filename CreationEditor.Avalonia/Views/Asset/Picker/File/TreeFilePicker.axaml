@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CreationEditor.Avalonia.ViewModels.Asset.Picker.File"
+             xmlns:controls="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="400"
+             d:DesignHeight="400"
+             x:Class="CreationEditor.Avalonia.Views.Asset.Picker.File.TreeFilePicker"
+             x:DataType="vm:MultiFilePickerVM">
+    <Grid RowDefinitions="Auto,*">
+        <Grid Grid.Row="0"
+              ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0"
+                       IsVisible="{Binding HasNoFiles}"
+                       Text="No matching files found"
+                       FontStyle="Italic"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextFillColorTertiary}"/>
+            <Button Grid.Column="1"
+                    Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Refresh file list">
+                <controls:FASymbolIcon Symbol="Refresh"/>
+            </Button>
+        </Grid>
+
+        <TreeDataGrid Grid.Row="1"
+                      Source="{Binding TreeSource}"
+                      ShowColumnHeaders="False"/>
+    </Grid>
+</UserControl>

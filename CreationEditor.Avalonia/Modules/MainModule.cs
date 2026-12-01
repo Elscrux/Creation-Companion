@@ -16,6 +16,7 @@ using CreationEditor.Avalonia.Services.Viewport;
 using CreationEditor.Avalonia.Services.Viewport.SkyRender;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Analyzer;
+using CreationEditor.Avalonia.ViewModels.Asset.Picker.File;
 using CreationEditor.Avalonia.ViewModels.DataSource;
 using CreationEditor.Avalonia.ViewModels.Mod;
 using CreationEditor.Avalonia.ViewModels.Record.Browser;
@@ -289,6 +290,9 @@ public sealed class MainModule : Module {
             .AsSelf();
 
         builder.RegisterType<AssetReferenceVM>()
+            .AsSelf();
+
+        builder.RegisterType<MultiFilePickerVM>()
             .AsSelf();
 
         builder.RegisterType<SingleDataSourcePickerVM>()
