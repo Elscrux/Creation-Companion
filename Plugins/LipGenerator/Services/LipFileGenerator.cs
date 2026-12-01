@@ -28,8 +28,8 @@ public sealed class LipFileGenerator(
         IntegrationConfiguration fuzGeneratorConfig,
         IntegrationConfiguration? audioEncoderConfig = null,
         int parallelizationDegree = -1,
-        Action<int, string>? onProgress = null) {
-
+        Action<int, string>? onProgress = null,
+        Func<string, bool>? fileFilter = null) {
         var lipGenerator = integrationRegistry.TryGetIntegration<ILipGenerator>(lipGeneratorConfig.IntegrationId);
         if (lipGenerator is null) {
             throw new InvalidOperationException($"No lip generator integration registered for id {lipGeneratorConfig.IntegrationId}");
@@ -50,12 +50,13 @@ public sealed class LipFileGenerator(
         }
 
         logger.Here().Information(
-            "Starting lip generation with tools: LipGenerator={LipGen}, FuzGenerator={FuzGen}, Encoder={Encoder}, ParallelizationDegree={ParallelizationDegree}, DeleteIntermediateFiles={DeleteIntermediateFiles}",
+            "Starting lip generation with tools: LipGenerator={LipGen}, FuzGenerator={FuzGen}, Encoder={Encoder}, ParallelizationDegree={ParallelizationDegree}, DeleteIntermediateFiles={DeleteIntermediateFiles}, FileFilter={HasFileFilter}",
             lipGenerator.GetType().Name,
             fuzGenerator.GetType().Name,
             audioEncoder?.GetType().Name ?? "None",
             parallelizationDegree,
-            cleanupFiles);
+            cleanupFiles,
+            fileFilter is not null);
 
         var voiceDirectory = new DataSourceDirectoryLink(dataSource, dataSource.FileSystem.Path.Combine(SkyrimSoundAssetType.Instance.BaseFolder, "Voice"));
 
@@ -75,7 +76,8 @@ public sealed class LipFileGenerator(
             // Decode audio files to prepare them for lip generation
             if (audioEncoder is not null) {
                 foreach (var encodedExtension in audioEncoder.SupportedEncodedExtensions) {
-                    foreach (var encodedFile in modVoiceDirectory.EnumerateFileLinks("*" + encodedExtension, true)) {
+                    foreach (var encodedFile in modVoiceDirectory.EnumerateFileLinks("*" + encodedExtension, true)
+                        .Where(fileLink => fileFilter is null || fileFilter(fileLink.DataRelativePath.Path))) {
                         // Create a new ConfigValues instance for the audio encoder with the bitrate set in the rule
                         var decodedFile = encodedFile.WithExtension(audioEncoder.SupportedUnencodedExtensions[0]);
                         await audioEncoder.Decode(encodedFile.FullPath, decodedFile.FullPath, audioEncoderConfig!.ConfigValues, CancellationToken.None);
@@ -86,6 +88,7 @@ public sealed class LipFileGenerator(
             // Get audio files that need lip files generated
             var voiceFiles = lipGenerator.SupportedAudioExtensions
                 .SelectMany(extension => modVoiceDirectory.EnumerateFileLinks("*" + extension, true))
+                .Where(fileLink => fileFilter is null || fileFilter(fileLink.DataRelativePath.Path))
                 .Where(fileLink => {
                     var lipFileLink = fileLink.WithExtension(fuzGenerator.LipFileExtension);
                     return !lipFileLink.Exists();
@@ -191,6 +194,17 @@ public sealed class LipFileGenerator(
                     new ParallelOptions { MaxDegreeOfParallelism = degree },
                     fileLink => {
                         try {
+                            // Skip files that were not selected for processing
+                            if (fileFilter is not null) {
+                                var audioExtensions = audioEncoder is not null
+                                    ? audioEncoder.SupportedUnencodedExtensions.Concat(audioEncoder.SupportedEncodedExtensions)
+                                    : Enumerable.Empty<string>();
+                                var isSelected = audioExtensions
+                                    .Concat(lipGenerator.SupportedAudioExtensions)
+                                    .Any(extension => fileFilter(fileLink.FileSystem.Path.ChangeExtension(fileLink.DataRelativePath.Path, extension)));
+                                if (!isSelected) return;
+                            }
+
                             if (audioEncoder is not null) {
                                 var extensions = audioEncoder.SupportedUnencodedExtensions.Concat(audioEncoder.SupportedEncodedExtensions);
                                 foreach (var extension in extensions) {
