@@ -145,15 +145,14 @@ public sealed class RecordCleaner(
 
                     // Remove auto generated entries from locations, and only retain custom referenced record
                     if (currentReference.Type == typeof(ILocationGetter)
-                     && editorEnvironment.LinkCache.TryResolve<ILocationGetter>(currentReference.FormKey, out var location)) {
-                        if (current.FormKey != location.ParentLocation.FormKey
-                         && current.FormKey != location.Music.FormKey
-                         && current.FormKey != location.UnreportedCrimeFaction.FormKey
-                         && current.FormKey != location.HorseMarkerRef.FormKey
-                         && current.FormKey != location.WorldLocationMarkerRef.FormKey
-                         && (location.Keywords is null || location.Keywords.All(k => k.FormKey != current.FormKey))) {
-                            continue;
-                        }
+                     && editorEnvironment.LinkCache.TryResolve<ILocationGetter>(currentReference.FormKey, out var location)
+                     && current.FormKey != location.ParentLocation.FormKey
+                     && current.FormKey != location.Music.FormKey
+                     && current.FormKey != location.UnreportedCrimeFaction.FormKey
+                     && current.FormKey != location.HorseMarkerRef.FormKey
+                     && current.FormKey != location.WorldLocationMarkerRef.FormKey
+                     && (location.Keywords is null || location.Keywords.All(k => k.FormKey != current.FormKey))) {
+                        continue;
                     }
 
                     // NAVI is going to be regenerated anyway, don't include that
@@ -266,14 +265,11 @@ public sealed class RecordCleaner(
         var formLink = formLinkIdentifier.FormLink;
         if ((formLink.FormKey.ModKey != mod.ModKey && !editorEnvironment.LinkCache.TryResolveFromMod(formLink, mod.ModKey, out _))
          || essentialRecordProvider.IsEssentialRecord(mod.ModKey, formLink)
-         || (dependencies.Count > 0 && editorEnvironment.LinkCache.ResolveAllSimpleContexts(formLink).Any(c => dependencies.Contains(c.ModKey)))) {
+         || (dependencies.Count > 0 && editorEnvironment.LinkCache.ResolveAllSimpleContexts(formLink).Any(c => dependencies.Contains(c.ModKey)))
+         || formLink.Type.InheritsFromAny(SelfRetainedRecordTypes)) {
             // Retain overrides of records from other mods (extra check if the record is actually overridden, as some records are in the graph but not part of the mod)
             // Retain records that are essential and all their transitive dependencies
             // Retain things that are overridden by dependencies
-            if (retainedGraph.ExcludedVertices.Contains(formLinkIdentifier)) return;
-
-            retainedGraph.IncludeVertex(formLinkIdentifier, formLinkIdentifier);
-        } else if (formLink.Type.InheritsFromAny(SelfRetainedRecordTypes)) {
             // Retain all records that are self-retained
             if (retainedGraph.ExcludedVertices.Contains(formLinkIdentifier)) return;
 
@@ -441,7 +437,7 @@ public sealed class RecordCleaner(
 
                         break;
 
-                        void EmptyCell(IMajorRecord record) {
+                        static void EmptyCell(IMajorRecord record) {
                             if (record is not ICell c) return;
 
                             c.EditorID = null;
