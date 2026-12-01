@@ -20,7 +20,6 @@
         <PackageReference Include="MessageBox.Avalonia"/>
         <PackageReference Include="PanAndZoom"/>
         <PackageReference Include="ReactiveMarbles.ObservableEvents.SourceGenerator"/>
-        <PackageReference Include="ReactiveUI"/>
         <PackageReference Include="ReactiveUI.Avalonia"/>
         <PackageReference Include="ReactiveUI.Avalonia.Autofac"/>
         <PackageReference Include="ReactiveUI.Validation"/>

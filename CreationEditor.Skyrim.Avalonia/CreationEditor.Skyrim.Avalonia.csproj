@@ -15,7 +15,6 @@
         <PackageReference Include="CsvHelper"/>
         <PackageReference Include="DocumentFormat.OpenXml"/>
         <PackageReference Include="Mutagen.Bethesda.Autofac"/>
-        <PackageReference Include="ReactiveUI"/>
         <PackageReference Condition="$(DefineConstants.Contains(ENABLE_XAML_HOT_RELOAD))" Include="Avalonia.Markup.Xaml.Loader"/>
         <PackageReference Include="HotAvalonia"
                           Condition="$(DefineConstants.Contains(ENABLE_XAML_HOT_RELOAD))"
