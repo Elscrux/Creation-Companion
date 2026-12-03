@@ -105,7 +105,6 @@
                             ItemsSource="{Binding VocoderOptions}"
                             SelectedItem="{Binding Vocoder}"
                             SelectedIndex="0"
-                            IsEditable="True"
                             IsTextSearchEnabled="True"/>
                     </basic:LabeledContentControl>
 

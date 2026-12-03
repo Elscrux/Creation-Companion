@@ -15,7 +15,6 @@
                 <StackPanel Orientation="Horizontal">
                     <controls:FAComboBox PointerWheelChanged="InputElement_OnPointerWheelChanged"
                                          x:Name="DataSourcesComboBox"
-                                         IsEditable="True"
                                          IsTextSearchEnabled="True"
                                          ItemsSource="{Binding DataSources}"
                                          SelectedItem="{Binding SelectedDataSource, Mode=TwoWay}"

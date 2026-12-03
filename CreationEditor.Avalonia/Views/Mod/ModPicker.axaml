@@ -50,8 +50,7 @@
 
             <DataTemplate DataType="vm:SingleModPickerVM">
                 <StackPanel Orientation="Horizontal">
-                    <controls:FAComboBox IsEditable="True"
-                                         IsTextSearchEnabled="True"
+                    <controls:FAComboBox IsTextSearchEnabled="True"
                                          ItemsSource="{Binding Mods}"
                                          SelectedItem="{Binding SelectedMod, Mode=TwoWay}"
                                          Text="{Binding SelectionText, Mode=OneWayToSource}"

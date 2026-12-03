@@ -122,7 +122,6 @@
                                                            VerticalAlignment="Center"/>
                                                 <controls:FAComboBox Grid.Row="1"
                                                                      Grid.Column="1"
-                                                                     IsEditable="True"
                                                                      IsTextSearchEnabled="True"
                                                                      MinWidth="180"
                                                                      ItemsSource="{x:Static browser1:AssetBrowser.TextureFormats}"
