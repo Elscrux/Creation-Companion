@@ -7,31 +7,32 @@
              xmlns:vm="clr-namespace:CreationEditor.Avalonia.ViewModels.Mod"
              xmlns:view="clr-namespace:CreationEditor.Avalonia.Views.Mod"
              xmlns:controls="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
              x:Class="CreationEditor.Avalonia.Views.Mod.ModPicker"
              x:DataType="vm:IModPickerVM">
     <ContentControl Content="{Binding}">
         <ContentControl.DataTemplates>
             <DataTemplate DataType="vm:MultiModPickerVM">
                 <Grid RowDefinitions="Auto,*">
-                    <TextBox
-                        Grid.Row="0"
-                        Margin="5"
-                        PlaceholderText="Search..."
-                        Text="{Binding ModSearchText}"/>
+                    <TextBox Grid.Row="0"
+                             Margin="5"
+                             PlaceholderText="Search..."
+                             Text="{Binding ModSearchText}"/>
 
-                    <DataGrid
-                        Grid.Row="1"
-                        Margin="5"
-                        VerticalAlignment="Top"
-                        ItemsSource="{Binding Mods}"
-                        AutoGenerateColumns="False"
-                        CanUserReorderColumns="False" CanUserResizeColumns="True"
-                        CanUserSortColumns="False"
-                        IsReadOnly="True"
-                        SelectionMode="Extended"
-                        GridLinesVisibility="None"
-                        Classes="NoCellSelection">
+                    <DataGrid Grid.Row="1"
+                              Margin="5"
+                              VerticalAlignment="Top"
+                              ItemsSource="{Binding Mods}"
+                              AutoGenerateColumns="False"
+                              CanUserReorderColumns="False"
+                              CanUserResizeColumns="True"
+                              CanUserSortColumns="False"
+                              IsReadOnly="True"
+                              SelectionMode="Extended"
+                              GridLinesVisibility="None"
+                              Classes="NoCellSelection">
 
                         <Interaction.Behaviors>
                             <behavior:DataGridSelectionBehavior/>
@@ -49,12 +50,12 @@
 
             <DataTemplate DataType="vm:SingleModPickerVM">
                 <StackPanel Orientation="Horizontal">
-                    <controls:FAComboBox
-                        IsEditable="True"
-                        IsTextSearchEnabled="True"
-                        ItemsSource="{Binding Mods}"
-                        SelectedItem="{Binding SelectedMod, Mode=TwoWay}"
-                        Text="{Binding SelectionText, Mode=OneWayToSource}"/>
+                    <controls:FAComboBox IsEditable="True"
+                                         IsTextSearchEnabled="True"
+                                         ItemsSource="{Binding Mods}"
+                                         SelectedItem="{Binding SelectedMod, Mode=TwoWay}"
+                                         Text="{Binding SelectionText, Mode=OneWayToSource}"
+                                         DisplayMemberBinding="{Binding ModKey.FileName}"/>
 
                     <Button IsVisible="{Binding CanCreateNewMod}"
                             VerticalAlignment="Stretch"
@@ -63,9 +64,8 @@
 
                         <Button.Flyout>
                             <Flyout>
-                                <view:ModCreation
-                                    ShowAddButton="True"
-                                    DataContext="{Binding ModCreationVM}"/>
+                                <view:ModCreation ShowAddButton="True"
+                                                  DataContext="{Binding ModCreationVM}"/>
                             </Flyout>
                         </Button.Flyout>
                     </Button>

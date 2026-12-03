@@ -126,7 +126,8 @@
                                                                      IsTextSearchEnabled="True"
                                                                      MinWidth="180"
                                                                      ItemsSource="{x:Static browser1:AssetBrowser.TextureFormats}"
-                                                                     SelectedItem="{Binding TextureFormatFilter, Mode=TwoWay}"/>
+                                                                     SelectedItem="{Binding TextureFormatFilter, Mode=TwoWay}"
+                                                                     DisplayMemberBinding="{Binding}"/>
 
                                                 <!-- Width -->
                                                 <TextBlock Grid.Row="2"
