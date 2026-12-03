@@ -44,10 +44,10 @@
                     <Grid ColumnDefinitions="Auto,8,Auto"
                           VerticalAlignment="Center">
                         <controls:FAComboBox Grid.Column="0"
-                                             IsEditable="True"
                                              IsTextSearchEnabled="True"
                                              ItemsSource="{Binding TierRecordTypes}"
-                                             SelectedItem="{Binding SelectedTierType}"/>
+                                             SelectedItem="{Binding SelectedTierType}"
+                                             DisplayMemberBinding="{Binding}"/>
 
                         <Button Grid.Column="2"
                                 Command="{Binding SaveTiersCommand}"
@@ -114,8 +114,7 @@
                                             <controls:FAComboBox IsEditable="True"
                                                                  IsTextSearchEnabled="True"
                                                                  ItemsSource="{Binding #Control.((viewModels:TiersVM)ViewModel).Tiers}"
-                                                                 SelectedItem="{Binding Alias, Mode=TwoWay}"
-                                                                 Text="{Binding Alias, Mode=OneWayToSource}"
+                                                                 SelectedItem="{Binding Alias}"
                                                                  DisplayMemberBinding="{Binding Identifier}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn>
@@ -125,8 +124,7 @@
                                             <controls:FAComboBox IsEditable="True"
                                                                  IsTextSearchEnabled="True"
                                                                  ItemsSource="{Binding #Control.((viewModels:TiersVM)ViewModel).Tiers}"
-                                                                 SelectedItem="{Binding Original, Mode=TwoWay}"
-                                                                 Text="{Binding Original, Mode=OneWayToSource}"
+                                                                 SelectedItem="{Binding Original}"
                                                                  DisplayMemberBinding="{Binding Identifier}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn>
