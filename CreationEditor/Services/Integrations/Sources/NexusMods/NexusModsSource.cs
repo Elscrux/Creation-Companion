@@ -30,9 +30,6 @@ public sealed class NexusModsSource(
     /// <summary>Stable persona GUID identifying this app's Nexus Mods API key in the keyring.</summary>
     private static readonly PersonaGUID ApiKeyPersona = SemanticString<PersonaGUID>.Create("5cb8e0a7-91d1-4c34-9c30-8f4b3c2e6a11");
 
-    /// <summary>Version categories that contain downloadable versions of a mod file.</summary>
-    private static readonly string[] ActiveCategories = ["main", "update", "optional", "miscellaneous"];
-
     private static readonly JsonSerializerOptions JsonOptions = new() {
         PropertyNameCaseInsensitive = true,
     };
@@ -168,8 +165,9 @@ public sealed class NexusModsSource(
 
     private static ModFileVersion? SelectLatestVersion(List<ModFileVersion>? versions) {
         return versions?
-            .OrderByDescending(v => v.UploadedAt)
-            .ThenByDescending(v => v.IsPrimary)
+            .OrderByDescending(v => v.IsPrimary)
+            .ThenByDescending(v => v.Version, StringComparer.OrdinalIgnoreCase)
+            .ThenByDescending(v => v.UploadedAt)
             .FirstOrDefault();
     }
 
@@ -191,19 +189,25 @@ public sealed class NexusModsSource(
             return null;
         }
 
-        var files = await GetJsonAsync<DataResponse<ModFiles>>($"{ApiBase}/mods/{mod.Data.Id}/files", apiKey, token);
-        var modFile = files?.Data.ModFileList
+        var modFiles = await GetJsonAsync<DataResponse<ModFiles>>($"{ApiBase}/mods/{mod.Data.Id}/files", apiKey, token);
+        var modVersionsTasks = modFiles?.Data.ModFileList
             .Where(f => f.IsActive)
-            .OrderByDescending(f => f.LastFileUploadedAt)
-            .FirstOrDefault();
-        if (string.IsNullOrEmpty(modFile?.Id)) {
-            return null;
-        }
+            .Select(async f => {
+                var versions = await GetJsonAsync<DataResponse<ModFileVersions>>($"{ApiBase}/mod-files/{f.Id}/versions", apiKey, token);
+                if (string.IsNullOrEmpty(versions?.Data.Versions?.FirstOrDefault()?.Id)) {
+                    return null;
+                }
 
-        var versions = await GetJsonAsync<DataResponse<ModFileVersions>>($"{ApiBase}/mod-files/{modFile.Id}/versions", apiKey, token);
-        return versions?.Data.Versions
-            .Where(v => ActiveCategories.Contains(v.Category, StringComparer.OrdinalIgnoreCase))
-            .ToList();
+                var orderedModVersions = versions.Data.Versions
+                    .OrderByDescending(v => v.IsPrimary)
+                    .ThenByDescending(v => v.Version, StringComparer.OrdinalIgnoreCase)
+                    .ThenByDescending(v => v.UploadedAt);
+
+                return orderedModVersions.FirstOrDefault();
+            });
+
+        var modVersions = await Task.WhenAll(modVersionsTasks ?? []);
+        return modVersions.WhereNotNull().ToList();
     }
 
     /// <summary>
