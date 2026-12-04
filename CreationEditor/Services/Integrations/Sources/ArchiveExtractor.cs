@@ -8,7 +8,7 @@ namespace CreationEditor.Services.Integrations.Sources;
 /// within the extracted contents.
 /// </summary>
 public sealed class ArchiveExtractor(IFileSystem fileSystem) {
-    private static readonly string[] ArchiveExtensions = [".zip", ".7z"];
+    private static readonly string[] ArchiveExtensions = [".zip", ".7z", ".gz", ".tgz"];
 
     /// <summary>Whether the given file path is a supported archive.</summary>
     public bool IsArchive(string path) {
@@ -34,18 +34,29 @@ public sealed class ArchiveExtractor(IFileSystem fileSystem) {
     }
 
     /// <summary>
-    /// Finds the primary executable within the extracted contents. Prefers a top-level executable,
-    /// then searches recursively for the first executable file.
+    /// Finds the primary executable within the extracted contents.
+    /// Prefers a top-level executable, then searches recursively for the first executable file.
+    /// On Unix, archives may contain extension-less binaries, which are matched as a fallback.
     /// </summary>
     private string? FindExecutable(string folder) {
-        var topLevel = fileSystem.Directory
-            .GetFiles(folder, "*.exe", SearchOption.TopDirectoryOnly)
-            .FirstOrDefault();
+        if (OperatingSystem.IsWindows()) {
+            var topLevel = fileSystem.Directory
+                .GetFiles(folder, "*.exe", SearchOption.TopDirectoryOnly)
+                .FirstOrDefault();
 
-        if (topLevel is not null) return topLevel;
+            if (topLevel is not null) return topLevel;
 
+            var recursive = fileSystem.Directory
+                .GetFiles(folder, "*.exe", SearchOption.AllDirectories)
+                .FirstOrDefault();
+
+            return recursive;
+        }
+
+        // On Unix (Linux / macOS), look for extension-less binaries
         return fileSystem.Directory
-            .GetFiles(folder, "*.exe", SearchOption.AllDirectories)
-            .FirstOrDefault();
+            .GetFiles(folder, "*", SearchOption.AllDirectories)
+            .Where(path => fileSystem.Path.GetExtension(path).IsNullOrEmpty())
+            .FirstOrDefault(path => fileSystem.File.Exists(path));
     }
 }

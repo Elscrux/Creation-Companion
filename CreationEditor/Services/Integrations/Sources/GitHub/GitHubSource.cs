@@ -65,10 +65,18 @@ public sealed class GitHubSource(
     }
 
     private static GitHubAsset? SelectAsset(GitHubRelease release, GitHubIntegrationSourceDescriptor descriptor) {
-        var pattern = descriptor.AssetNamePattern;
+        var pattern = SelectPattern(descriptor);
         if (pattern.IsNullOrWhiteSpace()) return release.Assets.FirstOrDefault();
 
         return release.Assets.Find(asset => asset.Name is not null && MatchesPattern(asset.Name, pattern));
+    }
+
+    /// <summary>Returns the asset pattern for the current OS, falling back to the generic pattern.</summary>
+    private static string? SelectPattern(GitHubIntegrationSourceDescriptor descriptor) {
+        if (OperatingSystem.IsWindows()) return descriptor.WindowsAssetNamePattern ?? descriptor.AssetNamePattern;
+        if (OperatingSystem.IsLinux()) return descriptor.LinuxAssetNamePattern ?? descriptor.AssetNamePattern;
+        if (OperatingSystem.IsMacOS()) return descriptor.MacOSAssetNamePattern ?? descriptor.AssetNamePattern;
+        return descriptor.AssetNamePattern;
     }
 
     /// <summary>Case-insensitive wildcard match supporting * and ?.</summary>

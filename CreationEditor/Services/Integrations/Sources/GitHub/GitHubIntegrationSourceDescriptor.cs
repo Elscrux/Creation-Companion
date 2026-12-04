@@ -20,4 +20,13 @@ public sealed class GitHubIntegrationSourceDescriptor : IIntegrationSourceDescri
     /// release contains multiple files. Empty downloads the first asset.
     /// </summary>
     public string? AssetNamePattern { get; init; }
+
+    /// <summary>Asset pattern used on Windows; takes precedence over <see cref="AssetNamePattern"/>.</summary>
+    public string? WindowsAssetNamePattern { get; init; }
+
+    /// <summary>Asset pattern used on Linux; takes precedence over <see cref="AssetNamePattern"/>.</summary>
+    public string? LinuxAssetNamePattern { get; init; }
+
+    /// <summary>Asset pattern used on macOS; takes precedence over <see cref="AssetNamePattern"/>.</summary>
+    public string? MacOSAssetNamePattern { get; init; }
 }
