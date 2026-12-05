@@ -1,22 +1,29 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using CreationEditor;
 using CreationEditor.Avalonia.Services.Avalonia;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Services.DataSource;
 using DynamicData.Binding;
+using FluentAvalonia.UI.Controls;
 using NiflySharp;
 using NifPlugin.Models;
 using NifPlugin.Services;
+using Noggog;
+using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 namespace NifPlugin.ViewModels;
 
 public sealed partial class NifVM : ViewModel {
     private readonly ILogger _logger;
+    private readonly NifEditVertexColorService _nifEditVertexColorService;
+    private readonly NifEditCollisionService _nifEditCollisionService;
     public ITaskDialogProvider TaskDialogProvider { get; }
-    public NifEditVertexColorService NifEditVertexColorService { get; }
     public DataSourceFileLink NifFileLink { get; }
     public NifFile NifFile { get; }
     public IObservableCollection<NifBlock> Blocks { get; }
@@ -26,19 +33,20 @@ public sealed partial class NifVM : ViewModel {
         ILogger logger,
         ITaskDialogProvider taskDialogProvider,
         NifEditVertexColorService nifEditVertexColorService,
+        NifEditCollisionService nifEditCollisionService,
         DataSourceFileLink nifFileLink) {
         _logger = logger;
+        _nifEditVertexColorService = nifEditVertexColorService;
+        _nifEditCollisionService = nifEditCollisionService;
         TaskDialogProvider = taskDialogProvider;
-        NifEditVertexColorService = nifEditVertexColorService;
         NifFileLink = nifFileLink;
 
         using var readFileStream = NifFileLink.ReadFileStream();
         if (readFileStream is null) {
-            throw new Exception("Could not open NIF file");
+            throw new FileNotFoundException($"Could not read nif file {nifFileLink.FullPath}");
         }
 
         var nif = new NifFile(readFileStream);
-        nif.Load(nifFileLink.FullPath);
         NifFile = nif;
 
         Blocks = new ObservableCollectionExtended<NifBlock>(GetBlocks(nif));
@@ -65,7 +73,7 @@ public sealed partial class NifVM : ViewModel {
 
                         return new TextBlock { Text = stringRef.String };
                     })),
-            }
+            },
         };
     }
 
@@ -113,6 +121,104 @@ public sealed partial class NifVM : ViewModel {
         return blockList;
     }
 
+    public IEnumerable<MenuItem> GetMenuItems(NifBlock nifBlock, Control xamlRoot) {
+        if (_nifEditVertexColorService.HasVertexColor(nifBlock.NiObject)) {
+            yield return ShiftMenuItem("Edit Vertex Color", ShiftHue, ShiftSaturation, ShiftLightness);
+        }
+
+        if (_nifEditCollisionService.HasCollisionBlock(nifBlock.NiObject)) {
+            yield return new MenuItem {
+                Header = "Set Collision Radius",
+                Command = ReactiveCommand.Create(async () => {
+                    var numberBox = new FANumberBox {
+                        Value = _nifEditCollisionService.GetRadius(nifBlock.NiObject),
+                        Minimum = 0,
+                        SmallChange = 0.0001,
+                        LargeChange = 0.001,
+                        Maximum = 1,
+                    };
+
+                    var stackPanel = new StackPanel {
+                        Spacing = 4,
+                        Children = {
+                            new TextBlock { Text = "Collision Radius" },
+                            numberBox,
+                        },
+                    };
+
+                    var taskDialog = TaskDialogProvider.CreateTaskDialog("Set Collision Radius", stackPanel, xamlRoot: xamlRoot);
+                    if (await taskDialog.ShowAsync() is FATaskDialogStandardResult.OK) {
+                        SetCollisionRadius(nifBlock.NiObject, (float) numberBox.Value);
+                    }
+                }),
+            };
+        }
+
+        MenuItem ShiftMenuItem(
+            string header,
+            Action<INiObject, double> shiftHueFunc,
+            Action<INiObject, double> shiftSaturationFunc,
+            Action<INiObject, double> shiftLightnessFunc) {
+            return new MenuItem {
+                Header = header,
+                Command = ReactiveCommand.Create(async () => {
+                    var hueSlider = new Slider {
+                        Name = "HueSlider",
+                        Value = 0,
+                        Minimum = -360,
+                        Maximum = 360,
+                    };
+                    var saturationSlider = new Slider {
+                        Name = "SaturationSlider",
+                        Value = 0,
+                        Minimum = -255,
+                        Maximum = 255,
+                    };
+                    var lightnessSlider = new Slider {
+                        Name = "LightnessSlider",
+                        Value = 0,
+                        Minimum = -255,
+                        Maximum = 255,
+                    };
+
+                    var stackPanel = new StackPanel {
+                        Spacing = 4,
+                        Children = {
+                            new TextBlock {
+                                [!TextBlock.TextProperty] = hueSlider
+                                    .GetObservable(RangeBase.ValueProperty)
+                                    .Select(value => $"Hue Shift ({value.Round()})")
+                                    .ToBinding(),
+                            },
+                            hueSlider,
+                            new TextBlock {
+                                [!TextBlock.TextProperty] = saturationSlider
+                                    .GetObservable(RangeBase.ValueProperty)
+                                    .Select(value => $"Saturation Shift ({value.Round()})")
+                                    .ToBinding(),
+                            },
+                            saturationSlider,
+                            new TextBlock {
+                                [!TextBlock.TextProperty] = lightnessSlider
+                                    .GetObservable(RangeBase.ValueProperty)
+                                    .Select(value => $"Lightness Shift ({value.Round()})")
+                                    .ToBinding(),
+                            },
+                            lightnessSlider,
+                        },
+                    };
+
+                    var taskDialog = TaskDialogProvider.CreateTaskDialog(header, stackPanel, xamlRoot: xamlRoot);
+                    if (await taskDialog.ShowAsync() is FATaskDialogStandardResult.OK) {
+                        shiftHueFunc(nifBlock.NiObject, hueSlider.Value);
+                        shiftSaturationFunc(nifBlock.NiObject, saturationSlider.Value);
+                        shiftLightnessFunc(nifBlock.NiObject, lightnessSlider.Value);
+                    }
+                }),
+            };
+        }
+    }
+
     [ReactiveCommand]
     public void SaveNif() {
         try {
@@ -122,18 +228,19 @@ public sealed partial class NifVM : ViewModel {
         }
     }
 
-    [ReactiveCommand]
     public void ShiftHue(INiObject block, double hue) {
-        NifEditVertexColorService.VertexColorHueShift(block, hue);
+        _nifEditVertexColorService.VertexColorHueShift(block, hue);
     }
 
-    [ReactiveCommand]
     public void ShiftSaturation(INiObject block, double saturation) {
-        NifEditVertexColorService.VertexColorSaturationBoost(block, saturation);
+        _nifEditVertexColorService.VertexColorSaturationBoost(block, saturation);
     }
 
-    [ReactiveCommand]
     public void ShiftLightness(INiObject block, double lightness) {
-        NifEditVertexColorService.VertexColorLightness(block, lightness);
+        _nifEditVertexColorService.VertexColorLightness(block, lightness);
+    }
+
+    public void SetCollisionRadius(INiObject block, float radius) {
+        _nifEditCollisionService.SetRadius(block, radius);
     }
 }
