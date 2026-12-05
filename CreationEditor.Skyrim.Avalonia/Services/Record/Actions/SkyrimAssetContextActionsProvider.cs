@@ -36,7 +36,7 @@ using Key = Avalonia.Input.Key;
 namespace CreationEditor.Skyrim.Avalonia.Services.Record.Actions;
 
 public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider, IAssetContextActionsProvider {
-    private static readonly ContextActionParent Copy = new("Copy", FASymbol.Copy);
+    private static readonly ContextActionParent Copy = new("Copy", 10, FASymbol.Copy);
 
     private readonly Lazy<IContextMenuProvider> _contextMenuProviderFactory;
     private readonly IReferenceBrowserVMFactory _referenceBrowserVMFactory;

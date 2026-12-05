@@ -17,7 +17,7 @@ using P3Int16 = Noggog.P3Int16;
 namespace LeveledList.Services.Record.Actions;
 
 public sealed partial class SpellContextActionProvider : IContextActionsProvider {
-    private static readonly ContextActionParent GenerateParent = new("Generate", FASymbol.Add);
+    private static readonly ContextActionParent GenerateParent = new("Generate", 20, FASymbol.Add);
 
     private readonly ILogger _logger;
     private readonly IRecordController _recordController;
