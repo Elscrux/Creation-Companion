@@ -209,7 +209,10 @@ internal static class Program {
             .UseReactiveUIWithAutofac(_ => {
                     // Register dependencies in the container
                 },
-                withReactiveUIBuilder: rxBuilder => {
+                _ => {
+                    // Register dependencies in the resolver
+                },
+                rxBuilder => {
                     var builder = new ContainerBuilder();
                     builder.RegisterInstance(new FileSystem()).As<IFileSystem>().SingleInstance();
                     builder.RegisterModule<LoggingModule>();
