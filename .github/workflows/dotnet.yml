@@ -33,7 +33,11 @@ jobs:
             -   name: Build
                 run: dotnet build -c Release --no-restore
 
+            # All test projects use xunit.v3 (Microsoft.Testing.Platform), which on .NET 10+ SDK
+            # requires the MTP mode of dotnet test (VSTest mode is no longer supported).
             -   name: Test
+                env:
+                    DOTNET_TEST_RUNNER: Microsoft.Testing.Platform
                 run: dotnet test -c Release --no-build
 
             -   name: Upload a Build Artifact

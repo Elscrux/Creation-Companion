@@ -1,5 +1,5 @@
 ﻿using AutoFixture;
-using AutoFixture.Xunit2;
+using AutoFixture.Xunit3;
 using Mutagen.Bethesda;
 using Noggog.Testing.AutoFixture;
 namespace CreationEditor.Skyrim.Tests.AutoData;

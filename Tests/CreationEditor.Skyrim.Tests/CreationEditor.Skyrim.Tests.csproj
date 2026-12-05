@@ -3,21 +3,21 @@
     <PropertyGroup>
         <IsPackable>false</IsPackable>
         <IsTestProject>true</IsTestProject>
+        <OutputType>Exe</OutputType>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.NET.Test.Sdk"/>
-        <PackageReference Include="xunit"/>
-        <PackageReference Include="xunit.runner.visualstudio">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
+        <PackageReference Include="AutoFixture.Xunit3"/>
+        <PackageReference Include="xunit.v3"/>
         <PackageReference Include="coverlet.collector">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Mutagen.Bethesda.Testing"/>
         <PackageReference Include="System.IO.Abstractions.TestingHelpers"/>
+        <!-- Mutagen.Bethesda.Testing transitively pulls xunit v2 (via AutoFixture.Xunit2), which
+             would make the Xunit namespace ambiguous with xunit.v3. Its types are unused. -->
+        <PackageReference Include="xunit.extensibility.core" ExcludeAssets="compile"/>
     </ItemGroup>
 
     <ItemGroup>
