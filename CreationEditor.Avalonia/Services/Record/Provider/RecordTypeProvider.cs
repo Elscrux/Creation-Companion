@@ -50,7 +50,7 @@ public sealed class RecordTypeProvider : ViewModel, IRecordProvider<IReferencedR
                 }),
                 out var isBusy)
             .SubscribePrimitives()
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         IsBusy = isBusy;
 
@@ -71,11 +71,11 @@ public sealed class RecordTypeProvider : ViewModel, IRecordProvider<IReferencedR
                 // Force update
                 RecordCache.AddOrUpdate(listRecord);
             })
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         recordController.WinningRecordDeleted
             .SubscribePrimitives(x => RecordCache.RemoveKey(x.Record.FormKey))
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
     }
 
     protected override void Dispose(bool disposing) {

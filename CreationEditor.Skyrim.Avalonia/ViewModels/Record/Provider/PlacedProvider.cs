@@ -44,18 +44,18 @@ public sealed partial class PlacedProvider : ViewModel, IRecordProvider<Referenc
             .ObserveOnTaskpool()
             .WrapInProgressMarker(x => x.Do(_ => UpdatePlacedRecords()), out var isBusy)
             .SubscribePrimitives()
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         IsBusy = isBusy;
 
         recordController.WinningRecordChanged
             .Merge(recordController.RecordCreated)
             .SubscribePrimitives(x => UpdatePlacedRecord(x.Record, x.Mod))
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         recordController.WinningRecordDeleted
             .SubscribePrimitives(x => RemovePlacedRecord(x.Record, x.Mod))
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
     }
 
     private void UpdatePlacedRecords() {

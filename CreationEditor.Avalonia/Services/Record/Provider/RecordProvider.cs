@@ -40,7 +40,7 @@ public sealed class RecordProvider<TMajorRecord, TMajorRecordGetter> : ViewModel
             .WrapInProgressMarker(x => x.Do(UpdateRecordCache),
                 out var isBusy)
             .SubscribePrimitives()
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         IsBusy = isBusy;
 
@@ -48,11 +48,11 @@ public sealed class RecordProvider<TMajorRecord, TMajorRecordGetter> : ViewModel
             .Merge(recordController.RecordCreated)
             .ObserveOnGui()
             .SubscribePrimitives(x => UpdateRecord(x.Record, x.Mod))
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         recordController.WinningRecordDeleted
             .SubscribePrimitives(x => RemoveRecord(x.Record, x.Mod))
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
     }
 
     private void UpdateRecordCache(ILinkCache linkCache) {

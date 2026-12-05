@@ -48,18 +48,18 @@ public sealed partial class RecordIdentifiersProvider : ViewModel, IRecordProvid
             .WrapInProgressMarker(w => w.Do(x => UpdateRecordCache(x.LinkCache, x.Identifiers)),
                 out var isBusy)
             .SubscribePrimitives()
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         IsBusy = isBusy;
 
         recordController.WinningRecordChanged
             .Merge(recordController.RecordCreated)
             .SubscribePrimitives(x => UpdateRecord(x.Record, x.Mod))
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         recordController.WinningRecordDeleted
             .SubscribePrimitives(x => RemoveRecord(x.Record, x.Mod))
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
     }
 
     private void UpdateRecordCache(ILinkCache linkCache, IEnumerable<IFormLinkIdentifier> identifiers) {

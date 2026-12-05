@@ -37,7 +37,7 @@ public sealed class InteriorCellsProvider : ViewModel, IRecordProvider<IReferenc
             .ObserveOnTaskpool()
             .WrapInProgressMarker(x => x.Do(UpdateRecordCache), out var isBusy)
             .SubscribePrimitives()
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         IsBusy = isBusy;
 
@@ -61,7 +61,7 @@ public sealed class InteriorCellsProvider : ViewModel, IRecordProvider<IReferenc
                 // Force update
                 RecordCache.AddOrUpdate(listRecord);
             })
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
 
         recordController.WinningRecordDeleted
             .SubscribePrimitives(x => {
@@ -69,7 +69,7 @@ public sealed class InteriorCellsProvider : ViewModel, IRecordProvider<IReferenc
 
                 RecordCache.RemoveKey(cell.FormKey);
             })
-            .DisposeWith(_referencesDisposable);
+            .DisposeWith(Disposables);
     }
 
     private void UpdateRecordCache(ILinkCache linkCache) {
