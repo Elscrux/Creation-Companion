@@ -183,7 +183,7 @@ public sealed class WaterGradientGenerator(
 
             return water;
 
-            float GetWeightedProperty(Dictionary<IWaterGetter, float> weights, Func<IWaterGetter, float> propertyGetter) {
+            static float GetWeightedProperty(Dictionary<IWaterGetter, float> weights, Func<IWaterGetter, float> propertyGetter) {
                 var total = weights.Values.Sum();
                 return weights.Sum(pair => pair.Value / total * propertyGetter(pair.Key));
             }
@@ -260,30 +260,7 @@ public sealed class WaterGradientGenerator(
             ? worldspace.LodWaterHeight
             : cell.WaterHeight;
 
-        var offset = cell.Landscape.VertexHeightMap.Offset * 8;
-        float rowOffset = 0;
-        foreach (var x in cell.Landscape.VertexHeightMap.HeightMap) {
-            // signed byte, each unit equals 8 game units
-            float value = x.Value * 8;
-
-            var column = x.Key.X;
-
-            if (column == 0) {
-                // first column value controls height for all remaining points in cell
-                rowOffset = 0;
-                offset += value;
-            } else {
-                // other col values control height of all points in the same row
-                rowOffset += value;
-            }
-
-            var heightmapValue = offset + rowOffset;
-
-            if (heightmapValue <= waterHeight) {
-                return true;
-            }
-        }
-
-        return false;
+        // Cell water is only visible if the heightmap is below the water level for at least one point in the cell
+        return cell.EnumerateHeights().Any(height => height.Height <= waterHeight);
     }
 }

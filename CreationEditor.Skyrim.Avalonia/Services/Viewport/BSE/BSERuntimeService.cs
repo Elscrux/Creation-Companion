@@ -161,8 +161,7 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
     }
 
     private void LoadLandscape(ILandscapeGetter landscape, P2Int originToLoad) {
-        const int cellPointSize = 33;
-        const int normalsOffset = cellPointSize * cellPointSize;
+        const int normalsOffset = CellExtension.LandscapeVertexCount * CellExtension.LandscapeVertexCount;
         const int vertexColorOffset = normalsOffset * 4;
         const int landscapeBufferSize = normalsOffset * 7;
 
@@ -174,7 +173,7 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
 
         var counter = 0;
         foreach (var x in landscape.VertexHeightMap.HeightMap) {
-            var height = (sbyte) x.Value;
+            var height = x.Value;
             floatBuffer[counter] = height * 8 + landscape.VertexHeightMap.Offset;
             counter++;
         }
@@ -272,7 +271,7 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
         var landscapeInfo = new TerrainInfo {
             X = originToLoad.X,
             Y = originToLoad.Y,
-            PointSize = cellPointSize,
+            PointSize = CellExtension.LandscapeVertexCount,
             PositionBegin = 0,
             NormalBegin = normalsOffset,
             ColorBegin = vertexColorOffset,
@@ -337,7 +336,7 @@ public sealed class BSERuntimeService : IViewportRuntimeService, IDisposable {
 
                     refs.Add(new ReferenceLoad {
                         FormKey = placedObject.FormKey,
-                        Path = model.Value.Path.ToLower(),
+                        Path = model.Value.Path.ToLowerOrdinal(),
                         Transform = new ReferenceTransform {
                             Translation = relativePosition,
                             Scale = new P3Float(scale, scale, scale),

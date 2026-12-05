@@ -2,11 +2,58 @@
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Skyrim;
+using Noggog;
 namespace CreationEditor.Skyrim;
 
 public static class CellExtension {
+    /// <summary>Number of landscape vertices per cell axis (inclusive).</summary>
+    public const int LandscapeVertexCount = 33;
+
     /// <param name="cell">Cell to get placed from</param>
     extension(ICellGetter cell) {
+        /// <summary>
+        /// Enumerates the cell's landscape vertex height map as absolute height values with their
+        /// position in the cell, where y = 0 at the south edge of the cell.
+        /// Enumerates nothing if the cell has no landscape or vertex height map.
+        /// </summary>
+        public IEnumerable<(P2Int Position, float Height)> EnumerateHeights() {
+            if (cell.Landscape?.VertexHeightMap is not {} heightMap) yield break;
+
+            var offset = heightMap.Offset * 8;
+            float rowOffset = 0;
+            foreach (var entry in heightMap.HeightMap) {
+                // signed byte, each unit equals 8 game units
+                float value = entry.Value * 8;
+
+                if (entry.Key.X == 0) {
+                    // first column value controls height for all remaining points in the row
+                    rowOffset = 0;
+                    offset += value;
+                } else {
+                    // other column values control height of all points in the same row
+                    rowOffset += value;
+                }
+
+                yield return (entry.Key, offset + rowOffset);
+            }
+        }
+
+        /// <summary>
+        /// Parses the cell's landscape vertex height map into a 2D grid of absolute height values.
+        /// The grid is indexed [x, y], with y = 0 at the south edge of the cell.
+        /// Returns null if the cell has no landscape or vertex height map.
+        /// </summary>
+        public float[,]? GetHeightmap() {
+            if (cell.Landscape?.VertexHeightMap is null) return null;
+
+            var heightmap = new float[LandscapeVertexCount, LandscapeVertexCount];
+            foreach (var (position, height) in cell.EnumerateHeights()) {
+                heightmap[position.X, position.Y] = height;
+            }
+
+            return heightmap;
+        }
+
         /// <summary>
         /// Returns all placed objects in a cell, based on the load order.
         /// All references that are overridden by a higher priority mod are excluded.
@@ -70,7 +117,9 @@ public static class CellExtension {
             foreach (var door in GetTeleportDoors(currentCell, linkCache)) {
                 if (door.TeleportDestination is null
                  || !linkCache.TryResolveSimpleContext<IPlacedObjectGetter>(door.TeleportDestination.Door.FormKey, out var destinationContext)
-                 || destinationContext.Parent?.Record is not ICellGetter destinationCell) continue;
+                 || destinationContext.Parent?.Record is not ICellGetter destinationCell) {
+                    continue;
+                }
 
                 if ((destinationCell.Flags & Cell.Flag.IsInteriorCell) == 0) {
                     yield return destinationContext.Record;
@@ -93,15 +142,9 @@ public static class CellExtension {
 
             return null;
         }
-        public bool IsInteriorCell() {
-            return (cell.Flags & Cell.Flag.IsInteriorCell) != 0;
-        }
-        public bool IsExteriorCell() {
-            return (cell.Flags & Cell.Flag.IsInteriorCell) == 0;
-        }
-        public bool IsPublic() {
-            return (cell.Flags & Cell.Flag.PublicArea) != 0;
-        }
+        public bool IsInteriorCell() => (cell.Flags & Cell.Flag.IsInteriorCell) != 0;
+        public bool IsExteriorCell() => (cell.Flags & Cell.Flag.IsInteriorCell) == 0;
+        public bool IsPublic() => (cell.Flags & Cell.Flag.PublicArea) != 0;
         /// <summary>
         /// Finds all doors from a given interior cell to the next exterior cell.
         /// Linked interior cells are traversed recursively until an exterior cell is found.

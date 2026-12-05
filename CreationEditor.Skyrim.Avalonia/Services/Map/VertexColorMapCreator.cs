@@ -13,7 +13,7 @@ public sealed class VertexColorMapCreator {
             if (cell.Grid is null) continue;
             if (cell.Landscape.VertexColors is null) continue;
 
-            var cellPosition = cell.Grid.Point * WorldMapCreator.LandscapePoints;
+            var cellPosition = cell.Grid.Point * CellExtension.LandscapeVertexCount;
             foreach (var vertexColor in cell.Landscape.VertexColors) {
                 if (vertexColor.Value is { X: 255, Y: 255, Z: 255 }) continue;
 
@@ -22,7 +22,6 @@ public sealed class VertexColorMapCreator {
         }
     }
 
-    public Bitmap GetVertexColorMap(IWorldspaceGetter worldspace, Size imageSize, int leftCell, int rightCell, int topCell, int bottomCell) {
-        return _creator.GetMap(worldspace, imageSize, leftCell, rightCell, topCell, bottomCell);
-    }
+    public Bitmap GetVertexColorMap(IWorldspaceGetter worldspace, Size imageSize, int leftCell, int rightCell, int topCell, int bottomCell) =>
+        _creator.GetMap(worldspace, imageSize, leftCell, rightCell, topCell, bottomCell);
 }

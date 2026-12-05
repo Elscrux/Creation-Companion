@@ -14,17 +14,14 @@ public sealed class HeightmapCreator {
         var heightValues = new List<HeightEntry>(
             (int) (worldspace.ObjectBoundsMax.Y - worldspace.ObjectBoundsMin.Y
               * (int) (worldspace.ObjectBoundsMax.X - worldspace.ObjectBoundsMin.X)
-              * WorldMapCreator.LandscapePoints * WorldMapCreator.LandscapePoints));
+              * CellExtension.LandscapeVertexCount * CellExtension.LandscapeVertexCount));
 
         foreach (var cell in worldspace.EnumerateMajorRecords<ICellGetter>()) {
-            if (cell.Landscape is null) continue;
             if (cell.Grid is null) continue;
-            if (cell.Landscape.VertexHeightMap is null) continue;
 
-            var cellPosition = cell.Grid.Point * WorldMapCreator.LandscapePoints;
-            foreach (var height in cell.Landscape.VertexHeightMap.HeightMap) {
-                var heightValue = cell.Landscape.VertexHeightMap.Offset + height.Value * 8;
-                heightValues.Add(new HeightEntry(cellPosition + height.Key, heightValue));
+            var cellPosition = cell.Grid.Point * CellExtension.LandscapeVertexCount;
+            foreach (var (position, height) in cell.EnumerateHeights()) {
+                heightValues.Add(new HeightEntry(cellPosition + position, height));
             }
         }
 
@@ -45,13 +42,12 @@ public sealed class HeightmapCreator {
         var range = maxHeight - minHeight;
 
         foreach (var (position, height) in heightValues) {
-            var color = ((height - minHeight) / range);
+            var color = (height - minHeight) / range;
             var value = (byte) (color * 255);
             yield return new ColorEntry(position, Color.FromRgb(value, value, value));
         }
     }
 
-    public Bitmap GetHeightmap(IWorldspaceGetter worldspace, Size imageSize, int leftCell, int rightCell, int topCell, int bottomCell) {
-        return _creator.GetMap(worldspace, imageSize, leftCell, rightCell, topCell, bottomCell);
-    }
+    public Bitmap GetHeightmap(IWorldspaceGetter worldspace, Size imageSize, int leftCell, int rightCell, int topCell, int bottomCell) =>
+        _creator.GetMap(worldspace, imageSize, leftCell, rightCell, topCell, bottomCell);
 }
