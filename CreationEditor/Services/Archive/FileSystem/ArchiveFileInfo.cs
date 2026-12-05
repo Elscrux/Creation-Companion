@@ -83,6 +83,7 @@ public sealed class ArchiveFileInfo(ArchiveFileSystem archiveFileSystem, string 
     public override void Refresh() {}
 
     public override void Delete() => throw ArchiveFileSystem.ReadOnly();
+    public override void CreateAsHardLink(string pathToTarget) => throw ArchiveFileSystem.ReadOnly();
     public override StreamWriter AppendText() => throw ArchiveFileSystem.ReadOnly();
     public override IFileInfo CopyTo(string destFileName) => throw ArchiveFileSystem.ReadOnly();
     public override IFileInfo CopyTo(string destFileName, bool overwrite) => throw ArchiveFileSystem.ReadOnly();

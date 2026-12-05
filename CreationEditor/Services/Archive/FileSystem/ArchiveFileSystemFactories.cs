@@ -49,3 +49,27 @@ public sealed class ArchiveFileStreamFactory(ArchiveFileSystem archiveFileSystem
     public FileSystemStream New(SafeFileHandle handle, FileAccess access, int bufferSize) => throw ArchiveFileSystem.ReadOnly();
     public FileSystemStream New(SafeFileHandle handle, FileAccess access, int bufferSize, bool isAsync) => throw ArchiveFileSystem.ReadOnly();
 }
+
+/// <summary>
+/// Random access to files inside an <see cref="ArchiveFileSystem"/>.
+/// Archive contents have no real file handles, so all operations throw a <see cref="NotSupportedException"/>.
+/// </summary>
+public sealed class ArchiveRandomAccess(ArchiveFileSystem archiveFileSystem) : IRandomAccess {
+    public IFileSystem FileSystem => archiveFileSystem;
+
+    public void FlushToDisk(SafeFileHandle handle) => throw ArchiveFileSystem.ReadOnly();
+    public long GetLength(SafeFileHandle handle) => throw ArchiveFileSystem.ReadOnly();
+    public int Read(SafeFileHandle handle, Span<byte> buffer, long fileOffset) => throw ArchiveFileSystem.ReadOnly();
+    public long Read(SafeFileHandle handle, IReadOnlyList<Memory<byte>> buffers, long fileOffset) => throw ArchiveFileSystem.ReadOnly();
+    public ValueTask<int> ReadAsync(SafeFileHandle handle, Memory<byte> buffer, long fileOffset, CancellationToken cancellationToken = default) =>
+        throw ArchiveFileSystem.ReadOnly();
+    public ValueTask<long> ReadAsync(SafeFileHandle handle, IReadOnlyList<Memory<byte>> buffers, long fileOffset, CancellationToken cancellationToken = default) =>
+        throw ArchiveFileSystem.ReadOnly();
+    public void SetLength(SafeFileHandle handle, long length) => throw ArchiveFileSystem.ReadOnly();
+    public void Write(SafeFileHandle handle, ReadOnlySpan<byte> buffer, long fileOffset) => throw ArchiveFileSystem.ReadOnly();
+    public void Write(SafeFileHandle handle, IReadOnlyList<ReadOnlyMemory<byte>> buffers, long fileOffset) => throw ArchiveFileSystem.ReadOnly();
+    public ValueTask WriteAsync(SafeFileHandle handle, ReadOnlyMemory<byte> buffer, long fileOffset, CancellationToken cancellationToken = default) =>
+        throw ArchiveFileSystem.ReadOnly();
+    public ValueTask WriteAsync(SafeFileHandle handle, IReadOnlyList<ReadOnlyMemory<byte>> buffers, long fileOffset, CancellationToken cancellationToken = default) =>
+        throw ArchiveFileSystem.ReadOnly();
+}

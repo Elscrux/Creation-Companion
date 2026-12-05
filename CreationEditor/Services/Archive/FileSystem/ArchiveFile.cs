@@ -95,6 +95,16 @@ public sealed class ArchiveFile(ArchiveFileSystem archiveFileSystem) : FileBase(
         => ReadAllLines(path, encoding).ToAsyncEnumerable();
 
     public override void Delete(string path) => throw ArchiveFileSystem.ReadOnly();
+    public override IFileSystemInfo CreateHardLink(string path, string pathToTarget) => throw ArchiveFileSystem.ReadOnly();
+    public override SafeFileHandle OpenHandle(
+        string path,
+        FileMode mode = FileMode.Open,
+        FileAccess access = FileAccess.Read,
+        FileShare share = FileShare.Read,
+        FileOptions options = FileOptions.None,
+        long preallocationSize = 0) =>
+        throw ArchiveFileSystem.ReadOnly();
+    public override SafeFileHandle OpenNullHandle() => throw ArchiveFileSystem.ReadOnly();
     public override void AppendAllBytes(string path, byte[] bytes) => throw ArchiveFileSystem.ReadOnly();
     public override void AppendAllBytes(string path, ReadOnlySpan<byte> bytes) => throw ArchiveFileSystem.ReadOnly();
     public override void AppendAllLines(string path, IEnumerable<string> contents) => throw ArchiveFileSystem.ReadOnly();
@@ -116,8 +126,8 @@ public sealed class ArchiveFile(ArchiveFileSystem archiveFileSystem) : FileBase(
     public override void Move(string sourceFileName, string destFileName) => throw ArchiveFileSystem.ReadOnly();
     public override void Move(string sourceFileName, string destFileName, bool overwrite) => throw ArchiveFileSystem.ReadOnly();
     public override FileSystemStream OpenWrite(string path) => throw ArchiveFileSystem.ReadOnly();
-    public override void Replace(string sourceFileName, string destinationFileName, string destinationBackupFileName) => throw ArchiveFileSystem.ReadOnly();
-    public override void Replace(string sourceFileName, string destinationFileName, string destinationBackupFileName, bool ignoreMetadataErrors) =>
+    public override void Replace(string sourceFileName, string destinationFileName, string? destinationBackupFileName) => throw ArchiveFileSystem.ReadOnly();
+    public override void Replace(string sourceFileName, string destinationFileName, string? destinationBackupFileName, bool ignoreMetadataErrors) =>
         throw ArchiveFileSystem.ReadOnly();
     public override void WriteAllBytes(string path, byte[] bytes) => throw ArchiveFileSystem.ReadOnly();
     public override void WriteAllBytes(string path, ReadOnlySpan<byte> bytes) => throw ArchiveFileSystem.ReadOnly();

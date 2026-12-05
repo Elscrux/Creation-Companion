@@ -28,6 +28,7 @@ public sealed class ArchiveFileSystem : FileSystemBase {
     public override IFileVersionInfoFactory FileVersionInfo { get; }
     public override IDriveInfoFactory DriveInfo { get; }
     public override IFileSystemWatcherFactory FileSystemWatcher { get; }
+    public override IRandomAccess RandomAccess { get; }
 
     public ArchiveFileSystem(IFileSystem realFileSystem, IArchiveReader archiveReader, string rootPath) {
         _realFileSystem = realFileSystem;
@@ -50,6 +51,7 @@ public sealed class ArchiveFileSystem : FileSystemBase {
         FileVersionInfo = realFileSystem.FileVersionInfo;
         DriveInfo = realFileSystem.DriveInfo;
         FileSystemWatcher = realFileSystem.FileSystemWatcher;
+        RandomAccess = new ArchiveRandomAccess(this);
     }
 
     /// <summary>
