@@ -17,10 +17,12 @@ using CreationEditor.Services.Notification;
 using CreationEditor.Services.Plugin;
 using CreationEditor.Skyrim.Avalonia.Modules;
 using CreationEditor.Skyrim.Avalonia.Options;
-using HotAvalonia;
 using Noggog;
 using ReactiveUI.Avalonia.Splat;
 using Serilog;
+#if ENABLE_XAML_HOT_RELOAD
+using HotAvalonia;
+#endif
 namespace CreationEditor.Skyrim.Avalonia;
 
 internal static class Program {
@@ -202,7 +204,9 @@ internal static class Program {
     // Avalonia configuration, don't remove; also used by visual designer.
     private static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
+#if ENABLE_XAML_HOT_RELOAD
             .UseHotReload()
+#endif
             .UsePlatformDetect()
             .WithDeveloperTools()
             .LogToTrace()
