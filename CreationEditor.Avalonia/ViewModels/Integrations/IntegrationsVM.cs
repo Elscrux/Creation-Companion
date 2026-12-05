@@ -43,6 +43,7 @@ public sealed partial class IntegrationsVM : ViewModel {
         IntegrationCategories = provider.IntegrationDescriptors
             .GroupBy(d => d.CapabilityType)
             .Select(descriptor => integrationTypeVMFactory(descriptor.First().CategoryName, descriptor.Key))
+            .OrderBy(x => x.CategoryName, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         SelectedIntegrationCategory = IntegrationCategories.FirstOrDefault();
 
