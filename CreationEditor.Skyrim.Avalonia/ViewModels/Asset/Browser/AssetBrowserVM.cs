@@ -462,9 +462,15 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
 
         // Missing Assets - todo move this to (nif/file) analyzer system which we can hook into here
         return _referenceService.GetAssetLinks(fileLink)
-            .Select(path => DataSourceService.FileExistsOrAlias(path.DataRelativePath)?.Path)
-            .Where(path => path is not null)
-            .Cast<string>()
+            .Select(link => {
+                // Return null if the file exists or is an alias, otherwise return the path
+                var existingLinkOrAlias = DataSourceService.FileExistsOrAlias(link.DataRelativePath)?.Path;
+                if (existingLinkOrAlias is not null) return null;
+
+                return link;
+            })
+            .WhereNotNull()
+            .Select(link => link.DataRelativePath.Path)
             .Concat(_referenceService.GetMissingRecordLinks(fileLink));
     }
 

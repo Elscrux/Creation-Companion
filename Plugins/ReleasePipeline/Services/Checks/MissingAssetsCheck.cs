@@ -29,7 +29,7 @@ public sealed class MissingAssetsCheck(IDataSourceService dataSourceService, IRe
             foreach (var record in mod.EnumerateMajorRecords()) {
                 foreach (var assetLink in record.EnumerateListedAssetLinks()) {
                     if (string.IsNullOrEmpty(assetLink.DataRelativePath.Path)) continue;
-                    if (dataSourceService.FileExistsOrAlias(assetLink.DataRelativePath) is not {} pathOrAlias) continue;
+                    if (dataSourceService.FileExistsOrAlias(assetLink.DataRelativePath) is not null) continue;
 
                     // Skip body texture files references in race records, they also don't exist in vanilla
                     if (assetLink.Type == SkyrimBodyTextureAssetType.Instance) continue;
@@ -37,7 +37,7 @@ public sealed class MissingAssetsCheck(IDataSourceService dataSourceService, IRe
                     param.AddTopic(
                         mod.ModKey,
                         record,
-                        MissingAssets.Format(record, pathOrAlias));
+                        MissingAssets.Format(record, assetLink.DataRelativePath));
                 }
             }
         }
@@ -47,12 +47,12 @@ public sealed class MissingAssetsCheck(IDataSourceService dataSourceService, IRe
             foreach (var fileLink in dataSource.EnumerateFiles(string.Empty)) {
                 foreach (var assetLink in referenceService.GetAssetLinks(fileLink)) {
                     if (string.IsNullOrEmpty(assetLink.DataRelativePath.Path)) continue;
-                    if (dataSourceService.FileExistsOrAlias(assetLink.DataRelativePath) is not {} pathOrAlias) continue;
+                    if (dataSourceService.FileExistsOrAlias(assetLink.DataRelativePath) is not null) continue;
 
                     param.AddTopic(
                         dataSource.Name,
                         null!,
-                        MissingAssets.Format(assetLink.DataRelativePath, pathOrAlias));
+                        MissingAssets.Format(fileLink, assetLink.DataRelativePath));
                 }
             }
         }

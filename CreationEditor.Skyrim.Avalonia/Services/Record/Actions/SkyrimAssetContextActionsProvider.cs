@@ -624,7 +624,7 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
             }
         }
 
-        bool IsMatch(string path, bool isRegex, string fromValue, string toValue) {
+        static bool IsMatch(string path, bool isRegex, string fromValue, string toValue) {
             try {
                 if (isRegex) {
                     return Regex.IsMatch(path, fromValue)
@@ -694,8 +694,15 @@ public partial class SkyrimAssetContextActionsProvider : IContextActionsProvider
         if (assetLink?.AssetTypeInstance != _assetTypeService.Provider.Model) return [];
 
         return _referenceService.GetAssetLinks(fileLink)
-            .Select(path => _dataSourceService.FileExistsOrAlias(path.DataRelativePath)?.Path)
+            .Select(link => {
+                // Return null if the file exists or is an alias, otherwise return the path
+                var existingLinkOrAlias = _dataSourceService.FileExistsOrAlias(link.DataRelativePath)?.Path;
+                if (existingLinkOrAlias is not null) return null;
+
+                return link;
+            })
             .WhereNotNull()
+            .Select(link => link.DataRelativePath.Path)
             .Concat(_referenceService.GetMissingRecordLinks(fileLink));
     }
 
