@@ -581,74 +581,77 @@ public partial class AFormKeyPicker : ActivatableTemplatedControl {
                             });
                         });
 
-                    return this.WhenAnyValue(x => x.InSearchMode)
-                        .Select(inSearchMode => inSearchMode ? recordsInScope : Signal.Empty<IObservable<IMajorRecordIdentifierGetter>>())
+                    return linkCacheChanged
+                        .CombineLatest(this.WhenAnyValue(x => x.InSearchMode), (_, inSearchMode) => inSearchMode)
+                        .Select(inSearchMode => inSearchMode
+                            ? recordsInScope
+                            : Signal.Return(Signal.Empty<IMajorRecordIdentifierGetter>()))
                         .SwitchTo()
                         .ObserveOnTaskpool()
                         .Select(x => x.ToObservableChangeSet())
-                        .SwitchTo()
-                        .ObserveOnGui()
-                        .Filter(this.WhenAnyValue(x => x.SearchMode)
-                            .DistinctUntilChanged().CombineLatest(this.WhenAnyValue(x => x.LinkCache),
-                                (searchMode, cache) => (SearchMode: searchMode, Cache: cache))
-                            .Select(x => {
-                                switch (x.SearchMode) {
-                                    case FormKeyPickerSearchMode.None:
-                                        return Signal.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
-                                    case FormKeyPickerSearchMode.EditorID:
-                                        return this.WhenAnyValue(p => p.LinkCache).CombineLatest(
-                                                this.WhenAnyValue(p => p.EditorID),
-                                                this.WhenAnyValue(p => p.Filter),
-                                                this.WhenAnyValue(p => p.NameSelector),
-                                                (linkCache, editorId, filter, nameSelector)
-                                                    => (LinkCache: linkCache,
-                                                        EditorID: editorId,
-                                                        Filter: filter,
-                                                        NameSelector: nameSelector))
-                                            .ThrottleMedium()
-                                            .ObserveOnTaskpool()
-                                            .Select(data => {
-                                                return new Func<IMajorRecordIdentifierGetter, bool>(ident => {
-                                                    if (data.Filter is not null && !data.Filter(ident.FormKey, ident.EditorID)) return false;
-
-                                                    if (data.EditorID.IsNullOrWhiteSpace()) return true;
-
-                                                    var editorID = data.NameSelector is null ? ident.EditorID : data.NameSelector(ident, data.LinkCache);
-                                                    return !editorID.IsNullOrWhiteSpace() && editorID.Contains(data.EditorID, StringComparison.OrdinalIgnoreCase);
-                                                });
-                                            });
-                                    case FormKeyPickerSearchMode.FormKey:
-                                        return Signal.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
-                                    // todo update based on https://github.com/Mutagen-Modding/Mutagen/blob/dev/Mutagen.Bethesda.WPF/Plugins/AFormKeyPicker.cs
-                                    // var modKeyToId = x.Cache?.ListedOrder
-                                    //         .Select((mod, index) => (Mod: mod, Index: (byte) index))
-                                    //         .Take(ModIndex.MaxIndex)
-                                    //         .ToDictionary(t => t.Mod.ModKey, t => t.Index)
-                                    //  ?? default;
-                                    //
-                                    // return formKeyStrChanged
-                                    //     .ThrottleMedium()
-                                    //     .ObserveOnTaskpool()
-                                    //     .Select(rawStr => (RawStr: rawStr, FormKey: FormKey.TryFactory(rawStr), FormID: FormID.TryFactory(rawStr, false)))
-                                    //     .Select<(string RawStr, FormKey? FormKey, FormID? ID), Func<IMajorRecordIdentifier, bool>>(term => ident => {
-                                    //         var fk = ident.FormKey;
-                                    //         if (fk == term.FormKey) return true;
-                                    //         if (term.ID is null) return false;
-                                    //
-                                    //         if (term.RawStr.Length <= 6) return fk.ID == term.ID.Value.Raw;
-                                    //         if (modKeyToId is null || !modKeyToId.TryGetValue(fk.ModKey, out var index)) return false;
-                                    //
-                                    //         var formID = new FormID(new ModIndex(index), fk.ID);
-                                    //         return formID.Raw == term.ID.Value.Raw;
-                                    //     });
-                                    default:
-                                        throw new InvalidOperationException();
-                                }
-                            })
-                            .SwitchTo())
-                        .Sort(RecordComparers.EditorIDComparer);
+                        .SwitchTo();
                 },
                 out var collectingRecords)
+            .ObserveOnGui()
+            .Filter(this.WhenAnyValue(x => x.SearchMode)
+                .DistinctUntilChanged().CombineLatest(this.WhenAnyValue(x => x.LinkCache),
+                    (searchMode, cache) => (SearchMode: searchMode, Cache: cache))
+                .Select(x => {
+                    switch (x.SearchMode) {
+                        case FormKeyPickerSearchMode.None:
+                            return Signal.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
+                        case FormKeyPickerSearchMode.EditorID:
+                            return this.WhenAnyValue(p => p.LinkCache).CombineLatest(
+                                    this.WhenAnyValue(p => p.EditorID),
+                                    this.WhenAnyValue(p => p.Filter),
+                                    this.WhenAnyValue(p => p.NameSelector),
+                                    (linkCache, editorId, filter, nameSelector)
+                                        => (LinkCache: linkCache,
+                                            EditorID: editorId,
+                                            Filter: filter,
+                                            NameSelector: nameSelector))
+                                .ThrottleMedium()
+                                .ObserveOnTaskpool()
+                                .Select(data => {
+                                    return new Func<IMajorRecordIdentifierGetter, bool>(ident => {
+                                        if (data.Filter is not null && !data.Filter(ident.FormKey, ident.EditorID)) return false;
+
+                                        if (data.EditorID.IsNullOrWhiteSpace()) return true;
+
+                                        var editorID = data.NameSelector is null ? ident.EditorID : data.NameSelector(ident, data.LinkCache);
+                                        return !editorID.IsNullOrWhiteSpace() && editorID.Contains(data.EditorID, StringComparison.OrdinalIgnoreCase);
+                                    });
+                                });
+                        case FormKeyPickerSearchMode.FormKey:
+                            return Signal.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
+                        // todo update based on https://github.com/Mutagen-Modding/Mutagen/blob/dev/Mutagen.Bethesda.WPF/Plugins/AFormKeyPicker.cs
+                        // var modKeyToId = x.Cache?.ListedOrder
+                        //         .Select((mod, index) => (Mod: mod, Index: (byte) index))
+                        //         .Take(ModIndex.MaxIndex)
+                        //         .ToDictionary(t => t.Mod.ModKey, t => t.Index)
+                        //  ?? default;
+                        //
+                        // return formKeyStrChanged
+                        //     .ThrottleMedium()
+                        //     .ObserveOnTaskpool()
+                        //     .Select(rawStr => (RawStr: rawStr, FormKey: FormKey.TryFactory(rawStr), FormID: FormID.TryFactory(rawStr, false)))
+                        //     .Select<(string RawStr, FormKey? FormKey, FormID? ID), Func<IMajorRecordIdentifier, bool>>(term => ident => {
+                        //         var fk = ident.FormKey;
+                        //         if (fk == term.FormKey) return true;
+                        //         if (term.ID is null) return false;
+                        //
+                        //         if (term.RawStr.Length <= 6) return fk.ID == term.ID.Value.Raw;
+                        //         if (modKeyToId is null || !modKeyToId.TryGetValue(fk.ModKey, out var index)) return false;
+                        //
+                        //         var formID = new FormID(new ModIndex(index), fk.ID);
+                        //         return formID.Raw == term.ID.Value.Raw;
+                        //     });
+                        default:
+                            throw new InvalidOperationException();
+                    }
+                })
+                .SwitchTo())
+            .Sort(RecordComparers.EditorIDComparer)
             .ToObservableCollection(x => new RecordNamePair(x, NameSelector(x, LinkCache)), ActivatedDisposable);
 
         collectingRecords
@@ -720,7 +723,7 @@ public partial class AFormKeyPicker : ActivatableTemplatedControl {
             .SelectMany(x => x)
             .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase);
 
-        IList<Type> GetGetterTypes(IEnumerable<Type> x) {
+        static IList<Type> GetGetterTypes(IEnumerable<Type> x) {
             return x.Select(type => LoquiRegistration.TryGetRegister(type, out var registration) ? registration.GetterType : null)
                 .WhereNotNull()
                 .Distinct()
@@ -728,7 +731,7 @@ public partial class AFormKeyPicker : ActivatableTemplatedControl {
                 .ToList();
         }
 
-        IEnumerable<Type> GetSubclasses(Type type) {
+        static IEnumerable<Type> GetSubclasses(Type type) {
             return GetGetterTypes(AppDomain.CurrentDomain.GetAssemblies().SelectMany(s => s.GetTypes())
                 .Where(p => type.IsAssignableFrom(p) && p.IsClass && p is { IsAbstract: false, IsInterface: false }));
         }

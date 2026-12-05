@@ -41,7 +41,7 @@ public sealed partial class RecordListVM : ViewModel, IRecordListVM {
             .WrapInProgressMarker(
                 x => {
                     var observable = x.Filter(RecordProvider.Filter, false);
-                    if (customFilter is not null) observable = observable.Filter(customFilter);
+                    if (customFilter is not null) observable = observable.Filter(customFilter, false);
                     return observable;
                 },
                 out var isFiltering)

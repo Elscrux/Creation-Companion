@@ -26,6 +26,15 @@ public static class ObservableExtension {
     extension<T>(IObservable<T> obs) {
         public IDisposable SubscribePrimitives(Action action) => Witness.Subscribe(obs, _ => action());
         public IObservable<RxVoid> Void() => obs.Select(_ => RxVoid.Default);
+        /// <summary>
+        /// Marks the pipeline as working while it processes emissions of the source.
+        /// Sets the marker to true when the source emits and back to false when the wrapped pipeline emits.
+        /// The wrapped pipeline must emit at least once per source emission, otherwise the marker stays true forever.
+        /// Operators that can drop emissions, like <c>Filter</c> with suppressed empty change sets or switching to an
+        /// empty inner sequence, break this contract and need to be configured to always emit.
+        /// </summary>
+        /// <param name="wrapped">The pipeline to observe for completion of the work started by a source emission.</param>
+        /// <param name="isWorkingObservable">True while the wrapped pipeline is processing a source emission.</param>
         public IObservable<TResult> WrapInProgressMarker<TResult>(
             Func<IObservable<T>, IObservable<TResult>> wrapped,
             out IObservable<bool> isWorkingObservable) {
