@@ -129,7 +129,7 @@ public sealed class EncodeAudioAction(
                     cancellationToken.ThrowIfCancellationRequested();
 
                     foreach (var rule in rules) {
-                        if (!rule.ConfigDefinition.Matches(rule.ConfigValues, file)) continue;
+                        if (!AudioEncodingRule.Matches(rule.ConfigValues, file)) continue;
 
                         // If the rule is specified to be re-encoded or not encoded at all, decode the file back
                         // to an unencoded format for re-encoding or using the decoded file
@@ -183,8 +183,8 @@ public sealed class EncodeAudioAction(
                     t.ThrowIfCancellationRequested();
 
                     var relativePath = fileSystem.Path.GetRelativePath(context.WorkingDirectory, unencodedAudioFile);
-                    var rule = rules.FirstOrDefault(r => r.ConfigDefinition.Matches(r.ConfigValues, relativePath)
-                     || r.ConfigDefinition.Matches(r.ConfigValues, fileSystem.Path.GetFileName(relativePath)));
+                    var rule = rules.FirstOrDefault(r => AudioEncodingRule.Matches(r.ConfigValues, relativePath)
+                     || AudioEncodingRule.Matches(r.ConfigValues, fileSystem.Path.GetFileName(relativePath)));
                     if (rule is null) {
                         skippedCount++;
                         return;
@@ -267,7 +267,7 @@ public sealed class EncodeAudioAction(
             if (t.IsCancellationRequested) return;
 
             foreach (var rule in rules) {
-                if (!rule.ConfigDefinition.Matches(rule.ConfigValues, audioFile)) continue;
+                if (!AudioEncodingRule.Matches(rule.ConfigValues, audioFile)) continue;
 
                 var packageFuz = rule.ConfigValues.Get(AudioEncodingRule.PackageFuzOption);
                 if (!packageFuz) break;
