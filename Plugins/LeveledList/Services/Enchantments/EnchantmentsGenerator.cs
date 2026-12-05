@@ -25,7 +25,7 @@ public sealed class EnchantmentsGenerator(
         IReadOnlyCollection<IModGetter> modsToLookAt,
         Func<string, string> editorIdSelector,
         Func<string, string> nameSelector) {
-        foreach (var record in leveledListRecordTypeProvider.GetRecords(modsToLookAt, type)) {
+        outer: foreach (var record in leveledListRecordTypeProvider.GetRecords(modsToLookAt, type)) {
             if (record.Record is not (IEnchantableGetter enchantable and IKeywordedGetter { Keywords: {} keywords })) continue;
 
             var keywordFormKeys = keywords.Select(x => x.FormKey).ToHashSet();
@@ -57,17 +57,14 @@ public sealed class EnchantmentsGenerator(
                 }
             }
 
-            var skip = false;
             foreach (var (filteredFeatureWildcardIdentifier, allowedFeatures) in enchantment.Filter) {
                 var featureWildcard = featureProvider.GetFeatureWildcard(filteredFeatureWildcardIdentifier);
                 var feature = featureWildcard.Selector(enchantable)?.ToString();
                 var tierAliases = tierController.GetTierAliases(type);
                 if (feature is null || allowedFeatures.Any(f => f.FeatureIdentifierMatches(feature, tierAliases))) continue;
 
-                skip = true;
-                break;
+                continue outer;
             }
-            if (skip) continue;
 
             foreach (var (enchantmentLevel, enchantmentTierData) in enchantment.Tiers) {
                 if (!tierData.Levels.Contains(enchantmentLevel)) continue;
