@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Mutagen.Bethesda.Assets;
 namespace CreationEditor.Services.Asset;
@@ -7,8 +8,8 @@ namespace CreationEditor.Services.Asset;
 /// Configured once from the asset type provider, e.g. by <see cref="AssetTypeService"/>.
 /// </summary>
 public static class AssetAliasRegistry {
-    private static readonly Dictionary<string, IReadOnlyList<string>> AliasGroupsByExtension = new(DataRelativePath.PathComparer);
-    private static readonly Dictionary<string, IAssetType> AssetTypesByExtension = new(DataRelativePath.PathComparer);
+    private static readonly ConcurrentDictionary<string, IReadOnlyList<string>> AliasGroupsByExtension = new(DataRelativePath.PathComparer);
+    private static readonly ConcurrentDictionary<string, IAssetType> AssetTypesByExtension = new(DataRelativePath.PathComparer);
 
     public static void Configure(IAssetTypeProvider provider) {
         foreach (var group in provider.ExtensionAliasGroups) {
