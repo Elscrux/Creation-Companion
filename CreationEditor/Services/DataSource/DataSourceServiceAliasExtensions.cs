@@ -12,10 +12,11 @@ public static class DataSourceServiceAliasExtensions {
         public DataRelativePath? FileExistsOrAlias(DataRelativePath path) {
             if (dataSourceService.FileExists(path)) return path;
 
-            var existingFile = AssetAliasRegistry.GetAliasPaths(path).FirstOrDefault(dataSourceService.FileExists);
-            if (existingFile.IsNull) return null;
+            foreach (var aliasPath in AssetAliasRegistry.GetAliasPaths(path)) {
+                if (dataSourceService.FileExists(aliasPath)) return aliasPath;
+            }
 
-            return existingFile;
+            return null;
         }
     }
 
@@ -28,10 +29,11 @@ public static class DataSourceServiceAliasExtensions {
         public DataRelativePath? FileExistsOrAlias(DataRelativePath path) {
             if (dataSource.FileExists(path)) return path;
 
-            var existingFile = AssetAliasRegistry.GetAliasPaths(path).FirstOrDefault(dataSource.FileExists);
-            if (existingFile.IsNull) return null;
+            foreach (var aliasPath in AssetAliasRegistry.GetAliasPaths(path)) {
+                if (dataSource.FileExists(aliasPath)) return aliasPath;
+            }
 
-            return existingFile;
+            return null;
         }
     }
 }
