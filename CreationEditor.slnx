@@ -1,41 +1,41 @@
 <Solution>
-  <Configurations>
-    <Platform Name="Any CPU" />
-    <Platform Name="x64" />
-    <Platform Name="x86" />
-  </Configurations>
-  <Folder Name="/Interop/">
-    <Project Path="Interop/ProjectBSE.Interop.Test/ProjectBSE.Interop.Test.csproj" />
-    <Project Path="Interop/ProjectBSE.Interop/ProjectBSE.Interop.csproj" />
-    <Project Path="Interop/Windows.Interop/Windows.Interop.csproj" />
-  </Folder>
-  <Folder Name="/Libs/">
-    <Project Path="Libs/HKX2/HKX2.csproj" />
-  </Folder>
-  <Folder Name="/Plugins/">
-    <Project Path="Plugins/NifPlugin/NifPlugin.csproj" />
-    <Project Path="Plugins/QueryPlugin/QueryPlugin.csproj" />
-    <Project Path="Plugins/SearchPlugin/SearchPlugin.csproj" />
-  </Folder>
-  <Folder Name="/Plugins/Skyrim/">
-    <Project Path="Plugins/AnalyzerPlugin/AnalyzerPlugin.csproj" />
-    <Project Path="Plugins/BuildStripper/BuildStripper.csproj" />
-    <Project Path="Plugins/DialogueExporter/DialogueExporter.csproj" />
-    <Project Path="Plugins/LeveledList/LeveledList.csproj" />
-    <Project Path="Plugins/LipGenerator/LipGenerator.csproj" />
-    <Project Path="Plugins/MapperPlugin/MapperPlugin.csproj" />
-    <Project Path="Plugins/PromoteToMaster/PromoteToMaster.csproj" />
-    <Project Path="Plugins/ReleasePipeline/ReleasePipeline.csproj" />
-    <Project Path="Plugins/VanillaDuplicateCleaner/VanillaDuplicateCleaner.csproj" />
-    <Project Path="Plugins/WaterFlowPainter/WaterFlowPainter.csproj" />
-    <Project Path="Plugins/WaterPlugin/WaterPlugin.csproj" />
-  </Folder>
-  <Folder Name="/Tests/">
-    <Project Path="Tests/CreationEditor.Avalonia.Tests/CreationEditor.Avalonia.Tests.csproj" />
-    <Project Path="Tests/CreationEditor.Skyrim.Tests/CreationEditor.Skyrim.Tests.csproj" />
-  </Folder>
-  <Project Path="CreationEditor.Avalonia/CreationEditor.Avalonia.csproj" />
-  <Project Path="CreationEditor.Skyrim.Avalonia/CreationEditor.Skyrim.Avalonia.csproj" />
-  <Project Path="CreationEditor.Skyrim/CreationEditor.Skyrim.csproj" />
-  <Project Path="CreationEditor/CreationEditor.csproj" />
+    <Configurations>
+        <Platform Name="Any CPU"/>
+        <Platform Name="x64"/>
+        <Platform Name="x86"/>
+    </Configurations>
+    <Folder Name="/Interop/">
+        <Project Path="Interop/ProjectBSE.Interop.Test/ProjectBSE.Interop.Test.csproj"/>
+        <Project Path="Interop/ProjectBSE.Interop/ProjectBSE.Interop.csproj"/>
+        <Project Path="Interop/Windows.Interop/Windows.Interop.csproj"/>
+    </Folder>
+    <Folder Name="/Libs/">
+        <Project Path="Libs/HKX2/HKX2.csproj"/>
+    </Folder>
+    <Folder Name="/Plugins/">
+        <Project Path="Plugins/NifPlugin/NifPlugin.csproj"/>
+        <Project Path="Plugins/QueryPlugin/QueryPlugin.csproj"/>
+        <Project Path="Plugins/SearchPlugin/SearchPlugin.csproj"/>
+    </Folder>
+    <Folder Name="/Plugins/Skyrim/">
+        <Project Path="Plugins/AnalyzerPlugin/AnalyzerPlugin.csproj"/>
+        <Project Path="Plugins/BuildStripper/BuildStripper.csproj"/>
+        <Project Path="Plugins/DialogueExporter/DialogueExporter.csproj"/>
+        <Project Path="Plugins/LeveledList/LeveledList.csproj"/>
+        <Project Path="Plugins/LipGenerator/LipGenerator.csproj"/>
+        <Project Path="Plugins/MapperPlugin/MapperPlugin.csproj"/>
+        <Project Path="Plugins/PromoteToMaster/PromoteToMaster.csproj"/>
+        <Project Path="Plugins/ReleasePipeline/ReleasePipeline.csproj"/>
+        <Project Path="Plugins/VanillaDuplicateCleaner/VanillaDuplicateCleaner.csproj"/>
+        <Project Path="Plugins/WaterFlowPainter/WaterFlowPainter.csproj"/>
+        <Project Path="Plugins/WaterPlugin/WaterPlugin.csproj"/>
+    </Folder>
+    <Folder Name="/Tests/">
+        <Project Path="Tests/CreationEditor.Avalonia.Tests/CreationEditor.Avalonia.Tests.csproj"/>
+        <Project Path="Tests/CreationEditor.Skyrim.Tests/CreationEditor.Skyrim.Tests.csproj"/>
+    </Folder>
+    <Project Path="CreationEditor.Avalonia/CreationEditor.Avalonia.csproj"/>
+    <Project Path="CreationEditor.Skyrim.Avalonia/CreationEditor.Skyrim.Avalonia.csproj"/>
+    <Project Path="CreationEditor.Skyrim/CreationEditor.Skyrim.csproj"/>
+    <Project Path="CreationEditor/CreationEditor.csproj"/>
 </Solution>
