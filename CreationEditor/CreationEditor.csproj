@@ -353,6 +353,21 @@
         <Compile Update="Services\Environment\LoadOrderSorter.cs">
             <DependentUpon>ILoadOrderSorter.cs</DependentUpon>
         </Compile>
+        <Compile Update="Services\Integrations\Havok\HavokXmlConverter.cs">
+            <DependentUpon>IHavokXmlConverter.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Services\Integrations\Havok\HavokBehaviorPostProcessor.cs">
+            <DependentUpon>IHavokBehaviorPostProcessor.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Services\Integrations\Havok\HavokContentTools.cs">
+            <DependentUpon>IHavokAnimationConverter.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Services\Integrations\Havok\HkxCmd.cs">
+            <DependentUpon>IHavokXmlConverter.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Services\Integrations\Havok\SerdeHkx.cs">
+            <DependentUpon>IHavokXmlConverter.cs</DependentUpon>
+        </Compile>
     </ItemGroup>
 
 </Project>

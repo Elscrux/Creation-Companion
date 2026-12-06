@@ -48,8 +48,6 @@ public sealed partial class IntegrationRegistrationVM(
     /// <summary>Confirms the registration, applying the edited settings values</summary>
     [ReactiveCommand(CanExecute = nameof(CanConfirmRegistration))]
     private void ConfirmRegistration() {
-        if (Descriptor.RegistrationConfigDefinition is null) return;
-
         registry.Register(new IntegrationRegistration {
             IntegrationId = Descriptor.Id,
             RegistrationConfig = SettingsVM?.GetConfigValues(),

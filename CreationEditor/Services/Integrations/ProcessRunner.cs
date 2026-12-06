@@ -10,11 +10,13 @@ public static class ProcessRunner {
     public static async Task<ProcessRunnerResult> RunProcessAsync(
         string executablePath,
         string arguments,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        string? workingDirectory = null) {
         using var process = new Process();
         process.StartInfo = new ProcessStartInfo {
             FileName = executablePath,
             Arguments = arguments,
+            WorkingDirectory = workingDirectory ?? string.Empty,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,

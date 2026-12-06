@@ -55,6 +55,10 @@ public class ReleasePipelineModule : Module {
             .AsImplementedInterfaces()
             .AsSelf();
 
+        builder.RegisterType<ConvertAnimationsAction>()
+            .AsImplementedInterfaces()
+            .AsSelf();
+
         builder.RegisterType<ExcludePathAction>()
             .AsImplementedInterfaces()
             .AsSelf();
