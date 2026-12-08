@@ -31,6 +31,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="CreationEditor.Avalonia.Tests"/>
+        <InternalsVisibleTo Include="CreationEditor.Skyrim.Avalonia.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <AvaloniaResource Include="Assets\**"/>
         <AvaloniaResource Include="Resources\Style\**"/>
     </ItemGroup>

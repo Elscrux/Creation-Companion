@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Headless"/>
+        <PackageReference Include="Avalonia.Headless.XUnit"/>
+        <PackageReference Include="Mutagen.Bethesda.Skyrim"/>
+        <PackageReference Include="xunit.v3"/>
+        <PackageReference Include="coverlet.collector">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\CreationEditor.Avalonia\CreationEditor.Avalonia.csproj"/>
+    </ItemGroup>
+
+</Project>

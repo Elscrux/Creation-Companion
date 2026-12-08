@@ -26,6 +26,14 @@
             <dragDrop:CustomDragDropDataHandler
                 x:TypeArguments="dragDrop:FormLinkDragDrop, plugins:IFormLinkIdentifier"
                 x:Key="FormLinkDragDropHandler"/>
+            <converter:ReturnParameterIfTrueConverter x:Key="ReturnGridLengthPixelIfTrue"
+                                                      x:TypeArguments="system:Double"
+                                                      Converter="{x:Static converter:DoubleConverters.ToGridLengthPixel}"
+                                                      DefaultValue="0"/>
+            <converter:ReturnParameterIfTrueConverter x:Key="ReturnGridLengthStarIfTrue"
+                                                      x:TypeArguments="system:Double"
+                                                      Converter="{x:Static converter:DoubleConverters.ToGridLengthStar}"
+                                                      DefaultValueConverted="{x:Static GridLength.Auto}"/>
         </Style.Resources>
         <Setter Property="(Interaction.Behaviors)">
             <BehaviorCollectionTemplate>
@@ -39,16 +47,6 @@
                 <Border Background="{DynamicResource SystemControlTransparentBrush}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}">
-                    <Border.Resources>
-                        <converter:ReturnParameterIfTrueConverter x:Key="ReturnGridLengthPixelIfTrue"
-                                                                  x:TypeArguments="system:Double"
-                                                                  Converter="{x:Static converter:DoubleConverters.ToGridLengthPixel}"
-                                                                  DefaultValue="0"/>
-                        <converter:ReturnParameterIfTrueConverter x:Key="ReturnGridLengthStarIfTrue"
-                                                                  x:TypeArguments="system:Double"
-                                                                  Converter="{x:Static converter:DoubleConverters.ToGridLengthStar}"
-                                                                  DefaultValueConverted="{x:Static GridLength.Auto}"/>
-                    </Border.Resources>
                     <Grid Margin="1"
                           MaxWidth="{TemplateBinding MaxWidth}">
                         <Grid.ColumnDefinitions>
@@ -72,8 +70,7 @@
                                  Margin="-1"
                                  MinHeight="10"
                                  PlaceholderText="EditorID"
-                                 FontSize="{TemplateBinding FontSize}"
-                                 Text="{Binding EditorID, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                 FontSize="{TemplateBinding FontSize}"/>
                         <TextBox Grid.Row="0"
                                  Grid.Column="2"
                                  IsVisible="{TemplateBinding ShowFormKeyBox}"
@@ -81,8 +78,7 @@
                                  Margin="-1"
                                  MinHeight="10"
                                  PlaceholderText="FormKey"
-                                 FontSize="{TemplateBinding FontSize}"
-                                 Text="{Binding FormKeyStr, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                 FontSize="{TemplateBinding FontSize}"/>
 
                         <Button Grid.Row="0"
                                 Grid.Column="0"
@@ -169,28 +165,12 @@
                             </Grid>
                         </Grid.Resources>
 
-                        <!-- ErrorBrush="{TemplateBinding ErrorBrush}" -->
-                        <!-- PassiveBrush="{TemplateBinding PassiveBrush}" -->
-                        <!-- SuccessBrush="{TemplateBinding SuccessBrush}" -->
-                        <!-- ProcessingSpinnerForeground="{TemplateBinding ProcessingSpinnerForeground}" -->
-                        <!-- ProcessingSpinnerGlow="{TemplateBinding ProcessingSpinnerGlow}" -->
-                        <!-- Status="{TemplateBinding Status}" -->
-                        <!-- <avaloniaProgressRing:ProgressRing Grid.Row="0" Grid.Column="2" -->
-                        <!--                                    x:Name="PART_ErrorStateCircle" -->
-                        <!--                                    Margin="0,0,5,0" -->
-                        <!--                                    HorizontalAlignment="Right" -->
-                        <!--                                    VerticalAlignment="Center" -->
-                        <!--                                    IsActive="{TemplateBinding Processing}" -->
-                        <!--                                    ToolTip.Tip="{TemplateBinding StatusString}" /> -->
-
                         <Popup Grid.Column="0"
                                x:Name="PART_Popup"
                                WindowManagerAddShadowHint="False"
                                IsOpen="{Binding InSearchMode, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                Width="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
-                               MinWidth="{TemplateBinding MinSearchBoxWidth}"
                                MaxHeight="{TemplateBinding MaxSearchBoxHeight}"
-                               Height="{TemplateBinding SearchBoxHeight}"
                                HorizontalAlignment="Stretch"
                                PlacementTarget="Background"
                                IsLightDismissEnabled="True">
@@ -219,9 +199,16 @@
                                     </Grid>
 
                                     <ScrollViewer Grid.Row="1"
-                                                  HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
-                                                  VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
-                                        <ItemsControl ItemsSource="{TemplateBinding ApplicableEditorIDs}">
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl x:Name="PART_ResultsList"
+                                                      ItemsSource="{TemplateBinding ApplicableEditorIDs}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <VirtualizingStackPanel/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="picker:RecordNamePair">
                                                     <Border HorizontalAlignment="Stretch"
@@ -268,10 +255,10 @@
                                                                            IsVisible="{Binding CollectingRecords, RelativeSource={RelativeSource TemplatedParent}}"/>
 
                                         <TextBlock Text="No Types Selected!"
-                                                   IsVisible="{Binding !AnyTypeSelected^, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                                   IsVisible="{Binding !AnyTypeSelected, RelativeSource={RelativeSource TemplatedParent}}"/>
 
                                         <TextBlock Text="No Mods Selected!"
-                                                   IsVisible="{Binding !AnyModSelected^, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                                   IsVisible="{Binding !AnyModSelected, RelativeSource={RelativeSource TemplatedParent}}"/>
                                     </StackPanel>
                                 </Grid>
                             </Border>

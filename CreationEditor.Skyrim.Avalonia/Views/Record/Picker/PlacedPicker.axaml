@@ -34,7 +34,7 @@
                 ScopedRecords="{Binding #Picker.PlacedRecords}"
                 ScopedTypes="{Binding #Picker.ScopedTypes}"
                 NameSelector="{Binding #Picker.PlacedNameSelector}"
-                FormKeyChanged="{Binding #Picker.PlacedChanged}"/>
+                FormKeyChanged="{Binding #Picker.FormKeyChanged}"/>
         </HeaderedContentControl>
 
         <Button Grid.Row="6"

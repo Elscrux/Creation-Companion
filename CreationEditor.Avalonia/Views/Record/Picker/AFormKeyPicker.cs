@@ -1,7 +1,8 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
-using System.Windows.Input;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
@@ -9,30 +10,37 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using CreationEditor.Avalonia.Comparer;
-using CreationEditor.Avalonia.Constants;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CreationEditor.Avalonia.Models.Mod;
 using CreationEditor.Avalonia.Models.Selectables;
-using DynamicData;
+using CreationEditor.Services.Mutagen.Record;
+using DynamicData.Binding;
 using Loqui;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
 using Noggog;
+using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
+using Serilog;
 namespace CreationEditor.Avalonia.Views.Record.Picker;
 
 [TemplatePart(Name = EditorIDBoxName, Type = typeof(TextBox))]
 [TemplatePart(Name = FormKeyBoxName, Type = typeof(TextBox))]
+[TemplatePart(Name = PopupName, Type = typeof(Popup))]
 public partial class AFormKeyPicker : ActivatableTemplatedControl {
     private const string EditorIDBoxName = "PART_EditorIDBox";
     private const string FormKeyBoxName = "PART_FormKeyBox";
+    private const string PopupName = "PART_Popup";
 
-    private enum UpdatingType { None, FormKey, EditorID, FormStr }
-    private UpdatingType _updating;
+    /// <summary>
+    /// Upper bound of entries shown in the search popup.
+    /// Keeps the per keystroke allocation bounded, users refine by typing instead of scrolling.
+    /// </summary>
+    private const int MaxPopupResults = 10000;
 
     public enum FormKeyPickerSearchMode {
         None,
@@ -40,29 +48,47 @@ public partial class AFormKeyPicker : ActivatableTemplatedControl {
         FormKey,
     }
 
+    private enum ChangeSource {
+        None,
+        External,
+        UserEditorID,
+        UserFormKeyStr,
+        Internal,
+    }
+
+    private sealed record ScopeSnapshot(
+        ILinkCache? LinkCache,
+        IList<IMajorRecordGetter>? ScopedRecords,
+        Type[] Types,
+        Func<FormKey, string?, bool>? Filter);
+
+    private sealed record ResolveRequest(int RequestId, ChangeSource Source, FormKey FormKey, string? EditorID, string? FormKeyStr, ScopeSnapshot Scope);
+
+    private sealed record ResolveResult(int RequestId, ChangeSource Source, FormKey FormKey, string? EditorID, bool Found, Type? MatchedType);
+
+    private sealed record PopupSnapshot(
+        ILinkCache? LinkCache,
+        IList<IMajorRecordGetter>? ScopedRecords,
+        Type[] Types,
+        IReadOnlySet<ModKey>? SelectedMods,
+        Func<FormKey, string?, bool>? Filter,
+        Func<IMajorRecordIdentifierGetter, ILinkCache?, string?> NameSelector,
+        string SearchText,
+        bool MatchFormKey);
+
+    public static readonly Func<IMajorRecordIdentifierGetter, ILinkCache?, string?> DefaultNameSelector = static (record, _) => record.EditorID;
+
+    #region Public API
     [GeneratedStyledProperty] public partial ILinkCache? LinkCache { get; set; }
 
     [GeneratedStyledProperty] public partial IEnumerable? ScopedTypes { get; set; }
 
-    /// <summary>
-    /// todo too many scoped records break the observable filter flow
-    /// </summary>
     [GeneratedStyledProperty] public partial IList<IMajorRecordGetter>? ScopedRecords { get; set; }
-
-    [GeneratedStyledProperty] public partial ReadOnlyObservableCollection<TypeItem> SelectableTypes { get; set; }
-
-    [GeneratedStyledProperty] public partial IObservable<bool> AnyTypeSelected { get; set; }
-
-    [GeneratedStyledProperty] public partial ReadOnlyObservableCollection<ModItem> SelectableMods { get; set; }
-
-    [GeneratedStyledProperty] public partial IObservable<bool> AnyModSelected { get; set; }
 
     [GeneratedStyledProperty] public partial Func<FormKey, string?, bool>? Filter { get; set; }
 
-    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
-    public partial bool Found { get; set; }
-
-    [GeneratedStyledProperty] public partial bool Processing { get; set; }
+    [GeneratedStyledProperty(DefaultValue = true)]
+    public partial bool ShowFormKeyBox { get; set; }
 
     [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
     public partial FormKey FormKey { get; set; }
@@ -70,713 +96,546 @@ public partial class AFormKeyPicker : ActivatableTemplatedControl {
     [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
     public partial FormLinkInformation FormLink { get; set; }
 
-    [GeneratedStyledProperty(DefaultValue = "", DefaultBindingMode = BindingMode.TwoWay)]
-    public partial string FormKeyStr { get; set; }
-
-    [GeneratedStyledProperty(DefaultValue = "", DefaultBindingMode = BindingMode.TwoWay)]
-    public partial string EditorID { get; set; }
-
-    [GeneratedStyledProperty(DefaultValue = true)]
-    public partial bool MissingMeansError { get; set; }
-
-    [GeneratedStyledProperty] public partial bool MissingMeansNull { get; set; }
-
-    public StatusIndicatorState Status {
-        get;
-        protected set => SetAndRaise(StatusProperty, ref field, value);
-    }
-    public static readonly DirectProperty<AFormKeyPicker, StatusIndicatorState> StatusProperty =
-        AvaloniaProperty.RegisterDirect<AFormKeyPicker, StatusIndicatorState>(nameof(StatusProperty), picker => picker.Status);
-
-    public string StatusString {
-        get;
-        protected set => SetAndRaise(StatusStringProperty, ref field, value);
-    } = string.Empty;
-
-    public static readonly DirectProperty<AFormKeyPicker, string> StatusStringProperty =
-        AvaloniaProperty.RegisterDirect<AFormKeyPicker, string>(nameof(StatusString), picker => picker.StatusString);
-
     [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
-    public partial ICommand PickerClickCommand { get; set; }
+    public partial bool InSearchMode { get; set; }
 
-    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.OneWayToSource)]
-    public partial IObservable<FormKey> FormKeyChanged { get; set; }
-
-    [GeneratedStyledProperty] public partial bool InSearchMode { get; set; }
-
-    private readonly Signal<FormKey> _formKeyChanged = new();
-
-    public FormKeyPickerSearchMode SearchMode {
-        get;
-        protected set {
-            SetAndRaise(SearchModeProperty, ref field, value);
-            InSearchMode = field switch {
-                FormKeyPickerSearchMode.None => false,
-                _ => true,
-            };
-        }
-    } = FormKeyPickerSearchMode.None;
-    public static readonly DirectProperty<AFormKeyPicker, FormKeyPickerSearchMode> SearchModeProperty =
-        AvaloniaProperty.RegisterDirect<AFormKeyPicker, FormKeyPickerSearchMode>(nameof(SearchMode), picker => picker.SearchMode);
-
-    [GeneratedStyledProperty] public partial bool CollectingRecords { get; set; }
-
-    #region Theming
-    public Brush ProcessingSpinnerForeground {
-        get => GetValue(ProcessingSpinnerForegroundProperty);
-        set => SetValue(ProcessingSpinnerForegroundProperty, value);
-    }
-    public static readonly StyledProperty<Brush> ProcessingSpinnerForegroundProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, Brush>(nameof(ProcessingSpinnerForeground), new SolidColorBrush(Color.FromArgb(255, 0, 255, 255)));
-
-    public Color ProcessingSpinnerGlow {
-        get => GetValue(ProcessingSpinnerGlowProperty);
-        set => SetValue(ProcessingSpinnerGlowProperty, value);
-    }
-    public static readonly StyledProperty<Color> ProcessingSpinnerGlowProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, Color>(nameof(ProcessingSpinnerGlow), Color.FromArgb(255, 0, 255, 255));
-
-    public ISolidColorBrush ErrorBrush {
-        get => GetValue(ErrorBrushProperty);
-        set => SetValue(ErrorBrushProperty, value);
-    }
-    public static readonly StyledProperty<ISolidColorBrush> ErrorBrushProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, ISolidColorBrush>(nameof(ErrorBrush), StandardBrushes.InvalidBrush);
-
-    public ISolidColorBrush SuccessBrush {
-        get => GetValue(SuccessBrushProperty);
-        set => SetValue(SuccessBrushProperty, value);
-    }
-    public static readonly StyledProperty<ISolidColorBrush> SuccessBrushProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, ISolidColorBrush>(nameof(SuccessBrush), StandardBrushes.ValidBrush);
-
-    public ISolidColorBrush PassiveBrush {
-        get => GetValue(PassiveBrushProperty);
-        set => SetValue(PassiveBrushProperty, value);
-    }
-    public static readonly StyledProperty<ISolidColorBrush> PassiveBrushProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, ISolidColorBrush>(nameof(PassiveBrush), Brushes.Orange);
-
-    [GeneratedStyledProperty(DefaultValue = true, DefaultBindingMode = BindingMode.TwoWay)]
-    public partial bool AllowsSearchMode { get; set; }
-
-    public IList? ApplicableEditorIDs {
-        get;
-        protected set => SetAndRaise(ApplicableEditorIDsProperty, ref field, value);
-    }
-    public static readonly DirectProperty<AFormKeyPicker, IList?> ApplicableEditorIDsProperty =
-        AvaloniaProperty.RegisterDirect<AFormKeyPicker, IList?>(nameof(ApplicableEditorIDs), picker => picker.ApplicableEditorIDs);
-
-    public Func<IMajorRecordIdentifierGetter, ILinkCache?, string?> NameSelector {
-        get => GetValue(NameSelectorProperty);
-        set => SetValue(NameSelectorProperty, value);
-    }
-    public static readonly StyledProperty<Func<IMajorRecordIdentifierGetter, ILinkCache?, string?>> NameSelectorProperty =
-        AvaloniaProperty.Register<AFormKeyPicker, Func<IMajorRecordIdentifierGetter, ILinkCache?, string?>>(nameof(NameSelector),
-            (record, _) => record.EditorID);
-
-    [GeneratedStyledProperty] public partial bool ViewingAllowedTypes { get; set; }
+    [GeneratedDirectProperty]
+    public partial Func<IMajorRecordIdentifierGetter, ILinkCache?, string?> NameSelector { get; set; } = DefaultNameSelector;
     #endregion
 
-    private sealed record State(StatusIndicatorState Status, string Text, FormKey FormKey, string EditorID);
+    #region Template facing read only state
+    [GeneratedDirectProperty(DefaultBindingMode = BindingMode.OneWayToSource)]
+    public partial IObservable<FormKey> FormKeyChanged { get; set; }
+    [GeneratedDirectProperty] public partial bool Found { get; private set; }
+    [GeneratedDirectProperty] public partial ReadOnlyObservableCollection<TypeItem>? SelectableTypes { get; private set; }
+    [GeneratedDirectProperty] public partial ReadOnlyObservableCollection<ModItem>? SelectableMods { get; private set; }
+    [GeneratedDirectProperty] public partial bool AnyTypeSelected { get; private set; } = true;
+    [GeneratedDirectProperty] public partial bool AnyModSelected { get; private set; } = true;
+    [GeneratedDirectProperty] public partial IList? ApplicableEditorIDs { get; private set; }
+    [GeneratedDirectProperty] public partial bool CollectingRecords { get; private set; }
+    #endregion
+
+    private readonly Signal<FormKey> _formKeyChanged = new();
+    private readonly Signal<ResolveRequest> _resolveRequests = new();
+    private readonly Signal<PopupSnapshot> _popupRefresh = new();
+
+    /// <summary>
+    /// Emission counters for pipeline performance gates, only written to, never read by production code.
+    /// </summary>
+    internal long ResolveRequestCount { get; private set; }
+    internal long PopupRequestCount { get; private set; }
+
+    private readonly ObservableCollectionExtended<RecordNamePair> _popupEntries = [];
+
+    private ChangeSource _source;
+    private bool _settingText;
+    private int _requestId;
+    private string? _lastTypeSelection;
+    private string? _lastModSelection;
+
+    private static readonly TimeSpan ResolveThrottle = TimeSpan.FromMilliseconds(100);
+
+    private TextBox? _editorIdBox;
+    private TextBox? _formKeyBox;
+    private Popup? _popup;
+
+    private IEnumerable? _allTypesSource;
+    private Type[]? _allTypesCache;
 
     protected AFormKeyPicker() => FormKeyChanged = _formKeyChanged;
 
-    [ReactiveCommand]
-    public void ToggleViewAllowedTypes() => ViewingAllowedTypes = !ViewingAllowedTypes;
+    private FormKeyPickerSearchMode SearchMode {
+        get;
+        set {
+            if (field == value) return;
+
+            field = value;
+            InSearchMode = value is not FormKeyPickerSearchMode.None;
+        }
+    }
+
+    private string PopupSearchText => SearchMode switch {
+        FormKeyPickerSearchMode.EditorID => _editorIdBox?.Text ?? string.Empty,
+        FormKeyPickerSearchMode.FormKey => _formKeyBox?.Text ?? string.Empty,
+        _ => string.Empty,
+    };
 
     [ReactiveCommand]
     public void Clear() {
+        _source = ChangeSource.None;
         FormKey = FormKey.Null;
-        Status = StatusIndicatorState.Passive;
-        Found = false;
+        SetText(_editorIdBox, string.Empty);
+        SetText(_formKeyBox, string.Empty);
     }
 
-    private const string LocatedRecord = "Located record";
-    private const string LinkCacheMissing = "No LinkCache is provided for lookup";
-    private const string FormKeyNull = "FormKey is null. No lookup required";
-    private const string RecordNotResolved = "Could not resolve record";
-    private const string RecordFiltered = "Record filtered out";
-
     protected override void WhenActivated() {
-        SelectableTypes = this.WhenAnyValue(x => x.ScopedTypes)
-            .Select(x => GetMajorTypes(x).AsObservableChangeSet())
-            .SwitchTo()
-            .ToObservableCollection(x => new TypeItem { Type = x, IsSelected = true }, ActivatedDisposable);
+        // Reset lazily built state, it is rebuilt on demand and its subscriptions died with the last activation
+        SelectableTypes = null;
+        SelectableMods = null;
+        AnyTypeSelected = true;
+        AnyModSelected = true;
+        CollectingRecords = false;
+        ApplicableEditorIDs = _popupEntries;
 
-        var selectedTypesChanged = this.WhenAnyValue(x => x.SelectableTypes)
-            .CombineLatest(SelectableTypes.SelectionChanged().StartWith(RxVoid.Default), (types, _) => types);
+        // Resolve pipeline: one throttle point on the taskpool, resolution off the UI thread,
+        // the apply stage marshals itself back to the UI thread
+        _resolveRequests
+            .Throttle(ResolveThrottle, RxSchedulers.TaskpoolScheduler)
+            .Select(Resolve)
+            .SubscribePrimitives(Apply)
+            .DisposeWith(ActivatedDisposable);
 
-        AnyTypeSelected = selectedTypesChanged
-            .Select(x => x.Any(typeItem => typeItem.IsSelected))
-            .Replay(1)
-            .RefCount();
+        // Popup pipeline: only fed with snapshots while the popup is open, idle otherwise
+        _popupRefresh
+            .Throttle(ResolveThrottle, RxSchedulers.TaskpoolScheduler)
+            .Select(BuildPopupEntries)
+            .SubscribePrimitives(ApplyPopupEntries)
+            .DisposeWith(ActivatedDisposable);
 
-        SelectableMods = LinqExtensions.WhereNotNull(this.WhenAnyValue(x => x.LinkCache))
-            .Select(linkCache => linkCache.ListedOrder.AsObservableChangeSet())
-            .SwitchTo()
-            .ToObservableCollection(x => new ModItem(x.ModKey) { IsSelected = true }, ActivatedDisposable);
-
-        var selectedModsChanged = this.WhenAnyValue(x => x.SelectableMods)
-            .CombineLatest(SelectableMods.SelectionChanged(), (mods, _) => mods);
-
-        AnyModSelected = selectedModsChanged
-            .Select(x => x.Any(modItem => modItem.IsSelected))
-            .Replay(1)
-            .RefCount();
-
-        var scopedRecordsCollection = this.WhenAnyValue(x => x.ScopedRecords)
-            .Select(idents => (idents ?? []).AsObservableChangeSet())
-            .SwitchTo()
-            .ToObservableCollection(ActivatedDisposable);
-
-        var scopedRecordsChanged = this.WhenAnyValue(x => x.ScopedRecords)
-            .UpdateWhenCollectionChanges(scopedRecordsCollection);
-
+        // Output observable for consumers
         this.WhenAnyValue(x => x.FormKey)
             .DistinctUntilChanged()
             .SubscribePrimitives(formKey => _formKeyChanged.OnNext(formKey))
             .DisposeWith(ActivatedDisposable);
 
+        // External form key changes trigger a resolve, internal ones are applied by Apply itself
         this.WhenAnyValue(x => x.FormKey)
             .DistinctUntilChanged()
-            .CombineLatest(
-                this.WhenAnyValue(x => x.LinkCache),
-                selectedTypesChanged,
-                scopedRecordsChanged,
-                (form, linkCache, types, scopedRecords)
-                    => (FormKey: form,
-                        LinkCache: linkCache,
-                        Types: types,
-                        ScopedRecords: scopedRecords))
-            .Where(_ => _updating is UpdatingType.None or UpdatingType.FormKey)
-            .Do(x => {
-                UpdateFormLink(x.FormKey, x.LinkCache, x.Types);
-                _updating = UpdatingType.FormKey;
-                if (!Processing) {
-                    Processing = true;
-                }
+            .SubscribePrimitives(_ => {
+                if (_source is ChangeSource.Internal) return;
+
+                RequestResolve(ChangeSource.External);
             })
-            .ThrottleShort()
-            .ObserveOnTaskpool()
-            .Select(x => {
-                try {
-                    if (x.LinkCache is null) {
-                        return new State(StatusIndicatorState.Passive, LinkCacheMissing, FormKey.Null, string.Empty);
-                    }
-                    if (x.FormKey.IsNull) {
-                        return new State(StatusIndicatorState.Passive, FormKeyNull, FormKey.Null, string.Empty);
-                    }
-
-                    IMajorRecordIdentifierGetter? record = null;
-                    if (x.ScopedRecords is not null) {
-                        record = x.ScopedRecords.FirstOrDefault(ident => ident.FormKey == x.FormKey);
-                    } else if (x.LinkCache.TryResolve(x.FormKey, EnabledTypes(x.Types), out var resolvedRecord)) {
-                        record = resolvedRecord;
-                    }
-
-                    if (record is null) {
-                        return new State(StatusIndicatorState.Failure, RecordNotResolved, x.FormKey, string.Empty);
-                    }
-
-                    return new State(StatusIndicatorState.Success, LocatedRecord, x.FormKey, record.EditorID ?? string.Empty);
-                } catch (Exception ex) {
-                    return new State(StatusIndicatorState.Failure, ex.ToString(), FormKey.Null, string.Empty);
-                }
-            })
-            .StartWith(new State(StatusIndicatorState.Passive, FormKeyNull, FormKey.Null, string.Empty))
-            .ObserveOnGui()
-            .Do(rec => {
-                if (Processing) Processing = false;
-                if (StatusString != rec.Text) StatusString = rec.Text;
-                if (Status != rec.Status) Status = rec.Status;
-
-                if (rec.Status == StatusIndicatorState.Success) {
-                    if (EditorID != rec.EditorID) {
-                        EditorID = rec.EditorID;
-                    }
-
-                    var formKeyStr = rec.FormKey.ToString();
-                    if (formKeyStr != FormKeyStr) {
-                        FormKeyStr = formKeyStr;
-                    }
-
-                    if (!Found) {
-                        Found = true;
-                    }
-                } else {
-                    if (EditorID != string.Empty) {
-                        EditorID = string.Empty;
-                    }
-
-                    var formKeyStr = rec.FormKey.IsNull ? string.Empty : rec.FormKey.ToString();
-                    if (FormKeyStr != formKeyStr) {
-                        FormKeyStr = formKeyStr;
-                    }
-
-                    if (Found) {
-                        Found = false;
-                    }
-                }
-            })
-            .Do(_ => _updating = UpdatingType.None)
-            .SubscribePrimitives()
             .DisposeWith(ActivatedDisposable);
 
-        this.WhenAnyValue(x => x.EditorID)
-            .Skip(2)
-            .DistinctUntilChanged()
-            .CombineLatest(
-                this.WhenAnyValue(
-                    x => x.LinkCache,
-                    x => x.Filter),
-                selectedTypesChanged,
-                scopedRecordsChanged,
-                (editorId, sources, types, scopedRecords)
-                    => (EditorID: editorId,
-                        LinkCache: sources.Property1,
-                        Filter: sources.Property2,
-                        Types: types,
-                        ScopedRecords: scopedRecords))
-            .Where(_ => _updating is UpdatingType.None or UpdatingType.EditorID)
-            .Do(_ => {
-                _updating = UpdatingType.EditorID;
-                if (!Processing) {
-                    Processing = true;
-                }
-            })
-            .ThrottleShort()
-            .ObserveOnTaskpool()
-            .Select(x => {
-                try {
-                    if (x.LinkCache is null) {
-                        return new State(StatusIndicatorState.Passive, LinkCacheMissing, FormKey.Null, string.Empty);
-                    }
-                    if (x.EditorID.IsNullOrWhiteSpace()) {
-                        return new State(StatusIndicatorState.Passive, "EditorID is empty. No lookup required", FormKey.Null, string.Empty);
-                    }
-
-                    var formKey = FormKey.Null;
-                    if (x.ScopedRecords is not null) {
-                        formKey = x.ScopedRecords.FirstOrDefault(ident => ident.EditorID == x.EditorID)?.FormKey ?? FormKey.Null;
-                    } else if (x.LinkCache.TryResolveIdentifier(x.EditorID, EnabledTypes(x.Types), out var resolvedFormKey)) {
-                        formKey = resolvedFormKey;
-                    }
-
-                    if (formKey.IsNull) {
-                        return new State(StatusIndicatorState.Failure, RecordNotResolved, formKey, x.EditorID);
-                    }
-
-                    if (x.Filter is not null && !x.Filter(formKey, x.EditorID)) {
-                        return new State(StatusIndicatorState.Passive, RecordFiltered, formKey, x.EditorID);
-                    }
-
-                    return new State(StatusIndicatorState.Success, LocatedRecord, formKey, x.EditorID);
-                } catch (Exception ex) {
-                    return new State(StatusIndicatorState.Failure, ex.ToString(), FormKey.Null, string.Empty);
-                }
-            })
-            .ObserveOnGui()
-            .Do(rec => {
-                if (Processing) {
-                    Processing = false;
-                }
-
-                if (StatusString != rec.Text) {
-                    StatusString = rec.Text;
-                }
-
-                if (Status != rec.Status) {
-                    Status = rec.Status;
-                }
-
-                if (rec.Status == StatusIndicatorState.Success) {
-                    if (FormKey != rec.FormKey) {
-                        FormKey = rec.FormKey;
-                    }
-
-                    if (!Found) {
-                        Found = true;
-                    }
-                } else {
-                    if (!FormKey.IsNull) {
-                        FormKey = FormKey.Null;
-                    }
-
-                    if (FormKeyStr != string.Empty) {
-                        FormKeyStr = string.Empty;
-                    }
-
-                    if (Found) {
-                        Found = false;
-                    }
-                }
-            })
-            .Do(_ => _updating = UpdatingType.None)
-            .SubscribePrimitives()
-            .DisposeWith(ActivatedDisposable);
-
-        var formKeyStrChanged = this.WhenAnyValue(x => x.FormKeyStr);
-
-        formKeyStrChanged
-            .Skip(2)
-            .Select(x => x.Trim())
-            .DistinctUntilChanged()
-            .CombineLatest(
-                this.WhenAnyValue(
-                    x => x.LinkCache,
-                    x => x.Filter,
-                    x => x.MissingMeansError,
-                    x => x.MissingMeansNull),
-                selectedTypesChanged,
-                scopedRecordsChanged,
-                (str, sources, types, scopedRecords)
-                    => (Raw: str,
-                        LinkCache: sources.Property1,
-                        Filter: sources.Property2,
-                        Types: types,
-                        ScopedRecords: scopedRecords,
-                        MissingMeansError: sources.Property3,
-                        MissingMeansNull: sources.Property4))
-            .Where(_ => _updating is UpdatingType.None or UpdatingType.FormStr)
-            .Do(_ => {
-                _updating = UpdatingType.FormStr;
-                if (!Processing) {
-                    Processing = true;
-                }
-            })
-            .ThrottleShort()
-            .ObserveOnTaskpool()
-            .Select(x => {
-                try {
-                    if (x.Raw.IsNullOrWhiteSpace()) {
-                        return new State(StatusIndicatorState.Passive, "Input is empty.  No lookup required", FormKey.Null, string.Empty);
-                    }
-
-                    if (FormKey.TryFactory(x.Raw, out var formKey)) {
-                        if (x.LinkCache is null) {
-                            return new State(StatusIndicatorState.Success, "Valid FormKey", formKey, string.Empty);
-                        }
-
-                        IMajorRecordIdentifierGetter? record = null;
-                        if (x.ScopedRecords is not null) {
-                            record = x.ScopedRecords.FirstOrDefault(ident => ident.FormKey == formKey);
-                        } else if (x.LinkCache.TryResolve(formKey, EnabledTypes(x.Types), out var resolvedRecord)) {
-                            record = resolvedRecord;
-                        }
-
-                        if (record is null) {
-                            return new State(
-                                x.MissingMeansError ? StatusIndicatorState.Failure : StatusIndicatorState.Success,
-                                RecordNotResolved,
-                                x.MissingMeansNull ? FormKey.Null : formKey,
-                                string.Empty);
-                        }
-
-                        var editorID = record.EditorID ?? string.Empty;
-                        if (x.Filter is not null && !x.Filter(formKey, editorID)) {
-                            return new State(StatusIndicatorState.Passive, RecordFiltered, formKey, editorID);
-                        }
-
-                        return new State(StatusIndicatorState.Success, LocatedRecord, formKey, editorID);
-                    }
-
-                    if (x.LinkCache is null) {
-                        return new State(StatusIndicatorState.Passive, LinkCacheMissing, FormKey.Null, string.Empty);
-                    }
-
-                    // todo update based on https://github.com/Mutagen-Modding/Mutagen/blob/dev/Mutagen.Bethesda.WPF/Plugins/AFormKeyPicker.cs
-                    // if (!FormID.TryFactory(x.Raw, out var formID) || x.LinkCache.ListedOrder.Count < formID.ModIndex.ID) {
-                    //     return new State(StatusIndicatorState.Failure, RecordNotResolved, FormKey.Null, string.Empty);
-                    // }
-
-                    // var targetMod = x.LinkCache.ListedOrder[formID.ModIndex.ID];
-                    // formKey = new FormKey(targetMod.ModKey, formID.ID);
-                    return x.LinkCache.TryResolveIdentifier(formKey, EnabledTypes(x.Types), out var editorId)
-                        ? new State(StatusIndicatorState.Success, LocatedRecord, formKey, editorId ?? string.Empty)
-                        : new State(StatusIndicatorState.Failure, RecordNotResolved, FormKey.Null, string.Empty);
-
-                } catch (Exception ex) {
-                    return new State(StatusIndicatorState.Failure, ex.ToString(), FormKey.Null, string.Empty);
-                }
-            })
-            .ObserveOnGui()
-            .Do(rec => {
-                if (Processing) Processing = false;
-                if (StatusString != rec.Text) StatusString = rec.Text;
-                if (Status != rec.Status) Status = rec.Status;
-
-                if (rec.Status == StatusIndicatorState.Success) {
-                    if (FormKey != rec.FormKey) {
-                        FormKey = rec.FormKey;
-                    }
-
-                    var formKeyStr = rec.FormKey.ToString();
-                    if (FormKeyStr != formKeyStr) {
-                        FormKeyStr = formKeyStr;
-                    }
-
-                    if (EditorID != rec.EditorID) {
-                        EditorID = rec.EditorID;
-                    }
-
-                    if (!Found) {
-                        Found = true;
-                    }
-                } else {
-                    if (FormKey != rec.FormKey) {
-                        FormKey = rec.FormKey;
-                    }
-
-                    if (EditorID != string.Empty) {
-                        EditorID = string.Empty;
-                    }
-
-                    if (Found) {
-                        Found = false;
-                    }
-                }
-            })
-            .Do(_ => _updating = UpdatingType.None)
-            .SubscribePrimitives()
-            .DisposeWith(ActivatedDisposable);
-
-        ApplicableEditorIDs = this.WhenAnyValue(x => x.LinkCache)
-            .WrapInProgressMarker(linkCacheChanged => {
-                    var recordsInScope = linkCacheChanged
-                        .ThrottleMedium()
-                        .CombineLatest(
-                            selectedModsChanged,
-                            selectedTypesChanged,
-                            scopedRecordsChanged,
-                            (linkCache, selectedMods, enabledTypes, scopedRecords)
-                                => (LinkCache: linkCache,
-                                    SelectedMods: selectedMods,
-                                    Types: enabledTypes,
-                                    ScopedRecords: scopedRecords))
-                        .ObserveOnTaskpool()
-                        .Select(x => {
-                            if (x.LinkCache is null) return Signal.Empty<IMajorRecordIdentifierGetter>();
-
-                            var enabledTypes = EnabledTypes(x.Types).ToArray();
-                            if (enabledTypes is []) return Signal.Empty<IMajorRecordIdentifierGetter>();
-
-                            if (x.ScopedRecords is not null) return x.ScopedRecords.Where(r => r.Type.InheritsFromAny(enabledTypes)).ToObservable();
-
-                            return Signal.Create<IMajorRecordIdentifierGetter>(async (obs, cancel) => {
-                                try {
-                                    var selectedMods = x.SelectedMods.Where(modItem => modItem.IsSelected).Select(modItem => modItem.ModKey).ToHashSet();
-                                    foreach (var item in x.LinkCache.AllIdentifiers(enabledTypes, cancel)) {
-                                        if (cancel.IsCancellationRequested) return Task.CompletedTask;
-
-                                        if (!selectedMods.Contains(item.FormKey.ModKey)) continue;
-
-                                        obs.OnNext(item);
-                                    }
-                                } catch (Exception ex) {
-                                    obs.OnError(ex);
-                                }
-                                obs.OnCompleted();
-                                return Task.CompletedTask;
-                            });
-                        });
-
-                    return linkCacheChanged
-                        .CombineLatest(this.WhenAnyValue(x => x.InSearchMode), (_, inSearchMode) => inSearchMode)
-                        .Select(inSearchMode => inSearchMode
-                            ? recordsInScope
-                            : Signal.Return(Signal.Empty<IMajorRecordIdentifierGetter>()))
-                        .SwitchTo()
-                        .ObserveOnTaskpool()
-                        .Select(x => x.ToObservableChangeSet())
-                        .SwitchTo();
-                },
-                out var collectingRecords)
-            .ObserveOnGui()
-            .Filter(this.WhenAnyValue(x => x.SearchMode)
-                .DistinctUntilChanged().CombineLatest(this.WhenAnyValue(x => x.LinkCache),
-                    (searchMode, cache) => (SearchMode: searchMode, Cache: cache))
-                .Select(x => {
-                    switch (x.SearchMode) {
-                        case FormKeyPickerSearchMode.None:
-                            return Signal.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
-                        case FormKeyPickerSearchMode.EditorID:
-                            return this.WhenAnyValue(p => p.LinkCache).CombineLatest(
-                                    this.WhenAnyValue(p => p.EditorID),
-                                    this.WhenAnyValue(p => p.Filter),
-                                    this.WhenAnyValue(p => p.NameSelector),
-                                    (linkCache, editorId, filter, nameSelector)
-                                        => (LinkCache: linkCache,
-                                            EditorID: editorId,
-                                            Filter: filter,
-                                            NameSelector: nameSelector))
-                                .ThrottleMedium()
-                                .ObserveOnTaskpool()
-                                .Select(data => {
-                                    return new Func<IMajorRecordIdentifierGetter, bool>(ident => {
-                                        if (data.Filter is not null && !data.Filter(ident.FormKey, ident.EditorID)) return false;
-
-                                        if (data.EditorID.IsNullOrWhiteSpace()) return true;
-
-                                        var editorID = data.NameSelector is null ? ident.EditorID : data.NameSelector(ident, data.LinkCache);
-                                        return !editorID.IsNullOrWhiteSpace() && editorID.Contains(data.EditorID, StringComparison.OrdinalIgnoreCase);
-                                    });
-                                });
-                        case FormKeyPickerSearchMode.FormKey:
-                            return Signal.Return<Func<IMajorRecordIdentifierGetter, bool>>(_ => false);
-                        // todo update based on https://github.com/Mutagen-Modding/Mutagen/blob/dev/Mutagen.Bethesda.WPF/Plugins/AFormKeyPicker.cs
-                        // var modKeyToId = x.Cache?.ListedOrder
-                        //         .Select((mod, index) => (Mod: mod, Index: (byte) index))
-                        //         .Take(ModIndex.MaxIndex)
-                        //         .ToDictionary(t => t.Mod.ModKey, t => t.Index)
-                        //  ?? default;
-                        //
-                        // return formKeyStrChanged
-                        //     .ThrottleMedium()
-                        //     .ObserveOnTaskpool()
-                        //     .Select(rawStr => (RawStr: rawStr, FormKey: FormKey.TryFactory(rawStr), FormID: FormID.TryFactory(rawStr, false)))
-                        //     .Select<(string RawStr, FormKey? FormKey, FormID? ID), Func<IMajorRecordIdentifier, bool>>(term => ident => {
-                        //         var fk = ident.FormKey;
-                        //         if (fk == term.FormKey) return true;
-                        //         if (term.ID is null) return false;
-                        //
-                        //         if (term.RawStr.Length <= 6) return fk.ID == term.ID.Value.Raw;
-                        //         if (modKeyToId is null || !modKeyToId.TryGetValue(fk.ModKey, out var index)) return false;
-                        //
-                        //         var formID = new FormID(new ModIndex(index), fk.ID);
-                        //         return formID.Raw == term.ID.Value.Raw;
-                        //     });
-                        default:
-                            throw new InvalidOperationException();
-                    }
-                })
-                .SwitchTo())
-            .Sort(RecordComparers.EditorIDComparer)
-            .ToObservableCollection(x => new RecordNamePair(x, NameSelector(x, LinkCache)), ActivatedDisposable);
-
-        collectingRecords
-            .ObserveOnGui()
-            .SubscribePrimitives(x => CollectingRecords = x)
-            .DisposeWith(ActivatedDisposable);
-
+        // FormLink mirrors FormKey
         this.WhenAnyValue(x => x.FormLink)
-            .SubscribePrimitives(x => {
-                if (!x.FormKey.Equals(FormKey)) {
-                    FormKey = FormLink.FormKey;
-                }
+            .SubscribePrimitives(formLink => {
+                if (_source is ChangeSource.Internal || formLink is null) return;
+
+                if (!formLink.FormKey.Equals(FormKey)) FormKey = formLink.FormKey;
             })
             .DisposeWith(ActivatedDisposable);
 
-        this.WhenAnyValue(x => x.AllowsSearchMode)
-            .Negate()
-            .SubscribePrimitives(_ => InSearchMode = false)
+        // Scope changes re-resolve the current form key, the initial emission resolves the initial value
+        this.WhenAnyValue(
+                x => x.LinkCache,
+                x => x.ScopedTypes,
+                x => x.ScopedRecords,
+                x => x.Filter)
+            .DistinctUntilChanged()
+            .SubscribePrimitives(_ => RequestResolve(ChangeSource.External))
             .DisposeWith(ActivatedDisposable);
 
+        // Popup lifecycle
         this.WhenAnyValue(x => x.InSearchMode)
-            .Negate()
-            .ObserveOnGui()
-            .SubscribePrimitives(_ => ViewingAllowedTypes = false)
-            .DisposeWith(ActivatedDisposable);
-    }
-
-    private void UpdateFormLink(FormKey formKey, ILinkCache? linkCache, ReadOnlyObservableCollection<TypeItem> types) {
-        // Try to find a scoped type that can resolve the form key
-        if (types is not null) {
-            if (types is [{} firstType]) {
-                FormLink = new FormLinkInformation(formKey, firstType.Type);
-                return;
-            }
-
-            if (linkCache is not null) {
-                foreach (var selectedType in types.Where(x => x.IsSelected).Select(x => x.Type)) {
-                    if (!linkCache.TryResolve(formKey, selectedType, out var resolvedRecord)) continue;
-
-                    FormLink = new FormLinkInformation(formKey, resolvedRecord.Registration.GetterType);
-                    return;
+            .DistinctUntilChanged()
+            .SubscribePrimitives(inSearchMode => {
+                if (inSearchMode) {
+                    FillSelectionLists();
+                    RequestPopupRefresh();
+                } else {
+                    SearchMode = FormKeyPickerSearchMode.None;
                 }
-            }
-        }
-
-        // If no scoped type can resolve the form key, use major record type as fallback
-        FormLink = new FormLinkInformation(formKey, typeof(IMajorRecordGetter));
-    }
-
-    private static readonly ConcurrentDictionary<Type, IEnumerable<Type>> InterfaceCache = new();
-
-    private static IEnumerable<Type> GetMajorTypes(IEnumerable? types) {
-        if (types is not IEnumerable<Type> scopedTypes || !scopedTypes.Any()) {
-            return GetGetterTypes(GetSubclasses(IMajorRecordGetter.StaticRegistration.GetterType));
-        }
-
-        return scopedTypes
-            .Select(type => {
-                if (LoquiRegistration.TryGetRegister(type, out _)) return [type];
-                if (InterfaceCache.TryGetValue(type, out var implementingTypes)) return implementingTypes;
-
-                var list = GetGetterTypes(GetSubclasses(IMajorRecordGetter.StaticRegistration.GetterType))
-                    .Where(t => TypeExt.InheritsFrom(t, type))
-                    .ToArray();
-
-                InterfaceCache.TryAdd(type, list);
-                return list;
             })
-            .SelectMany(x => x)
-            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase);
-
-        static IList<Type> GetGetterTypes(IEnumerable<Type> x) {
-            return x.Select(type => LoquiRegistration.TryGetRegister(type, out var registration) ? registration.GetterType : null)
-                .WhereNotNull()
-                .Distinct()
-                .OrderBy(type => type.Name)
-                .ToList();
-        }
-
-        static IEnumerable<Type> GetSubclasses(Type type) {
-            return GetGetterTypes(AppDomain.CurrentDomain.GetAssemblies().SelectMany(s => s.GetTypes())
-                .Where(p => type.IsAssignableFrom(p) && p.IsClass && p is { IsAbstract: false, IsInterface: false }));
-        }
-    }
-
-    protected static IEnumerable<Type> EnabledTypes(IEnumerable<TypeItem> types) {
-        return types.Where(x => x.IsSelected).Select(x => x.Type);
+            .DisposeWith(ActivatedDisposable);
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e) {
         base.OnApplyTemplate(e);
 
-        var editorIdBox = e.NameScope.Find<TextBox>(EditorIDBoxName);
-        AttachTextBox(editorIdBox, FormKeyPickerSearchMode.EditorID);
-        var formKeyBox = e.NameScope.Find<TextBox>(FormKeyBoxName);
-        AttachTextBox(formKeyBox, FormKeyPickerSearchMode.FormKey);
+        TemplateDisposable.Clear();
+        _editorIdBox = e.NameScope.Find<TextBox>(EditorIDBoxName);
+        _formKeyBox = e.NameScope.Find<TextBox>(FormKeyBoxName);
+        _popup = e.NameScope.Find<Popup>(PopupName);
+
+        AttachTextBox(_editorIdBox, FormKeyPickerSearchMode.EditorID);
+        AttachTextBox(_formKeyBox, FormKeyPickerSearchMode.FormKey);
+
+        // Populate the boxes with the current state, the resolve pipeline might have run before the template was applied
+        RequestResolve(ChangeSource.External);
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e) {
+        base.OnPointerReleased(e);
+
+        if (e is not { Handled: false, Source: Visual source }) return;
+        if (_popup?.IsInsidePopup(source) is not true) return;
+
+        var border = source.FindAncestorOfType<Border>(true);
+        if (border?.DataContext is not RecordNamePair pair) return;
+
+        _source = ChangeSource.None;
+        FormKey = pair.Record.FormKey;
+        InSearchMode = false;
     }
 
     private void AttachTextBox(TextBox? textBox, FormKeyPickerSearchMode searchMode) {
         if (textBox is null) return;
 
-        var textUpdated = textBox.WhenAnyValue(x => x.Text).Skip(1);
-        textBox.WhenAnyValue(x => x.IsFocused)
-            .Select(isFocused => isFocused ? textUpdated : Signal.Empty<string>())
-            .SwitchTo()
-            .Void()
-            .SubscribePrimitives(_ => SearchMode = searchMode)
+        textBox.WhenAnyValue(x => x.Text)
+            .Skip(1)
+            .SubscribePrimitives(_ => {
+                if (_settingText) return;
+
+                SearchMode = searchMode;
+                RequestResolve(searchMode is FormKeyPickerSearchMode.EditorID
+                    ? ChangeSource.UserEditorID
+                    : ChangeSource.UserFormKeyStr);
+                RequestPopupRefresh();
+            })
             .DisposeWith(TemplateDisposable);
 
-        var pressed = new Signal<RxVoid>();
-        textBox.RemoveHandler(PointerPressedEvent, PressHandler);
         textBox.AddDisposableHandler(PointerPressedEvent, PressHandler, handledEventsToo: true)
             .DisposeWith(TemplateDisposable);
+        void PressHandler(object? sender, PointerPressedEventArgs e) {
+            if (Found) return;
 
-        textBox.WhenAnyValue(x => x.IsFocused)
-            .DistinctUntilChanged()
-            .Where(focused => focused)
-            .CombineLatest(pressed, (b, _) => b)
-            .WithLatestFrom(
-                this.WhenAnyValue(x => x.Found),
-                (_, found) => found)
-            .Where(found => !found)
-            .SubscribePrimitives(_ => SearchMode = searchMode)
-            .DisposeWith(TemplateDisposable);
-
-        void PressHandler(object? o, PointerPressedEventArgs pointerPressedEventArgs) => pressed.OnNext(RxVoid.Default);
+            SearchMode = searchMode;
+        }
     }
+
+    private void SetText(TextBox? textBox, string? text) {
+        if (textBox is null || textBox.Text == text) return;
+
+        _settingText = true;
+        try {
+            textBox.Text = text;
+        } finally {
+            _settingText = false;
+        }
+    }
+
+    #region Resolve
+    private void RequestResolve(ChangeSource source) {
+        ResolveRequestCount++;
+        _resolveRequests.OnNext(new ResolveRequest(
+            ++_requestId,
+            source,
+            FormKey,
+            _editorIdBox?.Text,
+            _formKeyBox?.Text,
+            new ScopeSnapshot(LinkCache, ScopedRecords, GetEnabledTypes(), Filter)));
+    }
+
+    private static ResolveResult Resolve(ResolveRequest request) {
+        try {
+            return request.Source switch {
+                ChangeSource.UserEditorID => ResolveByEditorID(request.RequestId, request.EditorID, request.Scope),
+                ChangeSource.UserFormKeyStr => ResolveByFormKeyStr(request.RequestId, request.FormKeyStr, request.Scope),
+                _ => ResolveByFormKey(request.RequestId, request.Source, request.FormKey, request.Scope),
+            };
+        } catch (Exception ex) {
+            Log.Error(ex, "FormKeyPicker resolve failed for {Source}", request.Source);
+            return new ResolveResult(request.RequestId, request.Source, FormKey.Null, null, false, null);
+        }
+    }
+
+    private static ResolveResult ResolveByFormKey(int requestId, ChangeSource source, FormKey formKey, ScopeSnapshot scope) {
+        if (formKey.IsNull) {
+            return new ResolveResult(requestId, source, FormKey.Null, null, false, null);
+        }
+
+        var (editorId, matchedType) = ResolveEditorID(formKey, scope);
+        return new ResolveResult(requestId, source, formKey, editorId, editorId is not null, matchedType);
+    }
+
+    private static ResolveResult ResolveByEditorID(int requestId, string? editorId, ScopeSnapshot scope) {
+        if (scope.LinkCache is null || editorId.IsNullOrWhiteSpace()) {
+            return new ResolveResult(requestId, ChangeSource.UserEditorID, FormKey.Null, null, false, null);
+        }
+
+        FormKey formKey;
+        Type? matchedType = null;
+        if (scope.ScopedRecords is not null) {
+            var record = scope.ScopedRecords.FirstOrDefault(r => string.Equals(r.EditorID, editorId, StringComparison.Ordinal));
+            if (record is null) {
+                return new ResolveResult(requestId, ChangeSource.UserEditorID, FormKey.Null, null, false, null);
+            }
+            formKey = record.FormKey;
+            matchedType = record.Type;
+        } else if (!scope.LinkCache.TryResolveIdentifier(editorId, scope.Types, out formKey)) {
+            return new ResolveResult(requestId, ChangeSource.UserEditorID, FormKey.Null, null, false, null);
+        }
+
+        var filter = scope.Filter;
+        if (filter is not null && !filter(formKey, editorId)) {
+            return new ResolveResult(requestId, ChangeSource.UserEditorID, FormKey.Null, null, false, null);
+        }
+
+        return new ResolveResult(requestId, ChangeSource.UserEditorID, formKey, editorId, true, matchedType);
+    }
+
+    private static ResolveResult ResolveByFormKeyStr(int requestId, string? raw, ScopeSnapshot scope) {
+        if (raw.IsNullOrWhiteSpace() || !FormKey.TryFactory(raw.Trim(), out var formKey)) {
+            return new ResolveResult(requestId, ChangeSource.UserFormKeyStr, FormKey.Null, null, false, null);
+        }
+
+        // A well-formed form key is accepted even when it cannot be resolved to a record
+        var (editorId, matchedType) = ResolveEditorID(formKey, scope);
+        var filter = scope.Filter;
+        if (filter is not null && !filter(formKey, editorId)) {
+            return new ResolveResult(requestId, ChangeSource.UserFormKeyStr, FormKey.Null, null, false, null);
+        }
+
+        return new ResolveResult(requestId, ChangeSource.UserFormKeyStr, formKey, editorId, editorId is not null, matchedType);
+    }
+
+    private static (string? EditorID, Type? MatchedType) ResolveEditorID(FormKey formKey, ScopeSnapshot scope) {
+        if (scope.ScopedRecords is not null) {
+            var record = scope.ScopedRecords.FirstOrDefault(r => r.FormKey == formKey);
+            return (record?.EditorID, record?.Type);
+        }
+
+        if (scope.LinkCache is null) return (null, null);
+        if (!scope.LinkCache.TryResolveIdentifier(formKey, scope.Types, out var editorId, out var matchedType)) return (null, null);
+
+        return (editorId, matchedType);
+    }
+
+    private void Apply(ResolveResult result) {
+        // Resolution ran on a taskpool thread, the result is applied on the UI thread
+        if (!Dispatcher.UIThread.CheckAccess()) {
+            Dispatcher.UIThread.Post(() => Apply(result));
+            return;
+        }
+
+        // A newer request was issued while this one was in flight, its result is outdated
+        if (result.RequestId != _requestId) return;
+
+        _source = ChangeSource.Internal;
+        try {
+            // The form key is the source of truth for external resolves, only user text input may change it
+            if (result.Source is ChangeSource.UserEditorID or ChangeSource.UserFormKeyStr
+             && !result.FormKey.Equals(FormKey)) {
+                FormKey = result.FormKey;
+            }
+            if (Found != result.Found) Found = result.Found;
+
+            var formKeyStr = result.FormKey.IsNull ? string.Empty : result.FormKey.ToString();
+            if (result.Source is not ChangeSource.UserFormKeyStr) SetText(_formKeyBox, formKeyStr);
+            if (result.Source is not ChangeSource.UserEditorID) SetText(_editorIdBox, result.EditorID ?? string.Empty);
+
+            UpdateFormLink(result);
+        } finally {
+            _source = ChangeSource.None;
+        }
+    }
+
+    private void UpdateFormLink(ResolveResult result) {
+        if (result.MatchedType is not null) {
+            FormLink = new FormLinkInformation(result.FormKey, result.MatchedType);
+            return;
+        }
+
+        if (result.FormKey.IsNull) {
+            FormLink = new FormLinkInformation(result.FormKey, typeof(IMajorRecordGetter));
+            return;
+        }
+
+        if (LinkCache is not null && LinkCache.TryResolveIdentifier(result.FormKey, GetEnabledTypes(), out _, out var matchedType)) {
+            FormLink = new FormLinkInformation(result.FormKey, matchedType);
+            return;
+        }
+
+        FormLink = new FormLinkInformation(result.FormKey, typeof(IMajorRecordGetter));
+    }
+    #endregion
+
+    #region Popup
+    private void RequestPopupRefresh() {
+        if (!InSearchMode) return;
+
+        PopupRequestCount++;
+        CollectingRecords = true;
+        _popupRefresh.OnNext(new PopupSnapshot(
+            LinkCache,
+            ScopedRecords,
+            GetEnabledTypes(),
+            GetSelectedMods(),
+            Filter,
+            NameSelector,
+            PopupSearchText.Trim(),
+            SearchMode is FormKeyPickerSearchMode.FormKey));
+    }
+
+    private static List<RecordNamePair> BuildPopupEntries(PopupSnapshot snapshot) {
+        if (snapshot.LinkCache is null || snapshot.Types.Length == 0) return [];
+
+        IEnumerable<IMajorRecordIdentifierGetter> source;
+        var scopedRecords = snapshot.ScopedRecords;
+        if (scopedRecords is not null) {
+            source = scopedRecords.Where(r => r.Type.InheritsFromAny(snapshot.Types));
+        } else {
+            source = FormKeyLookupCache.GetIdentifiers(snapshot.LinkCache, snapshot.Types);
+            if (snapshot.SelectedMods is not null) {
+                source = source.Where(r => snapshot.SelectedMods.Contains(r.FormKey.ModKey));
+            }
+        }
+
+        var filter = snapshot.Filter;
+        var nameSelector = snapshot.NameSelector;
+        var useDefaultSelector = ReferenceEquals(nameSelector, DefaultNameSelector);
+        var searchText = snapshot.SearchText;
+
+        var result = new List<RecordNamePair>();
+        foreach (var ident in source) {
+            if (filter is not null && !filter(ident.FormKey, ident.EditorID)) continue;
+
+            var name = useDefaultSelector ? ident.EditorID : nameSelector(ident, snapshot.LinkCache);
+            if (searchText.Length > 0) {
+                var matchTarget = snapshot.MatchFormKey ? ident.FormKey.ToString() : name;
+                if (matchTarget is null || !matchTarget.Contains(searchText, StringComparison.OrdinalIgnoreCase)) continue;
+            }
+
+            result.Add(new RecordNamePair(ident, name));
+            if (result.Count >= MaxPopupResults) break;
+        }
+
+        if (scopedRecords is not null) {
+            result.Sort(static (x, y) => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase));
+        }
+        return result;
+    }
+
+    private void ApplyPopupEntries(List<RecordNamePair> entries) {
+        if (!Dispatcher.UIThread.CheckAccess()) {
+            Dispatcher.UIThread.Post(() => ApplyPopupEntries(entries));
+            return;
+        }
+
+        CollectingRecords = false;
+        _popupEntries.ReplaceWith(entries);
+    }
+
+    private IReadOnlySet<ModKey>? GetSelectedMods() {
+        var selectableMods = SelectableMods;
+        if (selectableMods is null) return null;
+
+        var selected = selectableMods.Where(m => m.IsSelected).Select(m => m.ModKey).ToHashSet();
+        return selected.Count == selectableMods.Count ? null : selected;
+    }
+
+    private void FillSelectionLists() {
+        if (SelectableTypes is null) {
+            var types = GetMajorTypes(ScopedTypes)
+                .Select(t => new TypeItem { Type = t, IsSelected = true });
+            SelectableTypes = new ReadOnlyObservableCollection<TypeItem>(new ObservableCollectionExtended<TypeItem>(types));
+            AnyTypeSelected = true;
+            _lastTypeSelection = ComputeTypeSelection();
+
+            // The selection change set emits once per item on subscribe, throttle the burst into one update
+            SelectableTypes.SelectionChanged()
+                .Throttle(ResolveThrottle, RxSchedulers.TaskpoolScheduler)
+                .SubscribePrimitives(_ => Dispatcher.UIThread.Post(OnSelectionChanged))
+                .DisposeWith(ActivatedDisposable);
+        }
+
+        if (SelectableMods is null) {
+            var linkCache = LinkCache;
+            if (linkCache is null) return;
+
+            var mods = linkCache.ListedOrder.Select(m => new ModItem(m.ModKey) { IsSelected = true });
+            SelectableMods = new ReadOnlyObservableCollection<ModItem>(new ObservableCollectionExtended<ModItem>(mods));
+            AnyModSelected = true;
+            _lastModSelection = ComputeModSelection();
+
+            SelectableMods.SelectionChanged()
+                .Throttle(ResolveThrottle, RxSchedulers.TaskpoolScheduler)
+                .SubscribePrimitives(_ => Dispatcher.UIThread.Post(OnSelectionChanged))
+                .DisposeWith(ActivatedDisposable);
+        }
+    }
+
+    private void OnSelectionChanged() {
+        var typeSelection = ComputeTypeSelection();
+        var modSelection = ComputeModSelection();
+        if (typeSelection == _lastTypeSelection && modSelection == _lastModSelection) return;
+
+        _lastTypeSelection = typeSelection;
+        _lastModSelection = modSelection;
+
+        AnyTypeSelected = SelectableTypes is not null && SelectableTypes.Any(t => t.IsSelected);
+        AnyModSelected = SelectableMods is null || SelectableMods.Any(m => m.IsSelected);
+        RequestResolve(ChangeSource.External);
+        RequestPopupRefresh();
+    }
+
+    private string? ComputeTypeSelection() {
+        return SelectableTypes is null ? null : string.Join("|", SelectableTypes.Where(t => t.IsSelected).Select(t => t.Type.FullName));
+    }
+
+    private string? ComputeModSelection() {
+        return SelectableMods is null ? null : string.Join("|", SelectableMods.Where(m => m.IsSelected).Select(m => m.ModKey));
+    }
+    #endregion
+
+    #region Types
+    protected Type[] GetEnabledTypes() {
+        var selectableTypes = SelectableTypes;
+        if (selectableTypes is not null) {
+            return selectableTypes.Where(x => x.IsSelected).Select(x => x.Type).ToArray();
+        }
+
+        if (_allTypesCache is null || !ReferenceEquals(_allTypesSource, ScopedTypes)) {
+            _allTypesSource = ScopedTypes;
+            _allTypesCache = GetMajorTypes(ScopedTypes).ToArray();
+        }
+        return _allTypesCache;
+    }
+
+    private static readonly ConditionalWeakTable<object, Type[]> ScopedTypesCache = new();
+    private static Type[]? _allMajorTypesCache;
+
+    private static IReadOnlyList<Type> GetMajorTypes(IEnumerable? types) {
+        if (types is not IEnumerable<Type> scopedTypes || !scopedTypes.Any()) {
+            return _allMajorTypesCache ??= GetGetterTypes(GetSubclasses(IMajorRecordGetter.StaticRegistration.GetterType)).ToArray();
+        }
+
+        return ScopedTypesCache.GetValue(types, static t => ComputeMajorTypes((IEnumerable<Type>) t));
+
+        static Type[] ComputeMajorTypes(IEnumerable<Type> scopedTypes) {
+            return scopedTypes
+                .Select(type => {
+                    if (LoquiRegistration.TryGetRegister(type, out _)) return [type];
+                    if (InterfaceCache.TryGetValue(type, out var implementingTypes)) return implementingTypes;
+
+                    var list = GetGetterTypes(GetSubclasses(IMajorRecordGetter.StaticRegistration.GetterType))
+                        .Where(t => TypeExt.InheritsFrom(t, type))
+                        .ToArray();
+
+                    InterfaceCache.TryAdd(type, list);
+                    return list;
+                })
+                .SelectMany(x => x)
+                .Distinct()
+                .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+    }
+
+    private static readonly ConcurrentDictionary<Type, IEnumerable<Type>> InterfaceCache = new();
+
+    private static IList<Type> GetGetterTypes(IEnumerable<Type> x) {
+        return x.Select(type => LoquiRegistration.TryGetRegister(type, out var registration) ? registration.GetterType : null)
+            .WhereNotNull()
+            .Distinct()
+            .OrderBy(type => type.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static IEnumerable<Type> GetSubclasses(Type type) {
+        return GetGetterTypes(AppDomain.CurrentDomain.GetAssemblies()
+            .SelectMany(GetAssemblyTypes)
+            .Where(p => type.IsAssignableFrom(p) && p.IsClass && p is { IsAbstract: false, IsInterface: false }));
+    }
+
+    private static IEnumerable<Type> GetAssemblyTypes(Assembly assembly) {
+        try {
+            return assembly.GetTypes();
+        } catch (ReflectionTypeLoadException ex) {
+            return ex.Types.WhereNotNull();
+        }
+    }
+    #endregion
 }

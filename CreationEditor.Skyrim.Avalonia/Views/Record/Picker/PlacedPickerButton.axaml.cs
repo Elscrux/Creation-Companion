@@ -21,7 +21,7 @@ public partial class PlacedPickerButton : ActivatableUserControl {
     }
 
     protected override void WhenActivated() {
-        var placedChanged = PlacedPicker.PlacedChanged
+        var placedChanged = PlacedPicker.FormKeyChanged
             .Merge(this.WhenAnyValue(x => x.Placed)
                 .Select(x => x?.FormKey ?? FormKey.Null));
 

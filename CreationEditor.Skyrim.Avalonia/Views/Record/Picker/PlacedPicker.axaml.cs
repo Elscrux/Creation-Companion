@@ -13,36 +13,26 @@ using ReactiveUI.Primitives;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Picker;
 
 public partial class PlacedPicker : ActivatableUserControl {
-    public static readonly StyledProperty<FormLink<IMajorRecordGetter>> PlacedLinkProperty
-        = AvaloniaProperty.Register<PlacedPicker, FormLink<IMajorRecordGetter>>(nameof(PlacedLink), new FormLink<IMajorRecordGetter>());
+    [GeneratedStyledProperty] public partial FormLink<IMajorRecordGetter> PlacedLink { get; set; }
+    [GeneratedDirectProperty(AddOwnerFrom = typeof(AFormKeyPicker))]
+    public partial IObservable<FormKey> FormKeyChanged { get; set; }
 
-    public static readonly StyledProperty<IEnumerable<Type>> ScopedTypesProperty
-        = AvaloniaProperty.Register<PlacedPicker, IEnumerable<Type>>(nameof(ScopedTypes), RecordTypeConstants.PlacedTypes);
-
-    public static readonly StyledProperty<Func<IPlacedGetter, bool>> FilterProperty
-        = AvaloniaProperty.Register<PlacedPicker, Func<IPlacedGetter, bool>>(nameof(Filter), _ => true);
-
-    public static readonly StyledProperty<IObservable<FormKey>> PlacedChangedProperty
-        = AFormKeyPicker.FormKeyChangedProperty.AddOwner<PlacedPicker>();
-
-    public FormLink<IMajorRecordGetter> PlacedLink {
-        get => GetValue(PlacedLinkProperty);
-        set => SetValue(PlacedLinkProperty, value);
-    }
+    // Registered manually: the generator only supports compile-time constant default values,
+    // and overriding defaults on a property registered for the same type throws
+    public static readonly StyledProperty<IEnumerable<Type>> ScopedTypesProperty =
+        AvaloniaProperty.Register<PlacedPicker, IEnumerable<Type>>(nameof(ScopedTypes), RecordTypeConstants.PlacedTypes);
 
     public IEnumerable<Type> ScopedTypes {
         get => GetValue(ScopedTypesProperty);
         set => SetValue(ScopedTypesProperty, value);
     }
 
+    public static readonly StyledProperty<Func<IPlacedGetter, bool>> FilterProperty =
+        AvaloniaProperty.Register<PlacedPicker, Func<IPlacedGetter, bool>>(nameof(Filter), _ => true);
+
     public Func<IPlacedGetter, bool> Filter {
         get => GetValue(FilterProperty);
         set => SetValue(FilterProperty, value);
-    }
-
-    public IObservable<FormKey> PlacedChanged {
-        get => GetValue(PlacedChangedProperty);
-        set => SetValue(PlacedChangedProperty, value);
     }
 
     [GeneratedStyledProperty] public partial ILinkCache? LinkCache { get; set; }
