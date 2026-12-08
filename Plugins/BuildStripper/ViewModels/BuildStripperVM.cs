@@ -114,7 +114,7 @@ public sealed partial class BuildStripperVM : ViewModel {
 
         FeatureFlags = featureFlagService.FeatureFlagsChanged
             .Select(_ => featureFlagService.FeatureFlags.Select(kv => new FeatureFlagItem(kv.Key, kv.Value)).AsObservableChangeSet())
-            .SwitchTo()
+            .Switch()
             .ToObservableCollection(Disposables);
 
         FeatureFlags

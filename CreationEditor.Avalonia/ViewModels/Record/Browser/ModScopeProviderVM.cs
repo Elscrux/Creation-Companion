@@ -36,7 +36,7 @@ public sealed partial class ModScopeProviderVM : ViewModel, IModScopeProviderVM 
 
         Mods = LinkCacheChanged
             .Select(x => x.ListedOrder.AsObservableChangeSet())
-            .SwitchTo()
+            .Switch()
             .Transform(mod => new ModItem(mod.ModKey) { IsSelected = true })
             .ToObservableCollection(Disposables);
 

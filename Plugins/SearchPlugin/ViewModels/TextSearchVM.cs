@@ -57,7 +57,7 @@ public sealed partial class TextSearchVM<TMod, TModGetter> : ViewModel, ITextSea
 
         Mods = _editorEnvironment.LinkCacheChanged
             .Select(x => x.ListedOrder.AsObservableChangeSet())
-            .SwitchTo()
+            .Switch()
             .Transform(mod => new ModItem(mod.ModKey) { IsSelected = true })
             .ToObservableCollection(Disposables);
 

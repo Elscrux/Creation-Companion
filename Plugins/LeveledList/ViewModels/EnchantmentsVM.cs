@@ -68,7 +68,7 @@ public sealed partial class EnchantmentsVM : ValidatableViewModel {
         EnchantedItems = _enchantedItems
             .ObserveCollectionChanges()
             .Select(_ => _enchantedItems.AsObservableChangeSet())
-            .SwitchTo()
+            .Switch()
             .Filter(filter)
             .ToObservableCollection(Disposables);
 
