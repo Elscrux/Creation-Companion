@@ -1,8 +1,5 @@
 using System.Collections.ObjectModel;
 using System.IO.Abstractions;
-using System.Reactive;
-using System.Reactive.Disposables;
-using System.Reactive.Subjects;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Primitives;
@@ -11,6 +8,8 @@ using Avalonia.Data;
 using Avalonia.Layout;
 using Mutagen.Bethesda.Assets;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Avalonia.ViewModels.Asset.Picker.File;
 
@@ -36,7 +35,7 @@ public sealed record MultiFilePickerEntry(string Path, string Name, string? Pare
 public sealed partial class MultiFilePickerVM : ViewModel {
     private readonly MultiFilePickerVMOptions _options;
     private readonly IFileSystem _fileSystem;
-    private readonly Subject<Unit> _contentsChanged = new();
+    private readonly Signal<RxVoid> _contentsChanged = new();
     private List<MultiFilePickerNodeVM> _roots = [];
     private FileSystemWatcher? _watcher;
     private string? _watchedDirectory;
@@ -76,7 +75,7 @@ public sealed partial class MultiFilePickerVM : ViewModel {
             .SubscribePrimitives(_ => Populate())
             .DisposeWith(Disposables);
 
-        Disposables.Add(Disposable.Create(() => {
+        Disposables.Add(new ActionDisposable(() => {
             _watcher?.Dispose();
             _watcher = null;
         }));
@@ -184,9 +183,9 @@ public sealed partial class MultiFilePickerVM : ViewModel {
         _watcher = watcher;
     }
 
-    private void OnContentsChanged(object? sender, FileSystemEventArgs e) => _contentsChanged.OnNext(Unit.Default);
+    private void OnContentsChanged(object? sender, FileSystemEventArgs e) => _contentsChanged.OnNext(RxVoid.Default);
 
-    private void OnWatcherError(object? sender, ErrorEventArgs e) => _contentsChanged.OnNext(Unit.Default);
+    private void OnWatcherError(object? sender, ErrorEventArgs e) => _contentsChanged.OnNext(RxVoid.Default);
 
     private void ApplySelection(HashSet<string> selectedFilePaths) {
         if (_selectionGuard is null) return;
