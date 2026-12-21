@@ -34,6 +34,7 @@ using CreationEditor.Services.Mutagen.Font;
 using CreationEditor.Services.Mutagen.Mod;
 using CreationEditor.Services.Mutagen.Mod.Save;
 using CreationEditor.Services.Mutagen.Type;
+using CreationEditor.Services.Opal;
 using CreationEditor.Services.Plugin;
 using CreationEditor.Services.Serialization.Json;
 using CreationEditor.Services.Settings;
@@ -117,6 +118,10 @@ public sealed class MainModule : Module {
 
         builder.RegisterType<SharedDataSourceWatcherProvider>()
             .As<IDataSourceWatcherProvider>()
+            .SingleInstance();
+
+        builder.RegisterType<OplFileReader>()
+            .As<IOplFileReader>()
             .SingleInstance();
 
         builder.RegisterType<FileSystemDataSourceWatcher>()
