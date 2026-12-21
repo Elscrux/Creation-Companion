@@ -49,6 +49,7 @@ public sealed partial class FormattedTopicBlock : TextBlock {
         Text = text,
         FontSize = 12,
         BaselineAlignment = BaselineAlignment.Center,
+        Foreground = Brushes.Gray,
     };
 
     private InlineUIContainer CreateItem(string text) => new(new Button {

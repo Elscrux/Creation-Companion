@@ -13,6 +13,7 @@ public class NifModule : ExtensionModule {
 
         builder.RegisterType<NifEditVertexColorService>();
         builder.RegisterType<NifEditCollisionService>();
+        builder.RegisterType<NifBatchService>();
 
         builder.RegisterType<NifVMFactory>()
             .SingleInstance();

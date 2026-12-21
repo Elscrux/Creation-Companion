@@ -13,7 +13,7 @@ namespace CreationEditor.Skyrim.Avalonia.Resources.DataTemplates;
 
 public sealed class GetFactionRankDataTemplate : ICustomConditionValueDataTemplate {
     private static readonly FuncDataTemplate<IRankGetter> RankDataTemplate = new((r, _) => new TextBlock {
-        Text = r?.Title?.GetName(s => s?.String) ?? r?.Number.ToString() ?? string.Empty,
+        Text = r?.Title?.GetName(s => s?.GetCurrentLanguageStringOrDefault()) ?? r?.Number.ToString() ?? string.Empty,
     });
 
     public bool Match(Condition.Function function) => function == Condition.Function.GetFactionRank;
@@ -31,6 +31,7 @@ public sealed class GetFactionRankDataTemplate : ICustomConditionValueDataTempla
                 var faction = getFactionRank.Faction.Link.TryResolve(linkCache);
                 if (faction is null || faction.Ranks.Count == 0) {
                     return new TextBlock {
+                        VerticalAlignment = VerticalAlignment.Center,
                         Text = "No ranks available!",
                     };
                 }

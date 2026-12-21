@@ -38,11 +38,8 @@ public sealed class RecordModule : Module {
             .As<IRecordEditorController>()
             .SingleInstance();
 
-        builder.RegisterGeneric(typeof(RecordEditorCore<,,>))
-            .As(typeof(IRecordEditorCore<,,>))
-            .AsSelf();
-
-        builder.RegisterGeneric(typeof(RecordEditorHistory<,,>))
+        builder.RegisterGeneric(typeof(RecordEditorSession<,,>))
+            .As(typeof(IRecordEditorSession<,,>))
             .AsSelf();
 
         builder.RegisterGeneric(typeof(RecordEditorValidator<,,>))

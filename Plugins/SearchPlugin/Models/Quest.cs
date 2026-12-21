@@ -1,42 +1,44 @@
-﻿using CreationEditor.Services.Mutagen.Record;
+using CreationEditor;
+using CreationEditor.Services.Mutagen.Record;
 using Mutagen.Bethesda.Skyrim;
-using Mutagen.Bethesda.Strings;
 namespace SearchPlugin.Models;
 
 public sealed class Quest(IRecordController recordController) : TextSearcher<ISkyrimMod, ISkyrimModGetter, IQuest, IQuestGetter>(recordController) {
     public override string SearcherName => "Quest";
 
     protected override IEnumerable<string?> GetText(IQuestGetter record) {
-        yield return record.Name?.String;
-        yield return record.Description?.String;
+        yield return record.Name?.GetCurrentLanguageStringOrDefault();
+        yield return record.Description?.GetCurrentLanguageStringOrDefault();
 
-        foreach (var objective in record.Objectives) yield return objective.DisplayText?.String;
+        foreach (var objective in record.Objectives) {
+            yield return objective.DisplayText?.GetCurrentLanguageStringOrDefault();
+        }
 
         foreach (var stage in record.Stages) {
             foreach (var log in stage.LogEntries) {
-                yield return log.Entry?.String;
+                yield return log.Entry?.GetCurrentLanguageStringOrDefault();
             }
         }
     }
 
     protected override void ReplaceText(IQuest record, string oldText, string newText, StringComparison comparison) {
-        if (oldText.Equals(record.Name?.String, comparison)) {
-            record.Name = new TranslatedString(TranslatedString.DefaultLanguage, newText);
+        if (oldText.Equals(record.Name?.GetCurrentLanguageStringOrDefault(), comparison)) {
+            record.Name = record.Name.SetCurrentLanguage(newText);
         }
-        if (oldText.Equals(record.Description?.String, comparison)) {
-            record.Description = new TranslatedString(TranslatedString.DefaultLanguage, newText);
+        if (oldText.Equals(record.Description?.GetCurrentLanguageStringOrDefault(), comparison)) {
+            record.Description = record.Description.SetCurrentLanguage(newText);
         }
 
-        foreach (var objective in record.Objectives.Where(objective => oldText.Equals(objective.DisplayText?.String, comparison))) {
-            objective.DisplayText = new TranslatedString(TranslatedString.DefaultLanguage, newText);
+        foreach (var objective in record.Objectives.Where(objective => oldText.Equals(objective.DisplayText?.GetCurrentLanguageStringOrDefault(), comparison))) {
+            objective.DisplayText = objective.DisplayText.SetCurrentLanguage(newText);
         }
 
         var questLogEntries = record.Stages
             .SelectMany(x => x.LogEntries)
-            .Where(logEntry => oldText.Equals(logEntry.Entry?.String, comparison));
+            .Where(logEntry => oldText.Equals(logEntry.Entry?.GetCurrentLanguageStringOrDefault(), comparison));
 
         foreach (var questLogEntry in questLogEntries) {
-            questLogEntry.Entry = new TranslatedString(TranslatedString.DefaultLanguage, newText);
+            questLogEntry.Entry = questLogEntry.Entry.SetCurrentLanguage(newText);
         }
     }
 }

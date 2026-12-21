@@ -6,7 +6,9 @@
              xmlns:faction="clr-namespace:CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Faction"
              xmlns:picker="clr-namespace:CreationEditor.Skyrim.Avalonia.Views.Record.Picker"
              xmlns:picker1="clr-namespace:CreationEditor.Avalonia.Views.Record.Picker;assembly=CreationEditor.Avalonia"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
              x:Class="CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Faction.CrimeEditor"
              x:DataType="faction:FactionEditorVM">
     <ScrollViewer>
@@ -16,43 +18,49 @@
                                     Header="Ignored Crimes"
                                     FontSize="12">
                 <StackPanel Orientation="Horizontal">
-                    <HeaderedContentControl
-                        Classes="GroupBox"
-                        Margin="5"
-                        Header="Against non-members"
-                        FontSize="12">
-                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="*,*">
-                            <CheckBox Grid.Row="0" Grid.Column="0"
+                    <HeaderedContentControl Classes="GroupBox"
+                                            Margin="5"
+                                            Header="Against non-members"
+                                            FontSize="12">
+                        <Grid ColumnDefinitions="*,*,*"
+                              RowDefinitions="*,*">
+                            <CheckBox Grid.Row="0"
+                                      Grid.Column="0"
                                       Content="Ignore Murder"
                                       ToolTip.Tip="Major Crime: Killing a guard or civilian"
                                       IsChecked="{Binding Core.EditableRecord.IgnoreMurder}"
                                       Margin="5"/>
 
-                            <CheckBox Grid.Row="0" Grid.Column="1"
+                            <CheckBox Grid.Row="0"
+                                      Grid.Column="1"
                                       Content="Ignore Assault"
                                       ToolTip.Tip="Major Crime: Attacking a guard or civilian"
                                       IsChecked="{Binding Core.EditableRecord.IgnoreAssault}"
                                       Margin="5"/>
 
-                            <CheckBox Grid.Row="0" Grid.Column="2"
+                            <CheckBox Grid.Row="0"
+                                      Grid.Column="2"
                                       Content="Ignore Werewolf"
                                       ToolTip.Tip="Special Crime: Being in or transforming to/from Beast Form in sight of a guard or civilian."
                                       IsChecked="{Binding Core.EditableRecord.IgnoreWerewolf}"
                                       Margin="5"/>
 
-                            <CheckBox Grid.Row="1" Grid.Column="0"
+                            <CheckBox Grid.Row="1"
+                                      Grid.Column="0"
                                       Content="Ignore Stealing"
                                       ToolTip.Tip="Minor Crime: Taking an item marked 'Steal'."
                                       IsChecked="{Binding Core.EditableRecord.IgnoreStealing}"
                                       Margin="5"/>
 
-                            <CheckBox Grid.Row="1" Grid.Column="1"
+                            <CheckBox Grid.Row="1"
+                                      Grid.Column="1"
                                       Content="Ignore Trespass"
                                       ToolTip.Tip="Minor Crime: Entering a cell marked 'Off Limits', or failing to leave an owned cell when instructed to do so by the owner."
                                       IsChecked="{Binding Core.EditableRecord.IgnoreTrespass}"
                                       Margin="5"/>
 
-                            <CheckBox Grid.Row="1" Grid.Column="2"
+                            <CheckBox Grid.Row="1"
+                                      Grid.Column="2"
                                       Content="Ignore Pickpocket"
                                       ToolTip.Tip="Minor Crime: Trying and failing to pickpocket an item in another actor's inventory"
                                       IsChecked="{Binding Core.EditableRecord.IgnorePickpocket}"
@@ -86,24 +94,22 @@
                         <HeaderedContentControl Margin="5"
                                                 Header="Exterior Jail Marker"
                                                 ToolTip.Tip="Player gets teleported here after being released from custody. Should point to the PrisonMarker reference outside the prison building.">
-                            <picker:PlacedPickerButton
-                                Placed="{Binding Core.EditableRecord.ExteriorJailMarker}"
-                                LinkCache="{Binding Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                            <picker:PlacedPickerButton Placed="{Binding Core.EditableRecord.ExteriorJailMarkerFormKey}"
+                                                       LinkCache="{Binding Core.LinkCacheProvider.LinkCacheChanged^}"/>
                         </HeaderedContentControl>
 
                         <HeaderedContentControl Margin="5"
                                                 Header="Follow Wait Marker"
                                                 ToolTip.Tip="A marker near which followers will wait if the player gets sent to jail.">
-                            <picker:PlacedPickerButton
-                                Placed="{Binding Core.EditableRecord.FollowerWaitMarker}"
-                                LinkCache="{Binding Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                            <picker:PlacedPickerButton Placed="{Binding Core.EditableRecord.FollowerWaitMarkerFormKey}"
+                                                       LinkCache="{Binding Core.LinkCacheProvider.LinkCacheChanged^}"/>
                         </HeaderedContentControl>
 
                         <HeaderedContentControl Margin="5"
                                                 Header="Stolen Goods Container"
                                                 ToolTip.Tip="The player's stolen items are put here in case of an arrest. Should point to an EvidenceChestStolenGoods reference.">
                             <picker:PlacedPickerButton
-                                Placed="{Binding Core.EditableRecord.StolenGoodsContainer}"
+                                Placed="{Binding Core.EditableRecord.StolenGoodsContainerFormKey}"
                                 Filter="{Binding ChestFilter}"
                                 LinkCache="{Binding Core.LinkCacheProvider.LinkCacheChanged^}"/>
                         </HeaderedContentControl>
@@ -112,7 +118,7 @@
                                                 Header="Player Inventory Container"
                                                 ToolTip.Tip="Holds the player's personal items during their time in prison. Should point to an EvidenceChestPlayerInventory reference.">
                             <picker:PlacedPickerButton
-                                Placed="{Binding Core.EditableRecord.PlayerInventoryContainer}"
+                                Placed="{Binding Core.EditableRecord.PlayerInventoryContainerFormKey}"
                                 Filter="{Binding ChestFilter}"
                                 LinkCache="{Binding Core.LinkCacheProvider.LinkCacheChanged^}"/>
                         </HeaderedContentControl>
@@ -120,17 +126,16 @@
                         <HeaderedContentControl Margin="5"
                                                 Header="Jail Outfit"
                                                 ToolTip.Tip="The clothes given to the player in prison. Usually BeggarOutfit.">
-                            <picker1:FormKeyPicker
-                                FormKey="{Binding Core.EditableRecord.JailOutfit.FormKey}"
-                                ScopedTypes="{x:Static constants:RecordTypeConstants.OutfitTypes}"
-                                LinkCache="{Binding Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                            <picker1:FormKeyPicker FormKey="{Binding Core.EditableRecord.JailOutfitFormKey}"
+                                                   ScopedTypes="{x:Static constants:RecordTypeConstants.OutfitTypes}"
+                                                   LinkCache="{Binding Core.LinkCacheProvider.LinkCacheChanged^}"/>
                         </HeaderedContentControl>
 
                         <HeaderedContentControl Margin="5"
                                                 Header="Shared Crime Faction List"
                                                 ToolTip.Tip="Usually points to a FormList containing all crime factions in the base game. Is used for the Companions werewolf rampage; other purposes unknown.">
                             <picker1:FormKeyPicker
-                                FormKey="{Binding Core.EditableRecord.SharedCrimeFactionList.FormKey}"
+                                FormKey="{Binding Core.EditableRecord.SharedCrimeFactionListFormKey}"
                                 ScopedTypes="{x:Static constants:RecordTypeConstants.FormListTypes}"
                                 LinkCache="{Binding Core.LinkCacheProvider.LinkCacheChanged^}"/>
                         </HeaderedContentControl>
@@ -149,7 +154,8 @@
                     <StackPanel>
                         <HeaderedContentControl Classes="GroupBox"
                                                 Margin="5"
-                                                Header="Crime Gold" FontSize="12"
+                                                Header="Crime Gold"
+                                                FontSize="12"
                                                 ToolTip.Tip="Allows you to specify bounty amounts allocated for specific crimes.">
 
                             <HeaderedContentControl Margin="5"
@@ -162,66 +168,59 @@
                                 <StackPanel IsEnabled="{Binding !Core.EditableRecord.CrimeGoldUseDefaults}">
                                     <HeaderedContentControl Margin="5"
                                                             Header="Murder">
-                                        <NumericUpDown
-                                            Value="{Binding Core.EditableRecord.CrimeValues.Murder}"
-                                            Minimum="0"
-                                            Maximum="65535"
-                                            FormatString="N0"/>
+                                        <NumericUpDown Value="{Binding Core.EditableRecord.CrimeValues.Murder}"
+                                                       Minimum="0"
+                                                       Maximum="65535"
+                                                       FormatString="N0"/>
                                     </HeaderedContentControl>
 
                                     <HeaderedContentControl Margin="5"
                                                             Header="Assault">
-                                        <NumericUpDown
-                                            Value="{Binding Core.EditableRecord.CrimeValues.Assault}"
-                                            Minimum="0"
-                                            Maximum="65535"
-                                            FormatString="N0"/>
+                                        <NumericUpDown Value="{Binding Core.EditableRecord.CrimeValues.Assault}"
+                                                       Minimum="0"
+                                                       Maximum="65535"
+                                                       FormatString="N0"/>
                                     </HeaderedContentControl>
 
                                     <HeaderedContentControl Margin="5"
                                                             Header="Pickpocket">
-                                        <NumericUpDown
-                                            Value="{Binding Core.EditableRecord.CrimeValues.Pickpocket}"
-                                            Minimum="0"
-                                            Maximum="65535"
-                                            FormatString="N0"/>
+                                        <NumericUpDown Value="{Binding Core.EditableRecord.CrimeValues.Pickpocket}"
+                                                       Minimum="0"
+                                                       Maximum="65535"
+                                                       FormatString="N0"/>
                                     </HeaderedContentControl>
 
                                     <HeaderedContentControl Margin="5"
                                                             Header="Trespass">
-                                        <NumericUpDown
-                                            Value="{Binding Core.EditableRecord.CrimeValues.Trespass}"
-                                            Minimum="0"
-                                            Maximum="65535"
-                                            FormatString="N0"/>
+                                        <NumericUpDown Value="{Binding Core.EditableRecord.CrimeValues.Trespass}"
+                                                       Minimum="0"
+                                                       Maximum="65535"
+                                                       FormatString="N0"/>
                                     </HeaderedContentControl>
 
                                     <HeaderedContentControl Margin="5"
                                                             Header="StealMult">
-                                        <NumericUpDown
-                                            Value="{Binding Core.EditableRecord.CrimeValues.StealMult}"
-                                            Minimum="0"
-                                            Maximum="65535"
-                                            Increment="0.1"
-                                            FormatString="N4"/>
+                                        <NumericUpDown Value="{Binding Core.EditableRecord.CrimeValues.StealMult}"
+                                                       Minimum="0"
+                                                       Maximum="65535"
+                                                       Increment="0.1"
+                                                       FormatString="N4"/>
                                     </HeaderedContentControl>
 
                                     <HeaderedContentControl Margin="5"
                                                             Header="Escape">
-                                        <NumericUpDown
-                                            Value="{Binding Core.EditableRecord.CrimeValues.Escape}"
-                                            Minimum="0"
-                                            Maximum="65535"
-                                            FormatString="N0"/>
+                                        <NumericUpDown Value="{Binding Core.EditableRecord.CrimeValues.Escape}"
+                                                       Minimum="0"
+                                                       Maximum="65535"
+                                                       FormatString="N0"/>
                                     </HeaderedContentControl>
 
                                     <HeaderedContentControl Margin="5"
                                                             Header="Werewolf">
-                                        <NumericUpDown
-                                            Value="{Binding Core.EditableRecord.CrimeValues.Werewolf}"
-                                            Minimum="0"
-                                            Maximum="65535"
-                                            FormatString="N0"/>
+                                        <NumericUpDown Value="{Binding Core.EditableRecord.CrimeValues.Werewolf}"
+                                                       Minimum="0"
+                                                       Maximum="65535"
+                                                       FormatString="N0"/>
                                     </HeaderedContentControl>
                                 </StackPanel>
                             </HeaderedContentControl>

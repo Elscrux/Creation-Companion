@@ -5,8 +5,8 @@ namespace CreationEditor.Avalonia.Comparer;
 public static class NamedComparers {
     public static readonly FuncComparer<INamedRequiredGetter> NamedRequiredComparer
         = new((x, y) => {
-            var xName = x.Name;
-            var yName = y.Name;
+            var xName = x.GetCurrentLanguageName();
+            var yName = y.GetCurrentLanguageName();
 
             var xIsNullOrEmpty = xName.IsNullOrEmpty();
             var yIsNullOrEmpty = yName.IsNullOrEmpty();

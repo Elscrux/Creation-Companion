@@ -1,9 +1,9 @@
-﻿using CreationEditor.Avalonia.Models.Mod.Editor;
-using Mutagen.Bethesda.Plugins.Records;
+using CreationEditor.Avalonia.Models.Mod.Editor;
+using CreationEditor.Avalonia.Models.Record.Editor;
+using CreationEditor.Services.Asset;
+using CreationEditor.Services.DataSource;
+using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
-using Noggog;
-using ReactiveUI;
-using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.Models.Record.Editor.MajorRecord;
 
 public enum BookTeaches {
@@ -12,44 +12,36 @@ public enum BookTeaches {
     Spell,
 }
 
-[IReactiveObject]
+[GenerateRecordEditor(typeof(Book))]
 public sealed partial class EditableBook : Book, IEditableRecord<Book> {
+    private readonly IModelService? _modelService;
+    private readonly IDataSourceService? _dataSourceService;
+
     public static BookTeaches[] BookTeachesValues { get; } = Enum.GetValues<BookTeaches>();
 
-    public override string? EditorID { get; set; }
-
-    public string? NameStr {
-        get => Name?.String;
-        set {
-            Name = value;
-            this.RaisePropertyChanged();
-        }
+    public EditableBook(IBookGetter source, IModelService? modelService, IDataSourceService? dataSourceService) : this(source) {
+        _modelService = modelService;
+        _dataSourceService = dataSourceService;
     }
 
-    public bool CantBeTaken {
-        get => (Flags & Flag.CantBeTaken) != 0;
-        set {
-            Flags = Flags.SetFlag(Flag.CantBeTaken, value);
-            this.RaisePropertyChanged();
-        }
-    }
+    [GenerateJournalingProperty] public partial BookTeaches TeachesOption { get; set; }
 
-    public BookTeaches TeachesOption {
-        get;
-        set {
-            field = value;
-            this.RaisePropertyChanged();
-        }
-    }
-    public Skill? Skill { get; set; }
+    [GenerateJournalingProperty] public partial Skill? Skill { get; set; }
+
     public BookSkill BookSkill { get; } = new();
     public BookSpell BookSpell { get; } = new();
 
-    public EditableBook(IBookGetter parent) {
-        FormKey = parent.FormKey;
-        this.DeepCopyIn(parent);
+    public FormKey BookSpellFormKey {
+        get => BookSpell.Spell.FormKey;
+        set {
+            var oldValue = BookSpell.Spell.FormKey;
+            BookSpell.Spell.FormKey = value;
+            OnEditablePropertyChanged(nameof(BookSpellFormKey), oldValue, value, v => BookSpell.Spell.FormKey = v);
+        }
+    }
 
-        switch (parent.Teaches) {
+    partial void AfterLoaded(IBookGetter source) {
+        switch (source.Teaches) {
             case BookSkill bookSkill:
                 TeachesOption = BookTeaches.Skill;
                 Skill = bookSkill.Skill;
@@ -67,16 +59,28 @@ public sealed partial class EditableBook : Book, IEditableRecord<Book> {
         }
     }
 
-    public void CopyTo(Book book) {
-        book.DeepCopyIn(this);
-        book.Description = Description is null || Description.All(x => x.Value.IsNullOrEmpty()) ? null : Description;
-        book.Teaches = TeachesOption switch {
-            BookTeaches.Nothing => new BookTeachesNothing {
-                RawContent = uint.MaxValue,
-            },
-            BookTeaches.Skill => BookSkill,
+    partial void OnCopyTo(Book record) {
+        record.Teaches = TeachesOption switch {
+            BookTeaches.Nothing => null,
+            BookTeaches.Skill => new BookSkill { Skill = Skill },
             BookTeaches.Spell => BookSpell,
             _ => throw new InvalidOperationException(),
         };
+
+        UpdateModelBounds(record);
+    }
+
+    /// <summary>
+    /// Recalculates the object bounds from the selected model, so the saved record always carries
+    /// bounds that match its model.
+    /// </summary>
+    private void UpdateModelBounds(Book record) {
+        if (_modelService is null || _dataSourceService is null) return;
+
+        var path = Model.File.DataRelativePath;
+        var fileLink = _dataSourceService.GetFileLink(path);
+        if (fileLink is null) return;
+
+        record.ObjectBounds = _modelService.GetObjectBounds(fileLink);
     }
 }

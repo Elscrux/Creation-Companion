@@ -35,8 +35,8 @@ public static class RecordComparers {
     public static readonly FuncSelectorComparer<IMajorRecordIdentifierGetter, INamedRequiredGetter> NamedRequiredComparer
         = new(referencedRecord => referencedRecord as INamedRequiredGetter,
             (x, y) => {
-                var xName = x.Name;
-                var yName = y.Name;
+                var xName = x.GetCurrentLanguageName();
+                var yName = y.GetCurrentLanguageName();
 
                 var xIsNullOrEmpty = xName.IsNullOrEmpty();
                 var yIsNullOrEmpty = yName.IsNullOrEmpty();

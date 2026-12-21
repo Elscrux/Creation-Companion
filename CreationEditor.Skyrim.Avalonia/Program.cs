@@ -208,6 +208,12 @@ internal static class Program {
             .UseHotReload()
 #endif
             .UsePlatformDetect()
+            .With(new Win32PlatformOptions {
+                // SkyRender's GLSL 330 core shaders need a desktop GL 3.3+ context;
+                // ANGLE (the default) only compiles GLSL ES and rejects them.
+                // Default WglProfiles (4.0, then 3.2) already covers 3.3.
+                RenderingMode = [Win32RenderingMode.Wgl],
+            })
             .WithDeveloperTools()
             .LogToTrace()
             .UseReactiveUIWithAutofac(_ => {

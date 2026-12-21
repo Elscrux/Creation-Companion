@@ -4,10 +4,10 @@ using Mutagen.Bethesda.Skyrim;
 using ReactiveUI.Avalonia;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Faction;
 
-public partial class FactionEditor : ReactiveUserControl<FactionEditorVM> {
-    public FactionEditor() {
+public partial class FactionEditorView : ReactiveUserControl<FactionEditorVM> {
+    public FactionEditorView() {
         InitializeComponent();
     }
 
-    public FactionEditor(IRecordEditorVM<Mutagen.Bethesda.Skyrim.Faction, IFactionGetter> vm) : this() => DataContext = vm;
+    public FactionEditorView(IRecordEditorVM<Mutagen.Bethesda.Skyrim.Faction, IFactionGetter> vm) : this() => DataContext = vm;
 }

@@ -28,6 +28,7 @@ public partial class AnalyzerResultVM(
     public IReadOnlyList<FormattedTopicSegment> MessageSegments { get; } = topicFormatter.Format(info.Result.Topic.FormattedTopic);
 
     public IObservable<AnalyzerResultVM> ConfigureRequested => _configureRequested;
+    public bool ShowContext { get; init; } = true;
 
     public string GetIdentifier() => Info.GetIdentifier();
 

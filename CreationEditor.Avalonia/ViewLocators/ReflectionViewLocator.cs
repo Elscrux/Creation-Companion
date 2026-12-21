@@ -14,6 +14,12 @@ public sealed class ReflectionViewLocator : IDataTemplate {
             : new TextBlock { Text = "Not Found: " + GetViewName(data) };
     }
 
+    public Control? TryBuild(object? data) {
+        var type = GetViewType(data);
+
+        return type is null ? null : (Control) Activator.CreateInstance(type)!;
+    }
+
     public bool Match(object? data) => data is MainVM or ISettingNode || GetViewType(data) is not null;
 
     private static Type? GetViewType(object? data) {

@@ -12,10 +12,10 @@ using ReactiveUI.Primitives.Signals;
 using TextMateSharp.Grammars;
 namespace CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Book;
 
-public partial class BookEditor : ReactiveUserControl<BookEditorVM> {
+public partial class BookEditorView : ReactiveUserControl<BookEditorVM> {
     private readonly Signal<string> _textChanged = new();
 
-    public BookEditor() {
+    public BookEditorView() {
         InitializeComponent();
 
         SetupEditor();
@@ -28,11 +28,12 @@ public partial class BookEditor : ReactiveUserControl<BookEditorVM> {
                     TextEditor.Document = new TextDocument(vm.BookText ?? string.Empty);
                     vm.BookText = TextEditor.Document.Text;
 
-                    vm.WhenAnyValue(x => x.Language)
-                        .SubscribePrimitives(_ => {
-                            TextEditor.Document.Text = vm.Core.EditableRecord.BookText.TryLookup(vm.Language, out var bookText)
+                    vm.StringLanguageProvider.LanguageChanged
+                        .StartWith(vm.Language)
+                        .SubscribePrimitives(language => {
+                            TextEditor.Document.Text = vm.Session.EditableRecord.BookText.TryLookup(language, out var bookText)
                                 ? bookText
-                                : vm.Core.EditableRecord.BookText;
+                                : vm.Session.EditableRecord.BookText;
                         })
                         .DisposeWith(disposable);
 
@@ -45,7 +46,7 @@ public partial class BookEditor : ReactiveUserControl<BookEditorVM> {
         });
     }
 
-    public BookEditor(IRecordEditorVM<Mutagen.Bethesda.Skyrim.Book, IBookGetter> vm) : this() => DataContext = vm;
+    public BookEditorView(IRecordEditorVM<Mutagen.Bethesda.Skyrim.Book, IBookGetter> vm) : this() => DataContext = vm;
 
     private void SetupEditor() {
         var registryOptions = new RegistryOptions(ThemeName.DarkPlus);

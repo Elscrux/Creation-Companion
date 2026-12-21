@@ -38,6 +38,9 @@ public sealed class FileSystemDataSource : IDataSource {
 
     public IEnumerable<DataSourceFileLink> EnumerateFiles(DataRelativePath path, string searchPattern = "*", bool includeSubDirectories = false) {
         var fullPath = GetFullPath(path.Path);
+        // Combined views enumerate every participating source, so the directory may not exist in this one
+        if (!FileSystem.Directory.Exists(fullPath)) yield break;
+
         var files = FileSystem.Directory
             .EnumerateFiles(fullPath, searchPattern, includeSubDirectories ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
 
@@ -53,6 +56,9 @@ public sealed class FileSystemDataSource : IDataSource {
 
     public IEnumerable<DataSourceDirectoryLink> EnumerateDirectories(DataRelativePath path, string searchPattern = "*", bool includeSubDirectories = false) {
         var fullPath = GetFullPath(path.Path);
+        // Combined views enumerate every participating source, so the directory may not exist in this one
+        if (!FileSystem.Directory.Exists(fullPath)) yield break;
+
         var directories = FileSystem.Directory
             .EnumerateDirectories(fullPath, searchPattern, includeSubDirectories ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
 

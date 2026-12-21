@@ -1,16 +1,14 @@
 ﻿using Avalonia.Controls;
-using Avalonia.Data;
 using CreationEditor.Avalonia.Comparer;
-using CreationEditor.Services.Mutagen.References;
 using Mutagen.Bethesda.Plugins.Aspects;
 namespace CreationEditor.Avalonia.Models.Record.List.ExtraColumns;
 
-public sealed class NamedRequiredExtraColumns : ExtraColumns<INamedRequiredGetter> {
+public sealed class NamedRequiredExtraColumns : ExtraColumns<INamedGetter> {
     public override IEnumerable<ExtraColumn> CreateColumns() {
         yield return new ExtraColumn(
-            new DataGridTextColumn {
+            new DataGridTemplateColumn {
                 Header = "Name",
-                Binding = new Binding(nameof(IReferencedRecord.Record) + '.' + nameof(INamedRequiredGetter.Name)),
+                CellTemplate = IUntypedExtraColumns.GetTextCellTemplate(record => (record as INamedGetter)?.GetCurrentLanguageName()),
                 CanUserSort = true,
                 CustomSortComparer = ReferencedRecordComparers.NamedRequiredComparer,
                 Width = new DataGridLength(100),

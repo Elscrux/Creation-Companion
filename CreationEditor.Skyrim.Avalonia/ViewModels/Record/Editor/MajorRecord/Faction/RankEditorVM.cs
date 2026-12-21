@@ -1,8 +1,6 @@
 ﻿using System.Collections;
 using CreationEditor.Avalonia.ViewModels;
-using Mutagen.Bethesda.Plugins.Records;
-using Mutagen.Bethesda.Skyrim;
-using Mutagen.Bethesda.Strings;
+using CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Faction;
 
@@ -13,17 +11,15 @@ public sealed partial class RankEditorVM(FactionEditorVM factionEditorVM) : View
 
     [ReactiveCommand]
     private void AddRank() {
-        FactionEditorVM.Core.EditableRecord.Ranks.Add(new Rank {
-            Title = new GenderedItem<TranslatedString?>(string.Empty, string.Empty)
-        });
+        FactionEditorVM.Core.EditableRecord.Ranks.Add(new EditableRank());
     }
 
     [ReactiveCommand]
     private void RemoveRank(IList ranks) {
-        foreach (var rank in ranks.OfType<Rank>().ToList()) {
+        foreach (var rank in ranks.OfType<EditableRank>().ToList()) {
             FactionEditorVM.Core.EditableRecord.Ranks.Remove(rank);
         }
     }
 
-    public static bool CanDrop(object? o) => o is Rank;
+    public static bool CanDrop(object? o) => o is EditableRank;
 }

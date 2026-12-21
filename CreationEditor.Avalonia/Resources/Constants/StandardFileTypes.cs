@@ -10,4 +10,9 @@ public static class StandardFileTypes {
             MimeTypes = ["text/csv"]
         }
     ];
+    public static readonly IReadOnlyList<FilePickerFileType> Opl = [
+        new("OPAL file") {
+            Patterns = ["*.opl"],
+        }
+    ];
 }

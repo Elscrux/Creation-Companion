@@ -1,11 +1,17 @@
-﻿using CreationEditor.Avalonia.Services.Record.Editor;
+using CreationEditor.Avalonia.Models.Record.Editor;
+using CreationEditor.Avalonia.Services.Record.Editor;
+using CreationEditor.Avalonia.Services.Strings;
 using CreationEditor.Avalonia.ViewModels;
+using CreationEditor.Avalonia.ViewModels.Asset.Picker;
 using CreationEditor.Avalonia.ViewModels.Record.Editor;
+using CreationEditor.Services.Asset;
+using CreationEditor.Services.DataSource;
 using CreationEditor.Skyrim.Avalonia.Models.Record.Editor.MajorRecord;
 using CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Book.Preview;
-using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
+using Mutagen.Bethesda.Skyrim.Assets;
 using Mutagen.Bethesda.Strings;
+using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Book;
@@ -13,55 +19,61 @@ namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Bo
 public sealed partial class BookEditorVM : ViewModel, IRecordEditorVM<Mutagen.Bethesda.Skyrim.Book, IBookGetter> {
     private readonly Func<HtmlConverterOptions, HtmlConverter> _htmlConverterFactory;
 
-    IRecordEditorCore IRecordEditorVM.Core => Core;
-    public IRecordEditorCore<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter> Core { get; }
+    IRecordEditorSession IRecordEditorVM.Session => Session;
+    public IRecordEditorSession<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter> Session { get; }
 
-    [Reactive] public partial Language Language { get; set; }
+    public AssetLinkPickerVM ModelPicker { get; }
+
+    public IStringLanguageProvider StringLanguageProvider { get; }
+
+    /// <summary>
+    /// The language the book text is currently viewed and edited in. Writes through to the global
+    /// string language, switching it for every open record editor.
+    /// </summary>
+    public Language Language {
+        get => StringLanguageProvider.Language;
+        set => StringLanguageProvider.Set(value);
+    }
+
+    [GenerateStringMirror(nameof(Session))]
     [Reactive] public partial string? BookText { get; set; }
+    [GenerateStringMirror(nameof(Session))]
     [Reactive] public partial string? Description { get; set; }
-    [Reactive] public partial FormKey InventoryArt { get; set; }
+
+    public RecordAnalyzerPanelVM AnalyzerPanel { get; }
 
     public IObservable<bool> IsNote { get; }
 
     public BookEditorVM(
         Mutagen.Bethesda.Skyrim.Book book,
-        Func<Mutagen.Bethesda.Skyrim.Book, EditableRecordConverter<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter>,
-            IRecordEditorCore<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter>> coreFactory,
-        Func<HtmlConverterOptions, HtmlConverter> htmlConverterFactory) {
+        Func<Mutagen.Bethesda.Skyrim.Book, Func<IBookGetter, EditableBook>, Func<EditableBook, IBookGetter>,
+            IRecordEditorSession<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter>> sessionFactory,
+        Func<HtmlConverterOptions, HtmlConverter> htmlConverterFactory,
+        Func<IRecordEditorSession, RecordAnalyzerPanelVM> analyzerPanelFactory,
+        Func<AssetLinkPickerVMOptions, AssetLinkPickerVM> assetLinkPickerFactory,
+        IModelService modelService,
+        IDataSourceService dataSourceService,
+        IStringLanguageProvider stringLanguageProvider) {
         _htmlConverterFactory = htmlConverterFactory;
+        StringLanguageProvider = stringLanguageProvider;
 
-        var converter = new EditableRecordConverter<EditableBook, Mutagen.Bethesda.Skyrim.Book, IBookGetter>(
-            b => new EditableBook(b),
-            b => b.DeepCopy());
-        Core = coreFactory(book, converter).DisposeWith(Disposables);
+        StringLanguageProvider.LanguageChanged
+            .SubscribePrimitives(_ => this.RaisePropertyChanged(nameof(Language)))
+            .DisposeWith(Disposables);
 
-        IsNote = this.WhenAnyValue(x => x.InventoryArt)
-            .Select(x => Core.LinkCacheProvider.LinkCache.TryResolveIdentifier<IStaticGetter>(x, out var editorId)
+        Session = sessionFactory(book, b => new EditableBook(b, modelService, dataSourceService), b => b.ToRecord()).DisposeWith(Disposables);
+        AnalyzerPanel = analyzerPanelFactory(Session).DisposeWith(Disposables);
+        ModelPicker = assetLinkPickerFactory(new AssetLinkPickerVMOptions {
+            ScopedTypes = [typeof(SkyrimModelAssetType)],
+        }).DisposeWith(Disposables);
+
+        IsNote = Session.EditableRecord
+            .WhenAnyValueUnsafe(x => x.InventoryArtFormKey)
+            .Select(x => Session.LinkCacheProvider.LinkCache.TryResolveIdentifier<IStaticGetter>(x, out var editorId)
              && editorId is not null
              && editorId.Contains("note", StringComparison.OrdinalIgnoreCase));
 
-        this.WhenAnyValue(
-                x => x.Core.EditableRecord,
-                x => x.Language,
-                (record, language) => (Record: record, Language: language))
-            .SubscribePrimitives(x => {
-                InventoryArt = x.Record.InventoryArt.FormKey;
-                Description = x.Record.Description?.GetLanguageStringOrDefault(x.Language);
-                BookText = x.Record.BookText.GetLanguageStringOrDefault(x.Language);
-            })
-            .DisposeWith(Disposables);
-
-        this.WhenAnyValue(x => x.BookText)
-            .SubscribePrimitives(text => Core.EditableRecord.BookText.Set(Language, text))
-            .DisposeWith(Disposables);
-
-        this.WhenAnyValue(x => x.Description)
-            .WhereNotNull()
-            .SubscribePrimitives(text => {
-                Core.EditableRecord.Description ??= new TranslatedString(Language);
-                Core.EditableRecord.Description.Set(Language, text);
-            })
-            .DisposeWith(Disposables);
+        InitializeStringMirrors(StringLanguageProvider);
     }
 
     public HtmlConverter CreateHtmlConverter(HtmlConverterOptions options) => _htmlConverterFactory(options);

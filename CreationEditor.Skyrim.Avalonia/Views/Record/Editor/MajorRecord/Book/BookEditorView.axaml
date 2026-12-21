@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Book.BookEditor"
+﻿<UserControl x:Class="CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Book.BookEditorView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -10,36 +10,29 @@
              xmlns:majorRecord="clr-namespace:CreationEditor.Skyrim.Avalonia.Models.Record.Editor.MajorRecord"
              xmlns:converter="clr-namespace:CreationEditor.Avalonia.Converter;assembly=CreationEditor.Avalonia"
              xmlns:preview="clr-namespace:CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Book.Preview"
+             xmlns:editor="clr-namespace:CreationEditor.Avalonia.Views.Record.Editor;assembly=CreationEditor.Avalonia"
+             xmlns:assetPicker="clr-namespace:CreationEditor.Avalonia.Views.Asset.Picker;assembly=CreationEditor.Avalonia"
              x:DataType="vm:BookEditorVM"
-             d:DesignHeight="900" d:DesignWidth="900"
+             d:DesignHeight="900"
+             d:DesignWidth="900"
              x:Name="Editor">
     <Grid ColumnDefinitions="Auto,*"
           RowDefinitions="40,*">
-        <controls:FACommandBar Grid.Row="0"
-                             Grid.Column="0"
-                             Grid.ColumnSpan="2"
-                             DefaultLabelPosition="Right">
-            <controls:FACommandBar.PrimaryCommands>
-                <controls:FACommandBarButton
-                    IconSource="Save"
-                    Label="Save"
-                    IsCompact="False"
-                    IsVisible="True"
-                    Command="{Binding Core.SaveCommand}"/>
-            </controls:FACommandBar.PrimaryCommands>
-        </controls:FACommandBar>
+        <editor:RecordEditorCommandBar Grid.Row="0"
+                                       Grid.ColumnSpan="2"/>
 
-        <StackPanel Grid.Column="0" Grid.Row="1">
+        <StackPanel Grid.Column="0"
+                    Grid.Row="1">
             <HeaderedContentControl Margin="5"
                                     Header="EditorID">
-                <TextBox Text="{Binding Core.EditableRecord.EditorID}"
+                <TextBox Text="{Binding Session.EditableRecord.EditorID}"
                          Width="400"
                          HorizontalAlignment="Left"/>
             </HeaderedContentControl>
 
             <HeaderedContentControl Margin="5"
                                     Header="Name">
-                <TextBox Text="{Binding Core.EditableRecord.NameStr}"
+                <TextBox Text="{Binding Session.EditableRecord.NameStr}"
                          Width="400"
                          HorizontalAlignment="Left"/>
             </HeaderedContentControl>
@@ -55,56 +48,54 @@
                                     Header="Teaches">
                 <StackPanel Spacing="10">
                     <ComboBox ItemsSource="{x:Static majorRecord:EditableBook.BookTeachesValues}"
-                              SelectedItem="{Binding Core.EditableRecord.TeachesOption}"/>
+                              SelectedItem="{Binding Session.EditableRecord.TeachesOption}"/>
 
                     <ComboBox ItemsSource="{x:Static constants:EnumConstants.Skills}"
-                              SelectedItem="{Binding Core.EditableRecord.Skill}"
-                              IsVisible="{Binding Core.EditableRecord.TeachesOption, Converter={x:Static converter:EnumConverters.Equals}, ConverterParameter={x:Static majorRecord:BookTeaches.Skill}}"/>
+                              SelectedItem="{Binding Session.EditableRecord.Skill}"
+                              IsVisible="{Binding Session.EditableRecord.TeachesOption, Converter={x:Static converter:EnumConverters.Equals}, ConverterParameter={x:Static majorRecord:BookTeaches.Skill}}"/>
 
-                    <picker:FormKeyPicker
-                        FormKey="{Binding Core.EditableRecord.BookSpell.Spell.FormKey}"
-                        ScopedTypes="{x:Static constants:RecordTypeConstants.SpellTypes}"
-                        LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"
-                        IsVisible="{Binding Core.EditableRecord.TeachesOption, Converter={x:Static converter:EnumConverters.Equals}, ConverterParameter={x:Static majorRecord:BookTeaches.Spell}}"/>
+                    <picker:FormKeyPicker FormKey="{Binding Session.EditableRecord.BookSpellFormKey}"
+                                          ScopedTypes="{x:Static constants:RecordTypeConstants.SpellTypes}"
+                                          LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Session.LinkCacheProvider.LinkCacheChanged^}"
+                                          IsVisible="{Binding Session.EditableRecord.TeachesOption, Converter={x:Static converter:EnumConverters.Equals}, ConverterParameter={x:Static majorRecord:BookTeaches.Spell}}"/>
                 </StackPanel>
             </HeaderedContentControl>
 
             <HeaderedContentControl Margin="5"
                                     Header="World Art">
-                <!-- todo Add AssetPicker and update ObjectBounds -->
-                <TextBlock Text="Coming soon"/>
+                <assetPicker:AssetLinkPicker AssetLink="{Binding Session.EditableRecord.Model.File}"
+                                             PickerVM="{Binding ModelPicker}"/>
             </HeaderedContentControl>
 
             <HeaderedContentControl Margin="5"
                                     Header="Inventory Art">
-                <picker:FormKeyPicker
-                    FormKey="{Binding InventoryArt}"
-                    ScopedTypes="{x:Static constants:RecordTypeConstants.StaticTypes}"
-                    LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                <picker:FormKeyPicker FormKey="{Binding Session.EditableRecord.InventoryArtFormKey}"
+                                      ScopedTypes="{x:Static constants:RecordTypeConstants.StaticTypes}"
+                                      LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Session.LinkCacheProvider.LinkCacheChanged^}"/>
             </HeaderedContentControl>
 
             <HeaderedContentControl Margin="5"
                                     Header="Pickup Sound">
-                <picker:FormKeyPicker
-                    FormKey="{Binding Core.EditableRecord.PickUpSound.FormKey}"
-                    ScopedTypes="{x:Static constants:RecordTypeConstants.SoundDescriptorTypes}"
-                    LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                <picker:FormKeyPicker FormKey="{Binding Session.EditableRecord.PickUpSoundFormKey}"
+                                      ScopedTypes="{x:Static constants:RecordTypeConstants.SoundDescriptorTypes}"
+                                      LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Session.LinkCacheProvider.LinkCacheChanged^}"/>
             </HeaderedContentControl>
 
             <HeaderedContentControl Margin="5"
                                     Header="Putdown Sound">
-                <picker:FormKeyPicker
-                    FormKey="{Binding Core.EditableRecord.PutDownSound.FormKey}"
-                    ScopedTypes="{x:Static constants:RecordTypeConstants.SoundDescriptorTypes}"
-                    LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                <picker:FormKeyPicker FormKey="{Binding Session.EditableRecord.PutDownSoundFormKey}"
+                                      ScopedTypes="{x:Static constants:RecordTypeConstants.SoundDescriptorTypes}"
+                                      LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Session.LinkCacheProvider.LinkCacheChanged^}"/>
             </HeaderedContentControl>
 
-            <CheckBox Content="Can't be Taken"/>
+            <CheckBox Content="Can't be Taken"
+                      IsChecked="{Binding Session.EditableRecord.CantBeTaken}"/>
 
             <HeaderedContentControl Margin="5"
                                     Header="Keywords">
-                <!-- todo Add Keywords -->
-                <TextBlock Text="Coming soon"/>
+                <picker:FormLinkListEditor Items="{Binding Session.EditableRecord.Keywords}"
+                                           ScopedTypes="{x:Static constants:RecordTypeConstants.KeywordTypes}"
+                                           LinkCache="{Binding #Editor.((vm:BookEditorVM)ViewModel).Session.LinkCacheProvider.LinkCacheChanged^}"/>
             </HeaderedContentControl>
 
             <HeaderedContentControl Margin="5"
@@ -120,8 +111,10 @@
             </HeaderedContentControl>
         </StackPanel>
 
-        <Grid x:Name="PreviewGrid" RowDefinitions="*,Auto,*"
-              Grid.Column="1" Grid.Row="1">
+        <Grid x:Name="PreviewGrid"
+              RowDefinitions="*,Auto,*"
+              Grid.Column="1"
+              Grid.Row="1">
             <Grid x:Name="Preview"
                   Grid.Row="0">
                 <preview:BookPreview IsVisible="{Binding !IsNote^}"/>
@@ -130,12 +123,11 @@
 
             <GridSplitter Grid.Row="1"/>
 
-            <avaloniaEdit:TextEditor
-                x:Name="TextEditor"
-                Grid.Row="2"
-                ShowLineNumbers="True"
-                WordWrap="True"
-                FontFamily="Cascadia Code,Consolas,Menlo,Monospace"/>
+            <avaloniaEdit:TextEditor x:Name="TextEditor"
+                                     Grid.Row="2"
+                                     ShowLineNumbers="True"
+                                     WordWrap="True"
+                                     FontFamily="Cascadia Code,Consolas,Menlo,Monospace"/>
 
             <Grid Grid.Row="0"
                   HorizontalAlignment="Right"
@@ -145,8 +137,8 @@
                         <controls:FASymbolIcon Symbol="Switch"/>
                     </Button>
 
-                    <ComboBox ItemsSource="{x:Static constants:EnumConstants.Languages}"
-                              SelectedItem="{Binding Language}"/>
+                    <picker:LanguagePicker Language="{Binding Language, Mode=TwoWay}"
+                                           AvailableLanguages="{Binding StringLanguageProvider.AvailableLanguages}"/>
                 </StackPanel>
             </Grid>
         </Grid>

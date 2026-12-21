@@ -17,6 +17,7 @@ using Mutagen.Bethesda.Skyrim;
 using Noggog;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.Resources.DataTemplates;
 
@@ -31,13 +32,19 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
 
     private readonly Dictionary<Type, ICustomConditionDataTemplate> _conditionTemplateCache;
 
+    /// <summary>
+    /// Change channels of the parameter controls of the current build, also filled by custom templates
+    /// through the GetFormKeyPicker delegate.
+    /// </summary>
+    private List<IObservable<RxVoid>> _parameterChanges = [];
+
     public ConditionDataTemplate() {
         _conditionTemplateCache = typeof(ICustomConditionDataTemplate)
             .GetAllSubClasses<ICustomConditionDataTemplate>()
             .ToDictionary(template => template.Type, template => template);
 
         foreach (var (_, template) in _conditionTemplateCache) {
-            template.GetFormKeyPicker = GetFormKeyPicker;
+            template.GetFormKeyPicker = (data, parameter, member, types) => GetFormKeyPicker(data, parameter, member, types, _parameterChanges);
         }
 
         // Set quest context to context if it is a quest
@@ -60,8 +67,9 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
         var substituteUsageContext = new SubstituteUsageContext(data);
 
         // Compile the list of parameters
+        _parameterChanges = [];
         var parameterControls = EditableCondition.GetParameterProperties(data)
-            .Select(parameter => GetControl(parameter, data, substituteUsageContext))
+            .Select(parameter => GetControl(parameter, data, substituteUsageContext, _parameterChanges))
             .ToList();
 
         // Apply a condition template if it there is a matching one
@@ -75,13 +83,16 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
             break;
         }
 
+        // Every parameter control change signals a data edit, so the channels are merged into one
+        ValueChanged = _parameterChanges.Count == 0 ? null : Signal.Merge(_parameterChanges);
+
         // Return an item repeater with the parameters
         return parameterControls.Count != 0
             ? new ItemsControl { ItemsSource = parameterControls }
             : null;
     }
 
-    private Control GetControl(PropertyInfo parameter, ConditionData data, SubstituteUsageContext substituteUsageContext) {
+    private Control GetControl(PropertyInfo parameter, ConditionData data, SubstituteUsageContext substituteUsageContext, List<IObservable<RxVoid>> parameterChanges) {
         Control control;
         if (parameter.PropertyType.BaseType == typeof(Enum)) {
             var values = Enum.GetValues(parameter.PropertyType)
@@ -95,7 +106,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 [ToolTip.TipProperty] = parameter.Name,
             };
-            ValueChanged = control.GetObservable(SelectingItemsControl.SelectedItemProperty).Void();
+            parameterChanges.Add(control.GetObservable(SelectingItemsControl.SelectedItemProperty).Void());
         } else if (parameter.PropertyType == typeof(string)) {
             control = new TextBox {
                 DataContext = data,
@@ -103,7 +114,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 [ToolTip.TipProperty] = parameter.Name,
             };
-            ValueChanged = control.GetObservable(TextBlock.TextProperty).Void();
+            parameterChanges.Add(control.GetObservable(TextBox.TextProperty).Void());
         } else if (parameter.PropertyType == typeof(int)) {
             control = new NumericUpDown {
                 DataContext = data,
@@ -114,7 +125,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 [ToolTip.TipProperty] = parameter.Name,
             };
-            ValueChanged = control.GetObservable(NumericUpDown.ValueProperty).Void();
+            parameterChanges.Add(control.GetObservable(NumericUpDown.ValueProperty).Void());
         } else if (parameter.PropertyType == typeof(float)) {
             control = new NumericUpDown {
                 DataContext = data,
@@ -125,19 +136,21 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 [ToolTip.TipProperty] = parameter.Name,
             };
-            ValueChanged = control.GetObservable(NumericUpDown.ValueProperty).Void();
+            parameterChanges.Add(control.GetObservable(NumericUpDown.ValueProperty).Void());
         } else if (parameter.PropertyType.GetInterfaces().Contains(typeof(IFormLinkContainerGetter))) {
             control = GetFormKeyPicker(
                 data,
                 parameter.Name,
                 $"{nameof(FormLinkOrIndex<>.Link)}.{nameof(FormLinkOrIndex<>.Link.FormKey)}",
-                parameter.PropertyType.GenericTypeArguments);
+                parameter.PropertyType.GenericTypeArguments,
+                parameterChanges);
         } else if (parameter.PropertyType.GetInterfaces().Contains(typeof(IFormLinkGetter))) {
             control = GetFormKeyPicker(
                 data,
                 parameter.Name,
                 nameof(IFormLinkGetter.FormKey),
-                parameter.PropertyType.GenericTypeArguments);
+                parameter.PropertyType.GenericTypeArguments,
+                parameterChanges);
         } else {
             control = new TextBlock { Text = $"Type {parameter.PropertyType} not recognized" };
         }
@@ -147,12 +160,13 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
             data,
             parameter.Name,
             substituteUsageContext,
+            parameterChanges,
             parameter.PropertyType.GenericTypeArguments.Length == 0
                 ? [parameter.PropertyType]
                 : parameter.PropertyType.GenericTypeArguments);
     }
 
-    private Control GetFormKeyPicker(ConditionData data, string parameter, string parameterMember, IEnumerable<Type> types) {
+    private Control GetFormKeyPicker(ConditionData data, string parameter, string parameterMember, IEnumerable<Type> types, List<IObservable<RxVoid>> parameterChanges) {
         var scopedTypes = types.ToArray();
 
         if (scopedTypes.AllInheritFromAny(RecordTypeConstants.AllPlacedInterfaceTypes)) {
@@ -163,7 +177,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 [!PlacedPickerButton.LinkCacheProperty] = this[!LinkCacheProperty],
                 [ToolTip.TipProperty] = parameter,
             };
-            ValueChanged = placedPickerButton.GetObservable(PlacedPickerButton.PlacedProperty).Void();
+            parameterChanges.Add(placedPickerButton.GetObservable(PlacedPickerButton.PlacedProperty).Void());
             return placedPickerButton;
         }
 
@@ -176,7 +190,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
             [ToolTip.TipProperty] = parameter,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        ValueChanged = formKeyPicker.GetObservable(AFormKeyPicker.FormKeyProperty).Void();
+        parameterChanges.Add(formKeyPicker.GetObservable(AFormKeyPicker.FormKeyProperty).Void());
         return formKeyPicker;
     }
 
@@ -185,6 +199,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
         ConditionData data,
         string parameter,
         SubstituteUsageContext substituteUsageContext,
+        List<IObservable<RxVoid>> parameterChanges,
         IEnumerable<Type> types) {
         // Use specific types for package data functions otherwise use the types from the parameter
         var scopedTypes = (data switch {
@@ -278,6 +293,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 [ToolTip.TipProperty] = parameter,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
             };
+            parameterChanges.Add(packageDataPicker.GetObservable(PackageDataPicker.PackageDataIndexProperty).Void());
 
             return (usesPackageData, usesPackageDataCheckBox, packageDataPicker);
         }
@@ -305,6 +321,7 @@ public sealed partial class ConditionDataTemplate : AvaloniaObject, IDataTemplat
                 [ToolTip.TipProperty] = parameter,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
             };
+            parameterChanges.Add(questAliasPicker.GetObservable(QuestAliasPicker.AliasIndexProperty).Void());
 
             return (usesAliases, usesAliasesCheckBox, questAliasPicker);
         }

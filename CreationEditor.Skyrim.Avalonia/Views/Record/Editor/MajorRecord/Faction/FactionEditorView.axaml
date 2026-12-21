@@ -1,30 +1,16 @@
-﻿<UserControl x:Class="CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Faction.FactionEditor"
+﻿<UserControl x:Class="CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Faction.FactionEditorView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:view="clr-namespace:CreationEditor.Skyrim.Avalonia.Views.Record.Editor.MajorRecord.Faction"
-             xmlns:controls="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
              xmlns:faction="clr-namespace:CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Faction"
+             xmlns:editor="clr-namespace:CreationEditor.Avalonia.Views.Record.Editor;assembly=CreationEditor.Avalonia"
              x:DataType="faction:FactionEditorVM"
-             d:DesignHeight="900" d:DesignWidth="900"
+             d:DesignHeight="900"
+             d:DesignWidth="900"
              x:Name="Editor">
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+Z" Command="{Binding Core.UndoCommand}"/>
-        <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding Core.RedoCommand}"/>
-        <KeyBinding Gesture="Ctrl+Y" Command="{Binding Core.RedoCommand}"/>
-    </UserControl.KeyBindings>
-
     <Grid RowDefinitions="40,65,*">
-        <controls:FACommandBar DefaultLabelPosition="Right">
-            <controls:FACommandBar.PrimaryCommands>
-                <controls:FACommandBarButton
-                    IconSource="Save"
-                    Label="Save"
-                    IsCompact="False"
-                    IsVisible="True"
-                    Command="{Binding Core.SaveCommand}"/>
-            </controls:FACommandBar.PrimaryCommands>
-        </controls:FACommandBar>
+        <editor:RecordEditorCommandBar Grid.Row="0"/>
 
         <StackPanel Grid.Row="1"
                     Orientation="Horizontal">
@@ -49,7 +35,7 @@
                     <StackPanel Grid.Row="0"
                                 Orientation="Horizontal">
                         <CheckBox Content="Hidden from PC"
-                                  IsChecked="{Binding Core.EditableRecord.HiddenFromPc}"
+                                  IsChecked="{Binding Core.EditableRecord.HiddenFromPC}"
                                   Margin="5"
                                   ToolTip.Tip="MISSING EXPLANATION"/>
 
@@ -58,11 +44,10 @@
                                   IsChecked="{Binding Core.EditableRecord.SpecialCombat}"
                                   Margin="5"/>
 
-                        <CheckBox
-                            Content="Can Be Owner"
-                            ToolTip.Tip="If checked, the faction can be selected as owner of interiors cells, items or placed objects"
-                            IsChecked="{Binding Core.EditableRecord.CanBeOwner}"
-                            Margin="5"/>
+                        <CheckBox Content="Can Be Owner"
+                                  ToolTip.Tip="If checked, the faction can be selected as owner of interiors cells, items or placed objects"
+                                  IsChecked="{Binding Core.EditableRecord.CanBeOwner}"
+                                  Margin="5"/>
                     </StackPanel>
 
                     <view:RelationsEditor Grid.Row="1"

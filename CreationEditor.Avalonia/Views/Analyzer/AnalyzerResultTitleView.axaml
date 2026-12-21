@@ -23,6 +23,7 @@
 
         <!-- Record Type -->
         <Border Grid.Column="1"
+                IsVisible="{Binding ShowContext}"
                 CornerRadius="2"
                 Padding="4,2"
                 Margin="0,0,6,0"

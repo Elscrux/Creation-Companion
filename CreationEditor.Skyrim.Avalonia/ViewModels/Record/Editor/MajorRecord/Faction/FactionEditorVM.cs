@@ -1,4 +1,4 @@
-﻿using CreationEditor.Avalonia.Services.Record.Editor;
+using CreationEditor.Avalonia.Services.Record.Editor;
 using CreationEditor.Avalonia.ViewModels;
 using CreationEditor.Avalonia.ViewModels.Record.Editor;
 using CreationEditor.Skyrim.Avalonia.Services.Record.Editor;
@@ -8,26 +8,26 @@ using EditableFaction = CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Majo
 namespace CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Faction;
 
 public sealed class FactionEditorVM : ViewModel, IRecordEditorVM<Mutagen.Bethesda.Skyrim.Faction, IFactionGetter> {
-    IRecordEditorCore IRecordEditorVM.Core => Core;
-    public IRecordEditorCore<EditableFaction, Mutagen.Bethesda.Skyrim.Faction, IFactionGetter> Core { get; }
+    IRecordEditorSession IRecordEditorVM.Session => Core;
+    public IRecordEditorSession<EditableFaction, Mutagen.Bethesda.Skyrim.Faction, IFactionGetter> Core { get; }
 
     public Func<IPlacedGetter, bool> ChestFilter { get; }
     public RelationEditorVM? RelationEditorVM { get; set; }
     public RankEditorVM? RankEditorVM { get; set; }
+    public RecordAnalyzerPanelVM AnalyzerPanel { get; }
 
     public IConditionCopyPasteController ConditionsCopyPasteController { get; }
 
     public FactionEditorVM(
         Mutagen.Bethesda.Skyrim.Faction faction,
-        Func<Mutagen.Bethesda.Skyrim.Faction, EditableRecordConverter<EditableFaction, Mutagen.Bethesda.Skyrim.Faction, IFactionGetter>,
-            IRecordEditorCore<EditableFaction, Mutagen.Bethesda.Skyrim.Faction, IFactionGetter>> coreFactory,
-        IConditionCopyPasteController conditionsCopyPasteController) {
+        Func<Mutagen.Bethesda.Skyrim.Faction, Func<IFactionGetter, EditableFaction>, Func<EditableFaction, IFactionGetter>,
+            IRecordEditorSession<EditableFaction, Mutagen.Bethesda.Skyrim.Faction, IFactionGetter>> sessionFactory,
+        IConditionCopyPasteController conditionsCopyPasteController,
+        Func<IRecordEditorSession, RecordAnalyzerPanelVM> analyzerPanelFactory) {
         ConditionsCopyPasteController = conditionsCopyPasteController;
 
-        var converter = new EditableRecordConverter<EditableFaction, Mutagen.Bethesda.Skyrim.Faction, IFactionGetter>(
-            f => new EditableFaction(f),
-            f => f.DeepCopy());
-        Core = coreFactory(faction, converter).DisposeWith(Disposables);
+        Core = sessionFactory(faction, f => new EditableFaction(f), f => f.ToRecord()).DisposeWith(Disposables);
+        AnalyzerPanel = analyzerPanelFactory(Core).DisposeWith(Disposables);
 
         RelationEditorVM?.Dispose();
         RelationEditorVM = new RelationEditorVM(this);

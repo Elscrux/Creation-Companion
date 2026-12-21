@@ -97,9 +97,12 @@ public partial class TargetPicker : ActivatableUserControl {
                 _ => throw new ArgumentOutOfRangeException(nameof(x), x, null),
             });
 
-        // Update the target to the selected type when the dialog closes
+        // Update the target to the selected type when the dialog closes. WhenAnyValue emits the
+        // current value on subscription, which must not overwrite the bound target, so the initial
+        // emission is skipped and only real close transitions trigger an update.
         this.WhenAnyValue(x => x.IsOpen)
             .WhereFalse()
+            .Skip(1)
             .CombineLatest(this.WhenAnyValue(x => x.SelectedType), (_, type) => type)
             .SubscribePrimitives(type => {
                 Target = type switch {

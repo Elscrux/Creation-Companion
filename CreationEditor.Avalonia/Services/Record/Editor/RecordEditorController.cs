@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Input;
 using CreationEditor.Avalonia.Models.Docking;
 using CreationEditor.Avalonia.Services.Docking;
 using CreationEditor.Avalonia.ViewModels.Record.Editor;
@@ -16,16 +17,19 @@ public sealed class RecordEditorController : IRecordEditorController, IDisposabl
     private readonly ILogger _logger;
     private readonly IDockingManagerService _dockingManagerService;
     private readonly IRecordEditorFactory _recordEditorFactory;
+    private readonly IEnumerable<IRecordEditorActionsProvider> _actionsProviders;
 
     private readonly Dictionary<FormKey, EditorControl> _openRecordEditors = new();
 
     public RecordEditorController(
         ILogger logger,
         IDockingManagerService dockingManagerService,
-        IRecordEditorFactory recordEditorFactory) {
+        IRecordEditorFactory recordEditorFactory,
+        IEnumerable<IRecordEditorActionsProvider> actionsProviders) {
         _logger = logger;
         _dockingManagerService = dockingManagerService;
         _recordEditorFactory = recordEditorFactory;
+        _actionsProviders = actionsProviders;
 
         _dockingManagerService.Closed
             .SubscribePrimitives(OnClosed)
@@ -41,6 +45,7 @@ public sealed class RecordEditorController : IRecordEditorController, IDisposabl
         } else {
             // Open new editor
             if (_recordEditorFactory.FromType(record, out var control, out var editor)) {
+                ApplyActions(control, editor);
                 _dockingManagerService.AddControl(
                     control,
                     new DockConfig {
@@ -55,6 +60,33 @@ public sealed class RecordEditorController : IRecordEditorController, IDisposabl
             } else {
                 _logger.Here().Warning("Cannot open record editor of type {Type} because no such editor is available", record.GetType());
             }
+        }
+    }
+
+    private void ApplyActions(Control control, IRecordEditorVM editor) {
+        var actions = GetActions(editor);
+
+        foreach (var action in actions) {
+            if (action.HotKey is null) continue;
+
+            control.KeyBindings.Add(new KeyBinding {
+                Gesture = action.HotKey,
+                Command = action.Command,
+            });
+        }
+    }
+
+    private IEnumerable<RecordEditorAction> GetActions(IRecordEditorVM editor) {
+        foreach (var provider in _actionsProviders) {
+            if (!provider.CanProvide(editor)) continue;
+
+            foreach (var action in provider.GetActions(editor)) {
+                yield return action;
+            }
+        }
+
+        foreach (var action in editor.Session.DefaultActions) {
+            yield return action;
         }
     }
 
@@ -86,7 +118,7 @@ public sealed class RecordEditorController : IRecordEditorController, IDisposabl
             .ToList();
 
         foreach (var (formKey, editorControl) in editorsToRemove) {
-            editorControl.EditorVM.Core.SaveCommand.Execute().SubscribePrimitives();
+            editorControl.EditorVM.Session.SaveCommand.Execute().SubscribePrimitives();
 
             _openRecordEditors.Remove(formKey);
         }

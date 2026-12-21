@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:attached="clr-namespace:CreationEditor.Avalonia.Attached;assembly=CreationEditor.Avalonia"
-             xmlns:skyrim="clr-namespace:Mutagen.Bethesda.Skyrim;assembly=Mutagen.Bethesda.Skyrim"
+             xmlns:model="clr-namespace:CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord"
              xmlns:faction="clr-namespace:CreationEditor.Skyrim.Avalonia.ViewModels.Record.Editor.MajorRecord.Faction"
              xmlns:dragDrop="clr-namespace:CreationEditor.Avalonia.Attached.DragDrop;assembly=CreationEditor.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -32,8 +32,8 @@
                                    ToolTip.Tip="Male Title name, not visible in game"/>
                     </DataGridTemplateColumn.Header>
 
-                    <DataTemplate x:DataType="skyrim:Rank">
-                        <TextBox Text="{Binding Title.Male.String}"
+                    <DataTemplate x:DataType="model:EditableRank">
+                        <TextBox Text="{Binding MaleTitle}"
                                  PlaceholderText="Male"/>
                     </DataTemplate>
                 </DataGridTemplateColumn>
@@ -44,8 +44,8 @@
                                    ToolTip.Tip="Female Title name, not visible in game"/>
                     </DataGridTemplateColumn.Header>
 
-                    <DataTemplate x:DataType="skyrim:Rank">
-                        <TextBox Text="{Binding Title.Female.String}"
+                    <DataTemplate x:DataType="model:EditableRank">
+                        <TextBox Text="{Binding FemaleTitle}"
                                  PlaceholderText="Female"/>
                     </DataTemplate>
                 </DataGridTemplateColumn>

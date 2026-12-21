@@ -65,7 +65,7 @@
                             Filter="{Binding $parent[view:RelationsEditor].((vm:RelationEditorVM)ViewModel).RecordFilter}"
                             FormKey="{Binding TargetFormKey}"
                             ScopedTypes="{x:Static constants:RecordTypeConstants.RelatableTypes}"
-                            LinkCache="{Binding $parent[view:FactionEditor].((vm:FactionEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"/>
+                            LinkCache="{Binding $parent[view:FactionEditorView].((vm:FactionEditorVM)ViewModel).Core.LinkCacheProvider.LinkCacheChanged^}"/>
                     </DataTemplate>
                 </DataGridTemplateColumn>
             </DataGrid.Columns>

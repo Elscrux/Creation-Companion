@@ -368,6 +368,17 @@
         <Compile Update="Services\Integrations\Havok\SerdeHkx.cs">
             <DependentUpon>IHavokXmlConverter.cs</DependentUpon>
         </Compile>
+        <Compile Update="Services\Asset\AssetTreeBuilder.cs">
+            <DependentUpon>IAssetTreeBuilder.cs</DependentUpon>
+        </Compile>
+        <Compile Update="Services\Asset\AssetTreeSource.cs">
+            <DependentUpon>IAssetTreeSource.cs</DependentUpon>
+        </Compile>
+        <Compile Remove="Pooling\ObjectPool.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Pooling\" />
     </ItemGroup>
 
 </Project>

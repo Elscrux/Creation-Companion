@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using CreationEditor.Services.Mutagen.References;
+using CreationEditor.Services.Strings;
 using Mutagen.Bethesda.Plugins.Records;
 using ReactiveUI.Primitives;
 namespace CreationEditor.Avalonia.Models.Record.List.ExtraColumns;
@@ -12,7 +13,7 @@ public interface IUntypedExtraColumns {
         return new FuncDataTemplate<IReferencedRecord>((record, _) => new TextBlock {
             Name = "CellTextBlock",
             [!TextBlock.TextProperty] = record.WhenAnyValue(x => x.Record)
-                .Select(r => selector(r)?.ToString())
+                .CombineLatest(StringLanguage.Changed.StartWith(StringLanguage.Current), (r, _) => selector(r)?.ToString())
                 .ToBinding(),
         });
     }

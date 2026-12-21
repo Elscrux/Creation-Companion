@@ -1,0 +1,36 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:picker="clr-namespace:CreationEditor.Avalonia.Views.Record.Picker"
+             xmlns:attached="clr-namespace:CreationEditor.Avalonia.Attached"
+             xmlns:command="clr-namespace:CreationEditor.Avalonia.Command"
+             mc:Ignorable="d"
+             d:DesignWidth="400"
+             d:DesignHeight="200"
+             x:Class="CreationEditor.Avalonia.Views.Record.Picker.FormLinkListEditor"
+             x:Name="Editor">
+    <ItemsControl x:Name="List"
+                  ItemsSource="{Binding #Editor.Rows}"
+                  Classes="Mutable"
+                  MaxHeight="200"
+                  Background="{DynamicResource SystemControlTransparentBrush}">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="picker:FormLinkRow">
+                <picker:FormKeyPicker FormKey="{Binding FormKey}"
+                                      ScopedTypes="{Binding #Editor.ScopedTypes}"
+                                      LinkCache="{Binding #Editor.LinkCache}"/>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+
+        <attached:ListShortcuts.Add>
+            <command:AddElementCustom x:TypeArguments="x:Object"
+                                      List="{Binding #Editor.Items}"
+                                      Factory="{Binding #Editor.LinkFactory}"/>
+        </attached:ListShortcuts.Add>
+
+        <attached:ListShortcuts.Remove>
+            <Binding Path="#Editor.RemoveRowsCommand"/>
+        </attached:ListShortcuts.Remove>
+    </ItemsControl>
+</UserControl>

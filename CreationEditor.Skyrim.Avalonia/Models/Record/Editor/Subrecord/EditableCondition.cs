@@ -1,13 +1,15 @@
 ﻿using System.Reflection;
+using CreationEditor.Avalonia.Models.Record.Editor;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Skyrim;
+using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 namespace CreationEditor.Skyrim.Avalonia.Models.Record.Editor.Subrecord;
 
 [IReactiveObject]
-public sealed partial class EditableCondition {
+public sealed partial class EditableCondition : IRecordEditSource {
     public enum ExtendedRunOnType {
         Subject,
         Target,
@@ -23,27 +25,47 @@ public sealed partial class EditableCondition {
     private static readonly PropertyInfo? FunctionProperty = typeof(IConditionDataGetter).GetProperty(nameof(IConditionDataGetter.Function));
 
     private readonly MultipleDisposable _disposable = new();
+    private readonly bool _isInitializing;
 
-    [Reactive] public partial ExtendedRunOnType RunOnType { get; set; }
-    [Reactive] public partial FormLink<IPlacedGetter> ReferenceLink { get; set; }
+    /// <summary>
+    /// State of the condition data before the currently recorded edit burst, so data edits journal
+    /// snapshot entries against the last saved off state.
+    /// </summary>
+    private ConditionData _dataBaseline = new GetIsIDConditionData();
 
-    [Reactive] public partial Condition.Function Function { get; set; }
-    [Reactive] public partial ConditionData Data { get; set; }
+    public event Action<IRecordEdit>? EditRecorded;
+
+    [GenerateJournalingProperty] public partial ExtendedRunOnType RunOnType { get; set; }
+    [GenerateJournalingProperty] public partial FormLink<IPlacedGetter> ReferenceLink { get; set; }
+
+    [GenerateJournalingProperty] public partial Condition.Function Function { get; set; }
+    public ConditionData Data {
+        get;
+        set {
+            field = value;
+            // The data was replaced as a whole, e.g. by a function change or an undo replay, so
+            // subsequent data edits journal snapshots against the new state. The replacement itself
+            // is not journaled here: a function change is journaled as a Function edit and undo
+            // replays are already suppressed.
+            _dataBaseline = value.DeepCopy();
+            this.RaisePropertyChanged();
+        }
+    }
     [Reactive] public partial IObservable<RxVoid>? DataChanged { get; set; }
 
-    [Reactive] public partial CompareOperator CompareOperator { get; set; }
+    [GenerateJournalingProperty] public partial CompareOperator CompareOperator { get; set; }
 
-    [Reactive] public partial FormKey GlobalValue { get; set; }
-    [Reactive] public partial float FloatValue { get; set; }
+    [GenerateJournalingProperty] public partial FormKey GlobalValue { get; set; }
+    [GenerateJournalingProperty] public partial float FloatValue { get; set; }
 
-    [Reactive] public partial bool UseGlobal { get; set; }
+    [GenerateJournalingProperty] public partial bool UseGlobal { get; set; }
 
-    [Reactive] public partial bool Or { get; set; }
-    [Reactive] public partial bool SwapSubjectAndTarget { get; set; }
+    [GenerateJournalingProperty] public partial bool Or { get; set; }
+    [GenerateJournalingProperty] public partial bool SwapSubjectAndTarget { get; set; }
 
-    [Reactive] public partial int QuestAlias { get; set; }
-    [Reactive] public partial sbyte PackageData { get; set; }
-    [Reactive] public partial Enum? EventData { get; set; }
+    [GenerateJournalingProperty] public partial int QuestAlias { get; set; }
+    [GenerateJournalingProperty] public partial sbyte PackageData { get; set; }
+    [GenerateJournalingProperty] public partial Enum? EventData { get; set; }
 
     public IObservable<bool>? ShowMoreRunOn { get; }
     public IObservable<bool>? ShowReference { get; }
@@ -52,12 +74,13 @@ public sealed partial class EditableCondition {
     public IObservable<bool>? ShowEventData { get; }
 
     public EditableCondition() {
+        _isInitializing = true;
         ReferenceLink = new FormLink<IPlacedGetter>();
         Data = new GetIsIDConditionData();
         Function = Condition.Function.GetIsID;
         RunOnType = ExtendedRunOnType.Subject;
 
-        var runOnTypeChanged = this.WhenAnyValue(x => x.RunOnType);
+        var runOnTypeChanged = this.WhenAnyValueUnsafe(x => x.RunOnType);
 
         ShowReference = runOnTypeChanged
             .Select(runOnType => runOnType == ExtendedRunOnType.Reference);
@@ -78,13 +101,13 @@ public sealed partial class EditableCondition {
             .Select(x => x.First || x.Second || x.Third || x.Fourth);
 
         // Update condition data when the function changes
-        this.WhenAnyValue(x => x.Function)
+        this.WhenAnyValueUnsafe(x => x.Function)
             .DistinctUntilChanged()
             .SubscribePrimitives(function => Data = function.ToCondition())
             .DisposeWith(_disposable);
 
         // Set the reference to the player when RunOnType is player
-        this.WhenAnyValue(x => x.RunOnType)
+        this.WhenAnyValueUnsafe(x => x.RunOnType)
             .DistinctUntilChanged()
             .SubscribePrimitives(runOnType => {
                 if (runOnType == ExtendedRunOnType.Player) {
@@ -92,9 +115,21 @@ public sealed partial class EditableCondition {
                 }
             })
             .DisposeWith(_disposable);
+
+        // Journal data parameter edits as snapshots of the whole condition data.
+        // Every channel starts with the current value, which is not an edit, so it is skipped.
+        this.WhenAnyValueUnsafe(x => x.DataChanged)
+            .Where(channel => channel is not null)
+            .Select(channel => channel!.Skip(1))
+            .SwitchTo()
+            .SubscribePrimitives(_ => JournalDataEdit())
+            .DisposeWith(_disposable);
+
+        _isInitializing = false;
     }
 
     public EditableCondition(IConditionGetter parent) : this() {
+        _isInitializing = true;
         var value = FunctionProperty?.GetValue(parent.Data);
         if (value is Condition.Function function) Function = function;
 
@@ -135,6 +170,46 @@ public sealed partial class EditableCondition {
                 EventData = (GetEventDataConditionData.EventMember) Data.RunOnTypeIndex;
                 break;
         }
+
+        _isInitializing = false;
+    }
+
+    private void OnEditablePropertyChanged<T>(string fieldId, T oldValue, T newValue, Action<T> apply) {
+        if (Equals(oldValue, newValue)) return;
+
+        if (!_isInitializing) {
+            EditRecorded?.Invoke(new FieldRecordEdit<T>(fieldId, oldValue, newValue, apply));
+        }
+        this.RaisePropertyChanged(fieldId);
+    }
+
+    /// <summary>
+    /// Journals a snapshot edit of the condition data, so parameter edits made through the reflection
+    /// bound data controls are recorded and reversible. The journal coalesces rapid successive edits.
+    /// </summary>
+    private void JournalDataEdit() {
+        if (_isInitializing) return;
+
+        var newValue = Data.DeepCopy();
+        if (DataSnapshotEquals(_dataBaseline, newValue)) return;
+
+        EditRecorded?.Invoke(new FieldRecordEdit<ConditionData>("Data", _dataBaseline, newValue, v => Data = v));
+        _dataBaseline = newValue;
+    }
+
+    /// <summary>
+    /// Realizing the data controls emits their initial bound values, which must not be journaled as
+    /// an edit, so a snapshot is only recorded when it actually differs from the last recorded state.
+    /// </summary>
+    private static bool DataSnapshotEquals(ConditionData left, ConditionData right) {
+        if (left.GetType() != right.GetType()) return false;
+
+        foreach (var property in left.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)) {
+            if (!property.CanRead) continue;
+            if (!Equals(property.GetValue(left), property.GetValue(right))) return false;
+        }
+
+        return true;
     }
 
     public Condition ToCondition() {

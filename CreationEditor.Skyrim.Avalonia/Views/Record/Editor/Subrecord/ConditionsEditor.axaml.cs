@@ -79,6 +79,16 @@ public partial class ConditionsEditor : ActivatableUserControl {
                 .SubscribePrimitives(function => condition.Function = function)
                 .DisposeWith(ActivatedDisposable);
 
+            // Keep the box in sync when the function changes from outside, e.g. by an undo
+            condition.WhenAnyValueUnsafe(x => x.Function)
+                .ObserveOnGui()
+                .SubscribePrimitives(function => {
+                    if (!Equals(autoCompleteBox.SelectedItem, function)) {
+                        autoCompleteBox.SelectedItem = function;
+                    }
+                })
+                .DisposeWith(ActivatedDisposable);
+
             return autoCompleteBox;
         });
     }

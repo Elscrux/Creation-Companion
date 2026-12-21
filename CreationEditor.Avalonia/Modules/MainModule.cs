@@ -247,6 +247,10 @@ public sealed class MainModule : Module {
             .SingleInstance();
 
         // Factory
+        builder.RegisterType<SkyRenderSceneController>()
+            .AsSelf()
+            .SingleInstance();
+
         builder.RegisterType<SkyRenderViewportFactory>()
             .As<IViewportFactory>()
             .SingleInstance();

@@ -7,6 +7,7 @@
              xmlns:mod="clr-namespace:CreationEditor.Avalonia.Views.Mod;assembly=CreationEditor.Avalonia"
              xmlns:picker="clr-namespace:CreationEditor.Avalonia.Views.Record.Picker;assembly=CreationEditor.Avalonia"
              xmlns:constants="clr-namespace:CreationEditor.Skyrim.Avalonia.Resources.Constants;assembly=Creation Companion"
+             xmlns:avaloniaConstants="clr-namespace:CreationEditor.Avalonia.Constants;assembly=CreationEditor.Avalonia"
              xmlns:attached="clr-namespace:CreationEditor.Avalonia.Attached;assembly=CreationEditor.Avalonia"
              xmlns:command="clr-namespace:CreationEditor.Avalonia.Command;assembly=CreationEditor.Avalonia"
              xmlns:skyrim="clr-namespace:Mutagen.Bethesda.Skyrim;assembly=Mutagen.Bethesda.Skyrim"
@@ -132,6 +133,47 @@
                                                    List="{Binding AllowedRegions}"/>
                         </attached:ListShortcuts.Remove>
                     </DataGrid>
+                </StackPanel>
+            </basic:Card>
+
+            <!-- Generic Essential Records -->
+            <basic:Card Header="Generic Essential Records"
+                        Description="Import records from OPAL .opl files or add essential records manually"
+                        Icon="Flag">
+                <StackPanel Spacing="10">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8">
+                        <Button Content="Import OPAL Files"
+                                Command="{Binding ImportOplFilesCommand}"/>
+                        <TextBlock Text="{Binding OplImportWarning}"
+                                   Foreground="{x:Static avaloniaConstants:StandardBrushes.InvalidBrush}"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding !!OplImportWarning}"/>
+                    </StackPanel>
+
+                    <ItemsControl ItemsSource="{Binding AdditionalEssentialRecords}"
+                                  Background="{DynamicResource SystemControlTransparentBrush}"
+                                  Classes="Mutable"
+                                  MaxHeight="300">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="viewModels:ReactiveFormKey">
+                                <picker:FormKeyPicker
+                                    LinkCache="{Binding #Control.((viewModels:FeatureFlagEditorVM)ViewModel).LinkCacheProvider.LinkCache}"
+                                    FormKey="{Binding FormKey}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+
+                        <attached:ListShortcuts.Add>
+                            <command:AddElement x:TypeArguments="viewModels:ReactiveFormKey"
+                                                List="{Binding AdditionalEssentialRecords}"/>
+                        </attached:ListShortcuts.Add>
+
+                        <attached:ListShortcuts.Remove>
+                            <command:RemoveElement x:TypeArguments="viewModels:ReactiveFormKey"
+                                                   List="{Binding AdditionalEssentialRecords}"/>
+                        </attached:ListShortcuts.Remove>
+                    </ItemsControl>
                 </StackPanel>
             </basic:Card>
 

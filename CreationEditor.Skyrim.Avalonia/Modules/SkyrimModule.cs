@@ -87,9 +87,12 @@ public sealed class SkyrimModule : GameSpecificModule<ISkyrimMod, ISkyrimModGett
             .AsSelf();
         builder.RegisterType<PlacedProvider>()
             .AsSelf();
+        builder.RegisterType<FactionEditorActionsProvider>()
+            .As<IRecordEditorActionsProvider>()
+            .SingleInstance();
 
         // Service
-        builder.RegisterType<BSERuntimeService>()
+        builder.RegisterType<SkyRenderRuntimeService>()
             .As<IViewportRuntimeService>();
 
         builder.RegisterType<RegionMapCreator>()

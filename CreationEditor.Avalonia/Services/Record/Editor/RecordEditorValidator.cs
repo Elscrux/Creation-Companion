@@ -1,4 +1,4 @@
-﻿using CreationEditor.Avalonia.Models.Mod.Editor;
+using CreationEditor.Avalonia.Models.Mod.Editor;
 using CreationEditor.Services.Mutagen.Record;
 using DynamicData;
 using DynamicData.Binding;
@@ -13,25 +13,25 @@ public sealed class RecordEditorValidator<TEditableRecord, TMajorRecord, TMajorR
     private readonly IRecordValidator _recordValidator;
 
     private readonly SourceCache<string, string> _errors = new(static x => x);
-    public IObservableCollection<string> Errors { get; set; }
+    public IObservableCollection<string> Errors { get; }
 
     public RecordEditorValidator(
-        IRecordEditorCore<TEditableRecord, TMajorRecord, TMajorRecordGetter> vm,
+        IRecordEditorSession<TEditableRecord, TMajorRecord, TMajorRecordGetter> session,
         IRecordValidator recordValidator) {
         _recordValidator = recordValidator;
 
         Errors = _errors
             .Connect()
-            .ToObservableCollection(vm.Disposables);
+            .ToObservableCollection(session.Disposables);
 
-        vm.RecordChanged
+        session.LocalRecordChanged
             .ObserveOnTaskpool()
             .SubscribePrimitives(UpdateValidation)
-            .DisposeWith(vm.Disposables);
+            .DisposeWith(session.Disposables);
     }
 
-    private void UpdateValidation(RecordUpdate<TMajorRecordGetter> recordUpdate) {
-        var errors = _recordValidator.Validate(recordUpdate.Record).ToList();
+    private void UpdateValidation(TMajorRecordGetter record) {
+        var errors = _recordValidator.Validate(record).ToList();
         _errors.Edit(updater => {
             updater.Clear();
             foreach (var error in errors) {

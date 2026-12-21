@@ -19,5 +19,6 @@ public sealed class EditorModule : Module {
         builder.RegisterModule<IntegrationsModule>();
         builder.RegisterModule<SearchModule>();
         builder.RegisterModule<ActionsModule>();
+        builder.RegisterModule<AnalyzerModule>();
     }
 }

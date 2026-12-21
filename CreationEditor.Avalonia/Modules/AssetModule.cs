@@ -1,5 +1,6 @@
 ﻿using Autofac;
 using CreationEditor.Avalonia.Services.Asset;
+using CreationEditor.Avalonia.ViewModels.Asset.Picker;
 using CreationEditor.Services.Asset;
 namespace CreationEditor.Avalonia.Modules;
 
@@ -14,6 +15,14 @@ public sealed class AssetModule : Module {
         builder.RegisterType<AssetController>()
             .As<IAssetController>()
             .SingleInstance();
+
+        builder.RegisterType<AssetTreeBuilder>()
+            .As<IAssetTreeBuilder>()
+            .SingleInstance();
+
+        builder.RegisterType<AssetLinkPickerVM>()
+            .AsSelf()
+            .InstancePerDependency();
 
         builder.RegisterType<NifModificationService>()
             .As<IModelModificationService>();

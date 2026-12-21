@@ -44,9 +44,8 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
     private readonly ISearchFilter _searchFilter;
     private readonly IDataSourceWatcherProvider _dataSourceWatcherProvider;
     private readonly ITextureInfoService _textureInfoService;
-    private DataSourceDirectoryLink _rootDirectory = null!;
-
-    private readonly Dictionary<string, IReadOnlyList<IDataSourceLink>> _filteredFileSystemChildrenCache = [];
+    private readonly IAssetTreeBuilder _treeBuilder;
+    private IAssetTreeSource? _treeSource;
     private readonly IReferenceService _referenceService;
 
     public IObservableCollection<IDataSourceLink> RootItems { get; } = new ObservableCollectionExtended<IDataSourceLink>();
@@ -110,7 +109,8 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         ITextureInfoService textureInfoService,
         ISettingProvider settingProvider,
         IAssetContextActionsProvider assetContextActionsProvider,
-        IGenericContextActionsProvider genericContextActionsProvider) {
+        IGenericContextActionsProvider genericContextActionsProvider,
+        IAssetTreeBuilder treeBuilder) {
         DataSourceService = dataSourceService;
         DataSourcePickerVM = dataSourcePickerVMFactory(new SingleDataSourcePickerVMOptions { DefaultValueFilter = d => !d.IsReadOnly });
         _contextMenuProvider = contextMenuProvider;
@@ -124,6 +124,7 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         _textureInfoService = textureInfoService;
         AssetContextActionsProvider = assetContextActionsProvider;
         GenericContextActionsProvider = genericContextActionsProvider;
+        _treeBuilder = treeBuilder;
 
         // Apply default filter visibility from the asset browser settings
         var assetBrowserSetting = settingProvider.Settings
@@ -210,7 +211,7 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
                                 return checkNull ?? x!.CompareToDirectoriesFirst(y);
                             },
                         }),
-                    x => x is DataSourceDirectoryLink directoryLink ? GetFilteredFileSystemChildren(directoryLink) : [],
+                    x => x is DataSourceDirectoryLink directoryLink ? _treeSource!.GetChildren(directoryLink) : [],
                     link => link is DataSourceDirectoryLink),
                 new TemplateColumn<IDataSourceLink>(
                     "References",
@@ -448,12 +449,23 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
 
         Dispatcher.UIThread.Post(() => {
             IsBusyLoadingAssets = true;
-            _rootDirectory = new DataSourceDirectoryLink(dataSource, string.Empty);
-            RootItems.LoadOptimized(GetAllRootItems());
+            RebuildTreeSource();
+            RootItems.LoadOptimized(_treeSource!.GetRoots());
             AssetTreeSource.RowSelection!.SingleSelect = false;
             AssetTreeSource.SortBy(AssetTreeSource.Columns[0], ListSortDirection.Descending);
             IsBusyLoadingAssets = false;
             Tree_UpdateAll();
+        });
+    }
+
+    private void RebuildTreeSource() {
+        _treeSource?.Dispose();
+        _treeSource = _treeBuilder.Build(new AssetTreeOptions {
+            DataSourceFilter = dataSource => Equals(dataSource, DataSourcePickerVM.SelectedDataSource),
+            SearchPattern = SearchTextPattern(),
+            FileFilter = FilterLink,
+            DirectoryFilter = directory => ShowIgnoredDirectories || !_ignoredDirectoriesProvider.IsIgnored(directory.DataRelativePath),
+            IncludeEmptyDirectories = ShowEmptyDirectories,
         });
     }
 
@@ -552,12 +564,6 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
             .FirstOrDefault(row => row.Model.DataRelativePath == parentPath);
     }
 
-    private IEnumerable<IDataSourceLink> GetAllRootItems() {
-        return _rootDirectory
-            .EnumerateAllLinks(false)
-            .Where(dir => ShowIgnoredDirectories || !_ignoredDirectoriesProvider.IsIgnored(dir.DataRelativePath));
-    }
-
     public async Task Drop(DataSourceDirectoryLink dstDirectory, IEnumerable<IDataSourceLink> draggedLinks) {
         await AssetContextActionsProvider.MoveAssets(dstDirectory, draggedLinks.ToArray());
     }
@@ -639,67 +645,11 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
             .Trim() + '*';
     }
 
-    private IEnumerable<IDataSourceLink> GetFilteredFileSystemChildren(DataSourceDirectoryLink directory) {
-        if (_filteredFileSystemChildrenCache.TryGetValue(directory.DataRelativePath.Path, out var cachedChildren)) return cachedChildren;
-
-        var removeChars = directory.DataRelativePath.Path.Length + 1;
-
-        string SelectRelativePath(IDataSourceLink link) {
-            // Remove common start
-            var span = link.DataRelativePath.Path.AsSpan();
-            span = span[removeChars..];
-
-            // Check for directory separators and remove everything after the first one (only top level files and directories count)
-            var indexOfAny = span.IndexOfAny(directory.FileSystem.Path.DirectorySeparatorChar,
-                directory.FileSystem.Path.AltDirectorySeparatorChar);
-            if (indexOfAny >= 0) {
-                span = span[..indexOfAny];
-            }
-
-            return span.ToString();
-        }
-
-        var filteredLinks = directory
-            .EnumerateFileLinks(SearchTextPattern(), true)
-            .Where(FilterLink)
-            .Select(SelectRelativePath)
-            .DistinctBy(x => x, DataRelativePath.PathComparer)
-            .ToHashSet();
-
-        // Also include empty directories if selected
-        if (ShowEmptyDirectories) {
-            var filteredDirectories = directory
-                .EnumerateDirectoryLinks(false)
-                .Where(dir => ShowIgnoredDirectories || !_ignoredDirectoriesProvider.IsIgnored(dir.DataRelativePath))
-                .Where(link => !link.EnumerateFileLinks(true).Any())
-                .Select(SelectRelativePath)
-                .DistinctBy(x => x, DataRelativePath.PathComparer);
-
-            filteredLinks.AddRange(filteredDirectories);
-        }
-
-        if (filteredLinks.Count == 0) return [];
-
-        var filteredFileSystemChildren = GetAllFileSystemChildren(directory)
-            .Where(link => {
-                // Remove common start
-                var span = link.DataRelativePath.Path.AsSpan();
-                span = span[removeChars..];
-                return filteredLinks.Contains(span.ToString());
-            })
-            .ToList();
-
-        // Cache the filtered children for performance
-        _filteredFileSystemChildrenCache[directory.DataRelativePath.Path] = filteredFileSystemChildren;
-
-        return filteredFileSystemChildren;
-    }
-
     private bool SearchAndFilterFile(DataSourceFileLink fileLink) => _searchFilter.Filter(fileLink.DataRelativePath.Path, SearchTextPattern()) && FilterLink(fileLink);
 
     private bool SearchAndFilterDirectory(DataSourceDirectoryLink directoryLink) =>
         (ShowIgnoredDirectories || !_ignoredDirectoriesProvider.IsIgnored(directoryLink.DataRelativePath))
-     && (ShowEmptyDirectories || GetFilteredFileSystemChildren(directoryLink).Any());
+     && (ShowEmptyDirectories || _treeSource!.GetChildren(directoryLink).Any());
 
     private bool FilterLink(DataSourceFileLink fileLink) {
         if (_ignoredDirectoriesProvider.IsIgnored(fileLink.DataRelativePath)) return false;
@@ -786,9 +736,6 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
 
     private bool HasMissingLinks(DataSourceFileLink fileLink, IAssetLinkGetter assetLink) => GetMissingLinks(fileLink, assetLink).Any();
 
-    private static IEnumerable<IDataSourceLink> GetAllFileSystemChildren(DataSourceDirectoryLink directory) => directory.EnumerateDirectoryLinks(false)
-        .Concat<IDataSourceLink>(directory.EnumerateFileLinks(false));
-
     private void UpdateRow(HierarchicalRow<IDataSourceLink> parentRow) {
         var currentlyExpandedRows = AssetTreeSource.Rows.OfType<IExpander>().Where(x => x.IsExpanded).Cast<IRow>().ToArray();
 
@@ -821,8 +768,8 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         var parentRow = FindParentRow(link);
         if (parentRow?.Children is null) return;
 
-        _filteredFileSystemChildrenCache.Remove(parentRow.Model.DataRelativePath.Path);
-        _filteredFileSystemChildrenCache.Remove(link.DataRelativePath.Path);
+        _treeSource!.InvalidateChildren(parentRow.Model.DataRelativePath.Path);
+        _treeSource.InvalidateChildren(link.DataRelativePath.Path);
 
         UpdateRow(parentRow);
     }
@@ -831,8 +778,8 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         var parentRow = FindParentRow(link);
         if (parentRow?.Children is null) return;
 
-        _filteredFileSystemChildrenCache.Remove(parentRow.Model.DataRelativePath.Path);
-        _filteredFileSystemChildrenCache.Remove(link.DataRelativePath.Path);
+        _treeSource!.InvalidateChildren(parentRow.Model.DataRelativePath.Path);
+        _treeSource.InvalidateChildren(link.DataRelativePath.Path);
 
         UpdateRow(parentRow);
     }
@@ -851,17 +798,17 @@ public sealed partial class AssetBrowserVM : ViewModel, IAssetBrowserVM {
         var parentRow = FindParentRow(fileLink);
         if (parentRow?.Children is null) return;
 
-        _filteredFileSystemChildrenCache.Remove(parentRow.Model.DataRelativePath.Path);
+        _treeSource!.InvalidateChildren(parentRow.Model.DataRelativePath.Path);
 
         UpdateRow(parentRow);
     }
 
     private void Tree_UpdateAll() {
-        _filteredFileSystemChildrenCache.Clear();
+        RebuildTreeSource();
 
         var currentlyExpandedRows = AssetTreeSource.Rows.OfType<IExpander>().Where(x => x.IsExpanded).Cast<IRow>().ToArray();
 
-        var filteredRootItems = GetFilteredFileSystemChildren(_rootDirectory).ToArray();
+        var filteredRootItems = _treeSource!.GetRoots();
         RootItems.LoadOptimized(filteredRootItems);
 
         foreach (var currentlyExpandedRow in currentlyExpandedRows) {
