@@ -94,7 +94,7 @@ public sealed partial class RecordGlobalVariableReferenceQuery(IMutagenCommonAsp
         globalNames = globalNames.Concat(commonAspectsProvider.GetLogEntries(record)?.SelectMany(ParseTranslatedString) ?? []);
         return globalNames;
 
-        IEnumerable<string> ParseTranslatedString(ITranslatedStringGetter? translatedString) {
+        static IEnumerable<string> ParseTranslatedString(ITranslatedStringGetter? translatedString) {
             if (translatedString is null) yield break;
 
             foreach (var (_, text) in translatedString) {

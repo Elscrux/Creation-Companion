@@ -17,6 +17,7 @@ using CreationEditor.Services.Mutagen.Mod;
 using CreationEditor.Services.Mutagen.Record;
 using CreationEditor.Services.Mutagen.Type;
 using CreationEditor.Skyrim.Avalonia.Models.Record.List.ExtraColumns;
+using CreationEditor.Skyrim.Avalonia.Resources.Constants;
 using CreationEditor.Skyrim.Avalonia.Services.Asset;
 using CreationEditor.Skyrim.Avalonia.Services.Avalonia;
 using CreationEditor.Skyrim.Avalonia.Services.Map;
@@ -25,7 +26,7 @@ using CreationEditor.Skyrim.Avalonia.Services.Record.Browser;
 using CreationEditor.Skyrim.Avalonia.Services.Record.Editor;
 using CreationEditor.Skyrim.Avalonia.Services.Record.List;
 using CreationEditor.Skyrim.Avalonia.Services.Viewport;
-using CreationEditor.Skyrim.Avalonia.Services.Viewport.BSE;
+using CreationEditor.Skyrim.Avalonia.Services.Viewport.SkyRender;
 using CreationEditor.Skyrim.Avalonia.ViewModels.Asset.Browser;
 using CreationEditor.Skyrim.Avalonia.ViewModels.DataSource;
 using CreationEditor.Skyrim.Avalonia.ViewModels.Record.Browser;
@@ -39,6 +40,7 @@ using CreationEditor.Skyrim.Services.Record;
 using CreationEditor.Skyrim.Services.Types;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Skyrim;
+using Mutagen.Bethesda.Strings;
 namespace CreationEditor.Skyrim.Avalonia.Modules;
 
 public sealed class SkyrimModule : GameSpecificModule<ISkyrimMod, ISkyrimModGetter> {
@@ -65,6 +67,11 @@ public sealed class SkyrimModule : GameSpecificModule<ISkyrimMod, ISkyrimModGett
 
     protected override void Load(ContainerBuilder builder) {
         base.Load(builder);
+
+        // Strings
+        builder.RegisterInstance(EnumConstants.Languages.ToArray())
+            .As<IEnumerable<Language>>()
+            .SingleInstance();
 
         // Controller
         builder.RegisterType<ConditionCopyPasteController>()

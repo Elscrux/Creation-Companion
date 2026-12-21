@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:strings="clr-namespace:CreationEditor.Avalonia.ViewModels.Setting.Strings"
+             xmlns:controls="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="CreationEditor.Avalonia.Views.Setting.Strings.StringLanguageSettingView"
+             x:DataType="strings:StringLanguageSettingVM">
+    <controls:FASettingsExpander Header="String Language"
+                                 Description="Language localized strings are viewed and edited in, e.g. names and book texts"
+                                 IsExpanded="True">
+        <controls:FASettingsExpander.IconSource>
+            <controls:FASymbolIconSource Symbol="Font"/>
+        </controls:FASettingsExpander.IconSource>
+
+        <controls:FASettingsExpander.Footer>
+            <ComboBox ItemsSource="{Binding Provider.AvailableLanguages}"
+                      SelectedItem="{Binding SelectedLanguage}"/>
+        </controls:FASettingsExpander.Footer>
+    </controls:FASettingsExpander>
+</UserControl>

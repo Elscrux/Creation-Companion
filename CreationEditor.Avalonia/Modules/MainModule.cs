@@ -12,6 +12,7 @@ using CreationEditor.Avalonia.Services.Record.List;
 using CreationEditor.Avalonia.Services.Record.List.ExtraColumns;
 using CreationEditor.Avalonia.Services.Record.Prefix;
 using CreationEditor.Avalonia.Services.Record.Provider;
+using CreationEditor.Avalonia.Services.Strings;
 using CreationEditor.Avalonia.Services.Viewport;
 using CreationEditor.Avalonia.Services.Viewport.SkyRender;
 using CreationEditor.Avalonia.ViewModels;
@@ -104,6 +105,10 @@ public sealed class MainModule : Module {
             .SingleInstance();
 
         // Services
+        builder.RegisterType<StringLanguageProvider>()
+            .As<IStringLanguageProvider>()
+            .SingleInstance();
+
         builder.RegisterType<AvaloniaUserInputService>()
             .As<IUserInputService>()
             .SingleInstance();
