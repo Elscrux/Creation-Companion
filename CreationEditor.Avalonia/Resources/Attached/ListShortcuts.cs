@@ -96,6 +96,19 @@ public sealed partial class ListShortcuts : AvaloniaObject {
                         disposable?.Dispose();
                         treeDataGrid.Unloaded -= OnTreeDataGridUnloaded;
                     }
+                case ItemsControl itemsControl:
+                    itemsControl.Loaded -= OnLoaded;
+                    itemsControl.Loaded += OnLoaded;
+
+                    void OnLoaded(object? sender, RoutedEventArgs e) {
+                        if (itemsControl.ItemTemplate is RemoveItemTemplateWrapper) return;
+
+                        var original = itemsControl.ItemTemplate;
+                        if (original is null) return;
+
+                        itemsControl.ItemTemplate = new RemoveItemTemplateWrapper(original, itemsControl, args.NewValue.GetValueOrDefault());
+                    }
+                    break;
             }
         });
     }
@@ -129,6 +142,36 @@ public sealed partial class ListShortcuts : AvaloniaObject {
                 HorizontalAlignment = HorizontalAlignment.Center,
             }
             : null);
+    }
+
+    private sealed class RemoveItemTemplateWrapper(IDataTemplate original, AvaloniaObject control, ICommand? command) : IDataTemplate {
+        public Control? Build(object? param) {
+            var content = original.Build(param);
+
+            if (content is null) return null;
+            if (command is null) return content;
+            if (GetCanRemove(control) is {} canRemove && !canRemove(param!)) return content;
+
+            var deleteButton = new Button {
+                Content = new FASymbolIcon { Symbol = FASymbol.Delete },
+                Foreground = Brushes.Red,
+                Padding = new Thickness(0),
+                Margin = new Thickness(4),
+                Classes = { "Transparent" },
+                Command = command,
+                CommandParameter = new ArrayList { param },
+            };
+
+            // The delete column keeps its width while the button is hidden, so rows do not shift on hover
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,28") };
+            Grid.SetColumn(content, 0);
+            Grid.SetColumn(deleteButton, 1);
+            grid.Children.Add(content);
+            grid.Children.Add(deleteButton);
+            return grid;
+        }
+
+        public bool Match(object? data) => original.Match(data);
     }
 
     private static void DataGrid_AddRemoveButton(DataGrid dg, ICommand? command) {
