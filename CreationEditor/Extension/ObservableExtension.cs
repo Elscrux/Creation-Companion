@@ -214,15 +214,30 @@ public static class ObservableExtension {
 
             return readOnlyObservableCollection;
         }
+
         public ReadOnlyObservableCollection<TTarget> ToObservableCollection<TTarget>(
             Func<TObj, TTarget> selector,
             MultipleDisposable disposable)
+            where TTarget : notnull => changeSet.ToObservableCollection(selector, disposable, out _);
+
+        public ReadOnlyObservableCollection<TTarget> ToObservableCollection<TTarget>(
+            Func<TObj, TTarget> selector,
+            MultipleDisposable disposable,
+            out IObservable<IChangeSet<TTarget>> changes)
             where TTarget : notnull {
-            changeSet
+            var live = changeSet
                 .ObserveOnGui()
                 .Bind(selector, out var readOnlyObservableCollection)
-                .SubscribePrimitives()
-                .DisposeWith(disposable);
+                .Publish()
+                .RefCount();
+
+            // The shared stream only carries live changes, so late subscribers receive the current state of the collection first
+            changes = Signal
+                .Defer(() => Signal.Return(new ChangeSet<TTarget>(readOnlyObservableCollection
+                    .Select((item, index) => new Change<TTarget>(ListChangeReason.Add, item, index)))))
+                .Concat(live);
+
+            live.SubscribePrimitives().DisposeWith(disposable);
 
             return readOnlyObservableCollection;
         }
@@ -288,46 +303,32 @@ public static class ObservableExtension {
             return listObservable
                 .ObserveOnGui()
                 .PairwiseWithFirst()
-                .Select(x => {
-                    if (x.Current is null) return [];
-                    if (x.Previous is null) return new ChangeSet<T>(x.Current.Select(c => new Change<T>(ListChangeReason.Add, c)));
-
-                    var prev = x.Previous.ToArray();
-                    var cur = x.Current.ToArray();
-                    return new ChangeSet<T>(
-                        prev
-                            .Except(cur)
-                            .Select(item => new Change<T>(ListChangeReason.Remove, item))
-                            .Concat(
-                                cur
-                                    .Except(prev)
-                                    .Select(item => new Change<T>(ListChangeReason.Add, item))));
-                })
+                .Select(x => Diff(x.Previous, x.Current))
                 .ToObservableCollection(disposable);
         }
+
+        public ReadOnlyObservableCollection<TTarget> ToObservableCollection<TTarget>(
+            Func<T, TTarget> selector,
+            MultipleDisposable disposable,
+            out IObservable<IChangeSet<TTarget>> changes)
+            where TTarget : notnull {
+            return listObservable
+                .ObserveOnGui()
+                .PairwiseWithFirst()
+                .Select(x => Diff(x.Previous, x.Current))
+                .ToObservableCollection(selector, disposable, out changes);
+        }
+
         public ReadOnlyObservableCollection<T> ToObservableCollection<TKey>(
             Func<T, TKey> keySelector,
             MultipleDisposable disposable) {
             return listObservable
                 .ObserveOnGui()
                 .PairwiseWithFirst()
-                .Select(x => {
-                    if (x.Current is null) return [];
-                    if (x.Previous is null) return new ChangeSet<T>(x.Current.Select(c => new Change<T>(ListChangeReason.Add, c)));
-
-                    var prev = x.Previous.ToList();
-                    var cur = x.Current.ToList();
-                    return new ChangeSet<T>(
-                        prev
-                            .ExceptBy(cur.Select(keySelector), keySelector)
-                            .Select(item => new Change<T>(ListChangeReason.Remove, item))
-                            .Concat(
-                                cur
-                                    .ExceptBy(prev.Select(keySelector), keySelector)
-                                    .Select(item => new Change<T>(ListChangeReason.Add, item))));
-                })
+                .Select(x => Diff(x.Previous, x.Current, keySelector))
                 .ToObservableCollection(disposable);
         }
+
         public ReadOnlyObservableCollection<TTarget> ToObservableCollection<TKey, TTarget>(
             Func<T, TKey> keySelector,
             Func<T, TTarget> selector,
@@ -336,22 +337,72 @@ public static class ObservableExtension {
             return listObservable
                 .ObserveOnGui()
                 .PairwiseWithFirst()
-                .Select(x => {
-                    if (x.Current is null) return [];
-                    if (x.Previous is null) return new ChangeSet<T>(x.Current.Select(c => new Change<T>(ListChangeReason.Add, c)));
-
-                    var prev = x.Previous.ToList();
-                    var cur = x.Current.ToList();
-                    return new ChangeSet<T>(
-                        prev
-                            .ExceptBy(cur.Select(keySelector), keySelector)
-                            .Select(item => new Change<T>(ListChangeReason.Remove, item))
-                            .Concat(
-                                cur
-                                    .ExceptBy(prev.Select(keySelector), keySelector)
-                                    .Select(item => new Change<T>(ListChangeReason.Add, item))));
-                })
+                .Select(x => Diff(x.Previous, x.Current, keySelector))
                 .ToObservableCollection(selector, disposable);
         }
+    }
+
+    /// <summary>
+    /// Diffs two list states into an index aligned change set. A set based difference cannot express
+    /// reorders or duplicate changes, so differing positions are replaced and the tail is trimmed or
+    /// extended.
+    /// </summary>
+    private static IChangeSet<T> Diff<T>(IEnumerable<T>? previous, IEnumerable<T>? current)
+        where T : notnull {
+        if (current is null) return new ChangeSet<T>([]);
+
+        if (previous is null) {
+            return new ChangeSet<T>(current.Select((item, index) => new Change<T>(ListChangeReason.Add, item, index)));
+        }
+
+        var prev = previous.ToList();
+        var cur = current.ToList();
+        if (prev.SequenceEqual(cur)) return new ChangeSet<T>([]);
+
+        var changes = new List<Change<T>>();
+        var overlap = Math.Min(prev.Count, cur.Count);
+        for (var i = 0; i < overlap; i++) {
+            if (!EqualityComparer<T>.Default.Equals(prev[i], cur[i])) {
+                changes.Add(new Change<T>(ListChangeReason.Replace, cur[i], prev[i], i, i));
+            }
+        }
+
+        if (cur.Count > prev.Count) {
+            changes.Add(new Change<T>(ListChangeReason.AddRange, cur.Skip(prev.Count).ToList(), prev.Count));
+        } else if (cur.Count < prev.Count) {
+            changes.Add(new Change<T>(ListChangeReason.RemoveRange, prev.Skip(cur.Count).ToList(), cur.Count));
+        }
+
+        return new ChangeSet<T>(changes);
+    }
+
+    private static IChangeSet<T> Diff<T, TKey>(IEnumerable<T>? previous, IEnumerable<T>? current, Func<T, TKey> keySelector)
+        where T : notnull {
+        if (current is null) return new ChangeSet<T>([]);
+
+        if (previous is null) {
+            return new ChangeSet<T>(current.Select((item, index) => new Change<T>(ListChangeReason.Add, item, index)));
+        }
+
+        var prev = previous.ToList();
+        var cur = current.ToList();
+        var comparer = EqualityComparer<TKey>.Default;
+        if (prev.Select(keySelector).SequenceEqual(cur.Select(keySelector))) return new ChangeSet<T>([]);
+
+        var changes = new List<Change<T>>();
+        var overlap = Math.Min(prev.Count, cur.Count);
+        for (var i = 0; i < overlap; i++) {
+            if (!comparer.Equals(keySelector(prev[i]), keySelector(cur[i]))) {
+                changes.Add(new Change<T>(ListChangeReason.Replace, cur[i], prev[i], i, i));
+            }
+        }
+
+        if (cur.Count > prev.Count) {
+            changes.Add(new Change<T>(ListChangeReason.AddRange, cur.Skip(prev.Count).ToList(), prev.Count));
+        } else if (cur.Count < prev.Count) {
+            changes.Add(new Change<T>(ListChangeReason.RemoveRange, prev.Skip(cur.Count).ToList(), cur.Count));
+        }
+
+        return new ChangeSet<T>(changes);
     }
 }
